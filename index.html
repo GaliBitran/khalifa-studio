@@ -296,7 +296,7 @@ async function boot() {
 }
 sb.auth.onAuthStateChange((ev, session) => { if (ev === 'PASSWORD_RECOVERY') S.recover = true; if (ev === 'SIGNED_IN' && !S.session && !S.th) { S.session = session; setTimeout(boot, 0); } });
 setInterval(async () => { if (S.me && S.view === 'list' && !S.busy) { await loadAll(); render(); } }, 30000);
-if (/error(_code|_description)?=/.test(H0)) { S.err = /signup|not.allowed|access_denied|user.not.found/i.test(decodeURIComponent(H0)) ? 'החשבון הזה לא מורשה לאתר. נכנסים רק עם חשבון Google שהוגדר מראש.' : 'הכניסה נכשלה. נסו שוב.'; history.replaceState(null, '', location.pathname); }
+if (/error(_code|_description)?=/.test(H0)) { S.err = /signup|not.allowed|access_denied|user.not.found/i.test(decodeURIComponent(H0)) ? 'החשבון הזה לא מורשה לאתר. נכנסים רק עם חשבון Google שהוגדר מראש.' : /state/i.test(decodeURIComponent(H0)) ? 'עבר יותר מדי זמן מאז שנפתח דף הכניסה. לחצו שוב על כניסה עם Google.' : 'הכניסה נכשלה. נסו שוב, ואם זה חוזר פנו לגלי.'; history.replaceState(null, '', location.pathname); }
 boot();
 </script>
 </body>
