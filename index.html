@@ -101,7 +101,7 @@ const ilParts = d => { const p = Object.fromEntries(new Intl.DateTimeFormat('en-
 const canEdit = () => S.me && (S.me.role === 'admin' || S.me.role === 'editor');
 const STAGE = { review: ['ממתין לך', ''], approved: ['אושר, בדרך לפרסום', 'ok'], building: ['אושר, הסרטון נבנה', 'warn'], scheduled: ['מתוזמן', 'ok'], published: ['פורסם', 'ok'], rejected: ['נדחה', 'bad'], problem: ['דורש טיפול', 'bad'] };
 const NETS = [['telegram', 'טלגרם', '1:1'], ['x', 'X', '1:1'], ['ig_story', 'סטורי באינסטגרם', '9:16'], ['fb_story', 'סטורי בפייסבוק', '9:16'], ['tiktok', 'טיקטוק', '9:16']];
-const NSTATE = { approved: ['אושר, ממתין לפרסום', 'warn'], scheduled: ['אושר, מתוזמן', 'ok'], published: ['פורסם', 'ok'], problem: ['בעיה', 'bad'], off: ['לא נבחר', 'off'] };
+const NSTATE = { approved: ['אושר, ממתין לפרסום', 'warn'], scheduled: ['אושר, מתוזמן', 'ok'], published: ['פורסם', 'ok'], problem: ['בעיה', 'bad'], off: ['לא נבחר', 'off'], na: ['לא זמין', 'off'] };
 const stageLabel = i => i.stage === 'scheduled' && i.scheduled_at ? 'אושר, מתוזמן ל-' + fmtD(i.scheduled_at) : i.stage === 'approved' && i.scheduled_at ? 'אושר, מתוזמן ל-' + fmtD(i.scheduled_at) : STAGE[i.stage][0];
 const chips = i => i.net_status ? h('div', { class: 'chips' }, NETS.map(([k, nm]) => { const n = i.net_status[k]; if (!n) return null; const [lb, cl] = NSTATE[n.state] || [n.state, '']; return h('span', { class: 'chip ' + cl }, nm + ' - ' + lb + (n.at && n.state !== 'off' ? ' ' + n.at : '') + (n.note ? ' (' + n.note + ')' : '')); })) : null;
 const TABS = [['review', 'ממתינים לך', ['review']], ['way', 'בדרך', ['approved', 'building', 'scheduled']], ['done', 'פורסמו', ['published']], ['other', 'נדחו ובעיות', ['rejected', 'problem']]];
@@ -137,7 +137,7 @@ async function openItem(id) {
     rev: it.rev, head_he: (!stale && d?.head_he) || [...(it.head_he || [])], head_ar: (!stale && d?.head_ar != null) ? d.head_ar : (it.head_ar || ''),
     caps: (!stale && d?.caps) || (it.caps || []).map(c => ({ ...c })),
     texts: { telegram: '', x: '', post_he: '', post_ar: '', ...((d && d.texts) || {}) } };
-  S.draft.nets = Object.assign(Object.fromEntries(NETS.map(n => [n[0], true])), S.draft.texts._nets || {});
+  S.draft.nets = Object.assign(Object.fromEntries(NETS.map(n => [n[0], true])), S.draft.texts._nets || {}); Object.keys(S.cur?.net_status || {}).forEach(k => { if (S.cur.net_status[k]?.state === 'na') S.draft.nets[k] = false; });
   if (it.video_path) { const { data: u } = await sb.storage.from('media').createSignedUrl(it.video_path, 3600); S.videoUrl = u?.signedUrl || null; }
   render(); window.scrollTo(0, 0); startPoll();
 }
@@ -281,7 +281,7 @@ function itemScreen() {
   const phBox = ta(d.texts.post_he, v => d.texts.post_he = v, { rows: 4, placeholder: 'עברית' });
   const paBox = ta(d.texts.post_ar, v => d.texts.post_ar = v, { rows: 4, class: 'ar', lang: 'ar', placeholder: 'ערבית' });
   const when = h('input', { type: 'datetime-local' });
-  const netRow = ([k, nm, fm]) => h('label', { class: 'net', style: 'margin:0;font-weight:400' }, h('input', { type: 'checkbox', checked: !!d.nets[k], disabled: !ed, onchange: e => { d.nets[k] = e.target.checked; queueSave(); render(); } }), h('span', { class: 'nm' }, nm), h('span', { class: 'fmt' }, fm));
+  const netRow = ([k, nm, fm]) => { const na = it.net_status?.[k]?.state === 'na' ? it.net_status[k].note : null; return h('label', { class: 'net', style: 'margin:0;font-weight:400' + (na ? ';opacity:.6' : '') }, h('input', { type: 'checkbox', checked: !na && !!d.nets[k], disabled: !ed || !!na, onchange: e => { d.nets[k] = e.target.checked; queueSave(); render(); } }), h('span', { class: 'nm' }, nm), h('span', { class: 'fmt' }, fm), na && h('span', { class: 'hint' }, ' - לא זמין: ' + na)); };
   const approve = async mode => {
     let whenIso = 'now';
     if (mode === 'later') { if (!when.value) { S.err = 'בחר תאריך ושעה לתזמון.'; return render(); } const dt = new Date(when.value), p = slotProblem(dt); if (p) { S.err = p; return render(); } whenIso = dt.toISOString(); }
