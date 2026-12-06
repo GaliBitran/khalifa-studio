@@ -398,6 +398,7 @@ function itemScreen() {
       h('p', { style: 'display:flex;gap:8px' }, h('button', { class: 'btn blue', disabled: S.busy, onclick: async () => { if (!when.value) return; const dt = new Date(when.value), p = slotProblem(dt); if (p) { S.err = p; return render(); } await sendAction('reschedule', { when: dt.toISOString() }); } }, 'עדכן זמן'),
         h('button', { class: 'btn ghost', disabled: S.busy, onclick: () => sendAction('unschedule', {}) }, 'בטל תזמון והחזר אליי'))),
     ed && h('div', { class: 'bar', id: 'bar' }, h('div', { class: 'in' },
+      S.err && h('div', { class: 'err', style: 'flex-basis:100%;margin:0 0 4px;font-weight:700;max-height:34vh;overflow:auto' }, '\u26a0 ' + S.err),
       h('div', { style: 'flex-basis:100%;display:flex;justify-content:space-between;gap:8px' }, h('span', { class: 'meta', id: 'why' }), h('span', { class: 'meta', id: 'saved' })),
       isDirty || !it.built ? h('button', { class: 'btn blue', id: 'rb2', disabled: S.busy || building, onclick: rebuild }, building ? 'נבנה...' : it.built ? 'בנה מחדש עם התיקונים' : 'בנה סרטון') : null,
       h('button', { class: 'btn blue', 'data-need': '1', onclick: () => approve('now') }, 'אשר ושגר עכשיו'),
