@@ -109,14 +109,14 @@ const fmtT = s => { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + 
 const fmtD = iso => iso ? new Date(iso).toLocaleString('he-IL', { timeZone: TZ, day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
 const ilParts = d => { const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: TZ, weekday: 'short', hour: '2-digit', hour12: false }).formatToParts(d).map(x => [x.type, x.value])); return { wd: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].indexOf(p.weekday), hour: +p.hour % 24 }; };
 const canEdit = () => S.me && (S.me.role === 'admin' || S.me.role === 'editor');
-const STAGE = { review: ['ממתין לך', ''], approved: ['אושר, בדרך לפרסום', 'ok'], building: ['אושר, הסרטון נבנה', 'warn'], scheduled: ['מתוזמן', 'ok'], published: ['פורסם', 'ok'], rejected: ['נדחה', 'bad'], problem: ['דורש טיפול', 'bad'], rework: ['Claude מטפל בהערה', 'warn'], decision: ['צריך את ההחלטה שלך', 'bad'] };
-const KIND = { translate: 'תרגום', episode_reel: 'ריל מהפרק', news_clip: 'קטע חדשות', news_full: 'כתבה מלאה ליוטיוב' };
+const STAGE = { review: ['ממתין לך', ''], approved: ['אושר, בדרך לפרסום', 'ok'], building: ['אושר, הסרטון נבנה', 'warn'], scheduled: ['מתוזמן', 'ok'], published: ['פורסם', 'ok'], rejected: ['נגנז', 'bad'], problem: ['דורש טיפול', 'bad'], rework: ['Claude מטפל בהערה', 'warn'], decision: ['צריך את ההחלטה שלך', 'bad'] };
+const KIND = { translate: 'תרגום', episode_reel: 'ריל מהפרק', lecture_reel: 'ריל מההרצאה', news_clip: 'קטע חדשות', news_full: 'כתבה מלאה ליוטיוב' };
 const PNETS = { tt: ['טיקטוק', '9:16'], fb: ['פייסבוק', '9:16'], ig: ['אינסטגרם', '9:16'], yt: ['יוטיוב', '9:16'], li: ['לינקדאין', '9:16'], x: ['X', '9:16'] };
 const NETS = [['telegram', 'טלגרם', '1:1'], ['x', 'X', '1:1'], ['ig_story', 'סטורי באינסטגרם', '9:16'], ['fb_story', 'סטורי בפייסבוק', '9:16'], ['tiktok', 'טיקטוק', '9:16']];
 const NSTATE = { approved: ['אושר, ממתין לפרסום', 'warn'], scheduled: ['אושר, מתוזמן', 'ok'], published: ['פורסם', 'ok'], problem: ['בעיה', 'bad'], off: ['לא נבחר', 'off'], na: ['לא זמין', 'off'] };
 const stageLabel = i => i.stage === 'scheduled' && i.scheduled_at ? 'אושר, מתוזמן ל-' + fmtD(i.scheduled_at) : i.stage === 'approved' && i.scheduled_at ? 'אושר, מתוזמן ל-' + fmtD(i.scheduled_at) : STAGE[i.stage][0];
 const chips = i => i.net_status ? h('div', { class: 'chips' }, (i.pipeline === 'pkg' ? Object.entries(PNETS).map(([k, v]) => [k, v[0]]) : NETS).map(([k, nm]) => { const n = i.net_status[k]; if (!n) return null; const [lb, cl] = NSTATE[n.state] || [n.state, '']; return h('span', { class: 'chip ' + cl }, nm + ' - ' + lb + (n.at && n.state !== 'off' ? ' ' + n.at : '') + (n.note ? ' (' + n.note + ')' : '')); })) : null;
-const TABS = [['review', 'ממתינים לך', ['review', 'decision']], ['way', 'בדרך', ['approved', 'building', 'scheduled', 'rework']], ['done', 'פורסמו', ['published']], ['other', 'נדחו ובעיות', ['rejected', 'problem']]];
+const TABS = [['review', 'ממתינים לך', ['review', 'decision']], ['way', 'בדרך', ['approved', 'building', 'scheduled', 'rework']], ['done', 'פורסמו', ['published']], ['other', 'נגנזו ובעיות', ['rejected', 'problem']]];
 
 function slotProblem(d) {            // same rules the Mac enforces; this is only early feedback
   const st = S.settings || {}, { wd, hour } = ilParts(d), sh = st.shabbat || {};
@@ -480,7 +480,8 @@ function pkgScreen() {
     caps.length > 0 && h('div', { class: 'card' }, h('h3', {}, 'כתוביות עברית וערבית'), h('p', { class: 'hint' }, 'תקן כל שורה בשתי השפות. שורה שתוקנה מסומנת בצהוב.'), caps,
       ed && dt.project && h('p', {}, h('button', { class: 'btn blue', id: 'rb', style: 'width:100%', disabled: S.busy || building || !dirty(), onclick: rebuild }, building ? 'נבנה...' : 'בנה מחדש עם התיקונים'))),
     noteCard(it),
-    ed && h('div', { class: 'card' }, h('h3', {}, 'לא לפרסם'), h('input', { type: 'text', id: 'rejwhy', placeholder: 'סיבה (לא חובה)' }), h('p', {}, h('button', { class: 'btn bad', disabled: S.busy, onclick: reject }, 'דחה'))),
+    ed && h('div', { class: 'card' }, h('h3', {}, 'לא רוצה את זה? גנוז'), h('input', { type: 'text', id: 'rejwhy', placeholder: 'סיבה (לא חובה)' }), h('p', {}, h('button', { class: 'btn bad', disabled: S.busy, onclick: reject }, 'גנוז - לא לפרסם'))),
+    canEdit() && it.stage === 'rejected' && h('div', { class: 'card' }, h('h3', {}, 'הפריט בגנזך'), h('p', { class: 'meta' }, it.status_note || ''), h('button', { class: 'btn ghost', disabled: S.busy, onclick: () => sendAction('reject', { restore: true }) }, 'החזר לבדיקה')),
     canEdit() && it.stage === 'scheduled' && h('div', { class: 'card' }, h('h3', {}, 'ביטול תזמון'), h('p', { class: 'meta' }, 'מתוזמן ל-' + fmtD(it.scheduled_at)), h('button', { class: 'btn ghost', disabled: S.busy, onclick: () => sendAction('unschedule', {}) }, 'בטל תזמון והחזר אליי')),
     ed && h('div', { class: 'bar', id: 'bar' }, h('div', { class: 'in' }, h('div', { style: 'flex-basis:100%;display:flex;justify-content:space-between;gap:8px' }, h('span', { class: 'meta', id: 'why' }), h('span', { class: 'meta', id: 'saved' })),
       h('button', { class: 'btn blue', 'data-need': '1', onclick: approve }, 'אשר ותזמן'))));
