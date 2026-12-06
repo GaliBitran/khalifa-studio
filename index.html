@@ -487,7 +487,7 @@ function pkgScreen() {
   const when = h('input', { type: 'datetime-local', disabled: !ed }); if (d.when) when.value = d.when.replace(' ', 'T'); when.addEventListener('input', () => { d.when = when.value; pkgRefresh(); });
   const netRow = k => h('label', { class: 'net', style: 'margin:0;font-weight:400' }, h('input', { type: 'checkbox', checked: !!d.nets[k], disabled: !ed, onchange: e => { d.nets[k] = e.target.checked; queueSave(); render(); } }), h('span', { class: 'nm' }, PNETS[k][0]), h('span', { class: 'fmt' }, PNETS[k][1]));
   const on = k => !ed || d.nets[k];
-  const approve = async () => { await sendAction('approve', { rev: it.rev, ack: S.ack, nets: Object.entries(d.nets).filter(([, v]) => v).map(([k]) => k), texts: d.texts, capt: d.caps, when: new Date(d.when).toISOString() }); };
+  const approve = async () => { await sendAction('approve', { rev: it.rev, ack: S.ack, playlist: it.kind === 'news_full' ? (d.texts._pl || dt.playlist?.id) : undefined, nets: Object.entries(d.nets).filter(([, v]) => v).map(([k]) => k), texts: d.texts, capt: d.caps, when: new Date(d.when).toISOString() }); };
   const rebuild = async () => { const r = await sendAction('rebuild', { rev: it.rev, capt: d.caps }); if (r?.ok) { S.pendingBuild = { id: it.id, rev: it.rev, t: Date.now() }; const n = S.items.find(i => i.id === it.id); if (n) { n.preview = { state: 'building' }; S.cur = n; } render(); startPoll(); } };
   const reject = async () => { await sendAction('reject', { reason: document.getElementById('rejwhy').value.trim() }); };
   const qk = dt.quota_kind, qo = qk && dt.quota?.[qk], qwarn = ed && qo && qo.used > qo.limit;
@@ -509,7 +509,7 @@ function pkgScreen() {
     ed && h('div', { class: 'card' }, h('h3', {}, 'לאן לפרסם'), (dt.offered || []).map(netRow), h('label', {}, 'מועד פרסום'), when, h('p', { class: 'hint' }, 'ההצעה מראש מהפרק. שבת (שישי 16:00 עד שבת 08:00) לא מתאפשרת.')),
     it.kind !== 'news_full' && h('div', { class: 'card' }, h('h3', {}, 'טקסט הפוסט'), h('p', { class: 'hint' }, 'עברית מלאה, ואחריה תרגום מלא לערבית, באותו פוסט.'), h('label', {}, 'עברית'), heBox, h('label', {}, 'ערבית'), arBox),
     on('x') && it.kind !== 'news_full' && h('div', { class: 'card' }, h('h3', {}, 'X'), xBox, xCount),
-    (on('yt') || it.kind === 'news_full') && h('div', { class: 'card' }, h('h3', {}, 'יוטיוב'), h('label', {}, 'כותרת'), ytT, it.kind === 'news_full' && h('div', {}, h('label', {}, 'תיאור'), ytD)),
+    (on('yt') || it.kind === 'news_full') && h('div', { class: 'card' }, h('h3', {}, 'יוטיוב'), h('label', {}, 'כותרת'), ytT, it.kind === 'news_full' && h('div', {}, h('label', {}, 'תיאור'), ytD, h('label', {}, 'פלייליסט'), h('select', { disabled: !ed, onchange: e => { d.texts._pl = e.target.value; queueSave(); } }, (dt.playlists || []).map(x => h('option', { value: x.id, selected: x.id === (d.texts._pl || dt.playlist?.id) }, x.name))))),
     caps.length > 0 && h('div', { class: 'card' }, h('h3', {}, 'כתוביות עברית וערבית'), h('p', { class: 'hint' }, 'תקן כל שורה בשתי השפות. שורה שתוקנה מסומנת בצהוב.'), caps,
       ed && dt.project && h('p', {}, h('button', { class: 'btn blue', id: 'rb', style: 'width:100%', disabled: S.busy || building || !dirty(), onclick: rebuild }, building ? 'נבנה...' : 'בנה מחדש עם התיקונים'))),
     noteCard(it),
