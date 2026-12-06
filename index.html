@@ -22,7 +22,7 @@ header.top button{background:none;border:1px solid #ffffff55;color:#fff;border-r
 .rules{max-width:760px;margin:6px auto 0;font-size:13px;color:#c9d3df;display:flex;gap:12px;flex-wrap:wrap;align-items:center}
 .dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#7b8794;margin-inline-end:5px}
 .dot.on{background:#3ddc84}.dot.off{background:#ff6b5e}
-.tabs{display:flex;gap:6px;margin:14px 0;overflow:auto}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0}
 .tabs button{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:7px 14px;white-space:nowrap}
 .tabs button.sel{background:var(--ink);color:#fff;border-color:var(--ink)}
 .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin:10px 0}
@@ -457,7 +457,6 @@ function decisionScreen() {
 function dl(name, text) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + text], { type: 'text/plain;charset=utf-8' })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
 function pkgChecks() {
   const it = S.cur, d = S.draft, dt = it.data || {}, t = d.texts, on = Object.entries(d.nets).filter(([, v]) => v).map(([k]) => k);
-  if (dt.admin_only && S.me.role !== 'admin') return 'כתבה מלאה ליוטיוב מאושרת על ידי גלי בלבד.';
   if (it.preview?.state === 'building') return 'הסרטון נבנה מחדש. אפשר לאשר כשהוא מוכן.';
   if (it.rework && (it.rework.state === 'queued' || it.rework.state === 'working')) return 'הפריט בטיפול לפי ההערה שלך.';
   if (dirty()) return 'יש תיקוני כתוביות שעוד לא נבנו. לחץ "בנה מחדש" וצפה בסרטון.';
