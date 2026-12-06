@@ -1,0 +1,558 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>סטודיו ח׳ליפה</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700&family=Suez+One&family=Noto+Naskh+Arabic:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#14171c;--ink2:#4b5563;--paper:#f5f1e8;--card:#fffdf8;--line:#ded7c6;--blue:#1677c7;--blue-soft:#e3f1fc;--ok:#1d7a4f;--warn:#b45309;--bad:#b3261e;--changed:#fff3c4;--r:14px}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--paper);color:var(--ink);font-family:Heebo,system-ui,sans-serif;font-size:16px;line-height:1.5}
+h1,h2,h3{font-family:"Suez One",Heebo,serif;font-weight:400;margin:0}
+button,input,textarea,select{font:inherit;color:inherit}
+.wrap{max-width:760px;margin:0 auto;padding:0 14px 120px}
+header.top{position:sticky;top:0;z-index:5;background:var(--ink);color:#fff;padding:10px 14px}
+header.top .row{max-width:760px;margin:0 auto;display:flex;align-items:center;gap:10px}
+header.top h1{font-size:20px;flex:1}
+header.top button{background:none;border:1px solid #ffffff55;color:#fff;border-radius:999px;padding:4px 12px;font-size:14px}
+.rules{max-width:760px;margin:6px auto 0;font-size:13px;color:#c9d3df;display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#7b8794;margin-inline-end:5px}
+.dot.on{background:#3ddc84}.dot.off{background:#ff6b5e}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0}
+.tabs button{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:7px 14px;white-space:nowrap}
+.tabs button.sel{background:var(--ink);color:#fff;border-color:var(--ink)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin:10px 0}
+.item{display:block;width:100%;text-align:start;cursor:pointer}
+.item .t{font-weight:700;font-size:17px}
+.meta{font-size:13px;color:var(--ink2)}
+.pill{display:inline-block;font-size:12px;border-radius:999px;padding:2px 10px;background:var(--blue-soft);color:var(--blue);margin-inline-start:6px}
+.pill.ok{background:#dff3e8;color:var(--ok)}.pill.warn{background:#fdecd2;color:var(--warn)}.pill.bad{background:#fbe1de;color:var(--bad)}
+video{width:100%;max-height:62vh;background:#000;border-radius:var(--r)}
+label{display:block;font-weight:700;margin:14px 0 4px}
+.hint{font-size:13px;color:var(--ink2);font-weight:400}
+textarea,input[type=text],input[type=email],input[type=password],input[type=datetime-local],select{width:100%;border:1px solid var(--line);border-radius:10px;background:#fff;padding:10px;resize:vertical}
+textarea:focus,input:focus{outline:2px solid var(--blue);border-color:var(--blue)}
+.ar{font-family:"Noto Naskh Arabic",serif;font-size:18px;line-height:1.7}
+.cap{border-top:1px dashed var(--line);padding:10px 0}
+.cap .tm{font-size:13px;color:var(--blue);background:none;border:none;padding:0;cursor:pointer;direction:ltr}
+.cap textarea{margin-top:6px;min-height:0}
+.changed{background:var(--changed)!important}
+.suggest{background:var(--blue-soft);border-radius:10px;padding:10px;white-space:pre-wrap;font-size:15px}
+.note{background:#fdecd2;border:1px solid #f1cf9a;border-radius:10px;padding:10px;font-size:14px;white-space:pre-wrap}
+.err{background:#fbe1de;border:1px solid #efb2ab;color:var(--bad);border-radius:10px;padding:10px;margin:10px 0;white-space:pre-wrap}
+.okmsg{background:#dff3e8;border:1px solid #a9dcc0;color:var(--ok);border-radius:10px;padding:10px;margin:10px 0}
+.btn{border:none;border-radius:12px;padding:12px 16px;font-weight:700;cursor:pointer;background:var(--ink);color:#fff}
+.btn.blue{background:var(--blue)}.btn.ghost{background:none;color:var(--ink);border:1px solid var(--line)}.btn.bad{background:none;color:var(--bad);border:1px solid #efb2ab}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.bar{position:fixed;bottom:0;inset-inline:0;background:var(--card);border-top:1px solid var(--line);padding:10px 14px calc(10px + env(safe-area-inset-bottom));z-index:6}
+.bar .in{max-width:760px;margin:0 auto;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.bar .in .btn{flex:1;min-width:120px}
+.count{font-size:13px;color:var(--ink2);text-align:end}
+.count.over{color:var(--bad);font-weight:700}
+.center{max-width:380px;margin:12vh auto;padding:0 14px}
+.back{background:none;border:none;color:var(--blue);padding:10px 0;font-weight:700;cursor:pointer}
+.net{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px dashed var(--line)}
+.net:first-of-type{border-top:none}
+.net input[type=checkbox]{width:24px;height:24px;flex:none;accent-color:var(--blue)}
+.net .nm{font-weight:700;flex:1}
+.net .fmt{font-size:12px;color:var(--ink2);direction:ltr}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chip{font-size:13px;border-radius:999px;padding:3px 10px;background:#eee9da;color:var(--ink2)}
+.chip.ok{background:#dff3e8;color:var(--ok)}.chip.warn{background:#fdecd2;color:var(--warn)}.chip.bad{background:#fbe1de;color:var(--bad)}.chip.off{opacity:.55;text-decoration:line-through}
+.banner{background:#fdecd2;border:1px solid #f1cf9a;color:#7a3e00;border-radius:12px;padding:10px 14px;margin:12px 0;font-weight:700}
+.build{background:var(--blue-soft);border:1px solid #b9d9f1;border-radius:12px;padding:12px;margin:10px 0}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid var(--blue);border-top-color:transparent;border-radius:50%;animation:sp 1s linear infinite;vertical-align:-2px;margin-inline-end:6px}
+@keyframes sp{to{transform:rotate(360deg)}}
+.quota{display:flex;gap:10px;flex-wrap:wrap;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin:10px 0;font-size:14px}
+.quota b{font-weight:700}.quota .over{color:var(--warn);font-weight:700}
+.sens{background:#fff1ee;border:2px solid #e8a79d;border-radius:12px;padding:12px;margin:12px 0}
+.sens h3{color:var(--bad);font-size:17px;margin-bottom:6px}.sens ul{margin:6px 0;padding-inline-start:20px}
+.sens label.ack{display:flex;gap:10px;align-items:flex-start;font-weight:700;margin:10px 0 0}.sens input[type=checkbox]{width:22px;height:22px;flex:none;accent-color:var(--bad)}
+.kind{font-size:12px;background:#eee9da;color:var(--ink2);border-radius:6px;padding:1px 8px;margin-inline-end:6px}
+.opt{display:flex;gap:10px;align-items:flex-start;padding:10px;border:1px solid var(--line);border-radius:10px;margin:8px 0;background:#fff;font-weight:400}
+.opt input{width:20px;height:20px;flex:none;margin-top:3px;accent-color:var(--blue)}
+.reply{background:#e9f6ee;border:1px solid #a9dcc0;border-radius:10px;padding:10px;margin:8px 0;white-space:pre-wrap}
+.warnq{background:#fdecd2;border:1px solid #f1cf9a;color:#7a3e00;border-radius:10px;padding:8px 12px;margin:8px 0;font-weight:700}
+.linkbox{direction:ltr;word-break:break-all;font-size:13px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script type="module">
+import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+const SB_URL = 'https://awyrzbtpsewribfdcahu.supabase.co';
+const SB_KEY = 'sb_publishable_2N8HG3dOswvjL-YXzCmrRQ_sxU5nlp-';
+const H0 = location.hash + '&' + location.search;   // captured before supabase-js consumes the OAuth return
+const sb = createClient(SB_URL, SB_KEY);
+const app = document.getElementById('app');
+const TZ = 'Asia/Jerusalem';
+const S = { me: null, settings: null, items: [], tab: 'review', view: 'list', cur: null, draft: null, msg: null, err: null, busy: false, recover: /type=(recovery|invite)/.test(location.hash),
+  th: new URLSearchParams(location.hash.slice(1)).get('th') };
+
+// ---------- helpers ----------
+function h(tag, attrs = {}, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v == null || v === false) continue;
+    if (k === 'class') e.className = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+    else if (k === 'value') e.value = v; else if (v === true) e.setAttribute(k, ''); else e.setAttribute(k, v);
+  }
+  for (const c of kids.flat()) if (c != null && c !== false) e.append(c.nodeType ? c : document.createTextNode(String(c)));
+  return e;
+}
+const norm = t => (t || '').replace(/\s+/g, ' ').trim();
+const fmtT = s => { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+const fmtD = iso => iso ? new Date(iso).toLocaleString('he-IL', { timeZone: TZ, day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
+const ilParts = d => { const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: TZ, weekday: 'short', hour: '2-digit', hour12: false }).formatToParts(d).map(x => [x.type, x.value])); return { wd: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].indexOf(p.weekday), hour: +p.hour % 24 }; };
+const canEdit = () => S.me && (S.me.role === 'admin' || S.me.role === 'editor');
+const STAGE = { review: ['ממתין לך', ''], approved: ['אושר, בדרך לפרסום', 'ok'], building: ['אושר, הסרטון נבנה', 'warn'], scheduled: ['מתוזמן', 'ok'], published: ['פורסם', 'ok'], rejected: ['נגנז', 'bad'], problem: ['דורש טיפול', 'bad'], rework: ['Claude מטפל בהערה', 'warn'], decision: ['צריך את ההחלטה שלך', 'bad'] };
+const KIND = { translate: 'תרגום', episode_reel: 'ריל מהפרק', lecture_reel: 'ריל מההרצאה', news_clip: 'קטע חדשות', news_full: 'כתבה מלאה ליוטיוב' };
+const PNETS = { tt: ['טיקטוק', '9:16'], fb: ['פייסבוק', '9:16'], ig: ['אינסטגרם', '9:16'], yt: ['יוטיוב', '9:16'], li: ['לינקדאין', '9:16'], x: ['X', '9:16'] };
+const NETS = [['telegram', 'טלגרם', '1:1'], ['x', 'X', '1:1'], ['ig_story', 'סטורי באינסטגרם', '9:16'], ['fb_story', 'סטורי בפייסבוק', '9:16'], ['tiktok', 'טיקטוק', '9:16']];
+const NSTATE = { approved: ['אושר, ממתין לפרסום', 'warn'], scheduled: ['אושר, מתוזמן', 'ok'], published: ['פורסם', 'ok'], problem: ['בעיה', 'bad'], off: ['לא נבחר', 'off'], na: ['לא זמין', 'off'] };
+const stageLabel = i => i.stage === 'scheduled' && i.scheduled_at ? 'אושר, מתוזמן ל-' + fmtD(i.scheduled_at) : i.stage === 'approved' && i.scheduled_at ? 'אושר, מתוזמן ל-' + fmtD(i.scheduled_at) : STAGE[i.stage][0];
+const chips = i => i.net_status ? h('div', { class: 'chips' }, (i.pipeline === 'pkg' ? Object.entries(PNETS).map(([k, v]) => [k, v[0]]) : NETS).map(([k, nm]) => { const n = i.net_status[k]; if (!n) return null; const [lb, cl] = NSTATE[n.state] || [n.state, '']; return h('span', { class: 'chip ' + cl }, nm + ' - ' + lb + (n.at && n.state !== 'off' ? ' ' + n.at : '') + (n.note ? ' (' + n.note + ')' : '')); })) : null;
+const TABS = [['review', 'ממתינים לך', ['review', 'decision']], ['way', 'בדרך', ['approved', 'building', 'scheduled', 'rework']], ['done', 'פורסמו', ['published']], ['other', 'נגנזו ובעיות', ['rejected', 'problem']]];
+
+function slotProblem(d) {            // same rules the Mac enforces; this is only early feedback
+  const st = S.settings || {}, { wd, hour } = ilParts(d), sh = st.shabbat || {};
+  if (d.getTime() < Date.now() + 60e3) return 'הזמן שנבחר כבר עבר.';
+  if (hour < (st.hours_start ?? 7) || hour >= (st.hours_end ?? 22)) return `הערוץ פעיל רק ${String(st.hours_start ?? 7).padStart(2, '0')}:00-${String(st.hours_end ?? 22).padStart(2, '0')}:00.`;
+  if ((wd === sh.start_weekday && hour >= sh.start_hour) || (wd === sh.end_weekday && hour < sh.end_hour)) return 'לא מפרסמים משישי 16:00 עד שבת 08:00.';
+  const gap = (st.gap_min ?? 12) * 60e3;
+  const clash = S.items.find(i => i.scheduled_at && i.stage !== 'published' && (!S.cur || i.id !== S.cur.id) && Math.abs(new Date(i.scheduled_at) - d) < gap);
+  if (clash) return `צריך לפחות ${st.gap_min ?? 12} דקות מהקטע "${clash.title || clash.id}" שמתוזמן ל-${fmtD(clash.scheduled_at)}.`;
+  return null;
+}
+
+// ---------- data ----------
+async function loadAll() {
+  const [{ data: items, error }, { data: st }] = await Promise.all([
+    sb.from('items').select('*').order('received_at', { ascending: false }).limit(300),
+    sb.from('settings').select('*').eq('id', 1).maybeSingle()]);
+  if (error) { S.err = 'טעינת הקטעים נכשלה: ' + error.message; return; }
+  S.items = items || []; S.settings = st;
+  const pb = S.pendingBuild;       // the Mac syncs the 'building' state about a minute after the click: keep showing it until the video really changed
+  if (pb) { const n = S.items.find(i => i.id === pb.id); if (!n || n.rev !== pb.rev || n.preview?.state === 'failed' || Date.now() - pb.t > 25 * 60e3) S.pendingBuild = null; else if (n.preview?.state !== 'building') n.preview = { state: 'building' }; }
+  if (S.cur) { const n = S.items.find(i => i.id === S.cur.id); if (n) S.cur = n; }
+}
+async function openItem(id) {
+  S.cur = S.items.find(i => i.id === id); S.view = 'item'; S.msg = S.err = null; S.videoUrl = null;
+  const it = S.cur; S.ack = false; S.noteText = '';
+  if (it.pipeline === 'pkg' || it.stage === 'decision') {
+    const { data: d } = it.pipeline === 'pkg' ? await sb.from('drafts').select('*').eq('item_id', id).maybeSingle() : { data: null };
+    const stale = d && d.base_rev != null && d.base_rev !== it.rev, dt = it.data || {};
+    S.draft = { rev: it.rev, head_he: [], head_ar: '', caps: (!stale && d?.caps) || (dt.capt || []).map(c => ({ ...c })), texts: { ...(dt.texts || {}), ...((!stale && d?.texts) || {}) } };
+    S.draft.nets = Object.assign(Object.fromEntries((dt.offered || []).map(k => [k, true])), (!stale && S.draft.texts._nets) || {});
+    S.draft.when = Object.values(dt.slots || {})[0] || '';
+    S.videoUrl = null; S.coverUrl = null;
+    if (it.video_path) { const { data: u } = await sb.storage.from('media').createSignedUrl(it.video_path, 3600); S.videoUrl = u?.signedUrl || null; }
+    if (dt.cover) { const { data: u } = await sb.storage.from('media').createSignedUrl(dt.cover, 3600); S.coverUrl = u?.signedUrl || null; }
+    render(); window.scrollTo(0, 0); startPoll(); return;
+  }
+  const { data: d } = await sb.from('drafts').select('*').eq('item_id', id).maybeSingle();
+  const stale = d && d.base_rev != null && d.base_rev !== it.rev;      // the Mac rebuilt the item after the draft was written
+  S.draft = {
+    rev: it.rev, head_he: (!stale && d?.head_he) || [...(it.head_he || [])], head_ar: (!stale && d?.head_ar != null) ? d.head_ar : (it.head_ar || ''),
+    caps: (!stale && d?.caps) || (it.caps || []).map(c => ({ ...c })),
+    texts: { telegram: '', x: '', post_he: '', post_ar: '', ...((d && d.texts) || {}) } };
+  adoptTexts(it, S.draft);
+  S.draft.nets = Object.assign(Object.fromEntries(NETS.map(n => [n[0], true])), S.draft.texts._nets || {}); Object.keys(S.cur?.net_status || {}).forEach(k => { if (S.cur.net_status[k]?.state === 'na') S.draft.nets[k] = false; });
+  if (it.video_path) { const { data: u } = await sb.storage.from('media').createSignedUrl(it.video_path, 3600); S.videoUrl = u?.signedUrl || null; }
+  render(); window.scrollTo(0, 0); startPoll();
+}
+let saveT = null;
+function queueSave() { clearTimeout(saveT); saveT = setTimeout(saveDraft, 900); const s = document.getElementById('saved'); if (s) s.textContent = 'שומר...'; refreshBar(); }
+const dirty = () => { const it = S.cur, d = S.draft; if (!it || !d) return false; if (it.pipeline === 'pkg') return JSON.stringify((d.caps || []).map(c => [c.he, c.ar])) !== JSON.stringify(((it.data || {}).capt || []).map(c => [c.he, c.ar])); return JSON.stringify((d.caps || []).map(c => [c.he, c.ar])) !== JSON.stringify((it.caps || []).map(c => [c.he, c.ar])) || (d.head_he || []).join('|') !== (it.head_he || []).join('|') || (d.head_ar || '') !== (it.head_ar || ''); };
+const relKeys = d => { const n = d.nets || {}, p = !!(n.ig_story || n.fb_story || n.tiktok); return { telegram: !!n.telegram, x: !!n.x, post_he: p, post_ar: p }; };
+const textsDirty = () => { const it = S.cur, d = S.draft; if (!it || !d || it.pipeline === 'pkg' || !it.data?.texts) return false; const r = relKeys(d); return Object.keys(r).some(k => r[k] && norm(d.texts[k]) && norm(d.texts[k]) !== norm(it.data.texts[k])); };
+const needBuild = () => dirty() || textsDirty();
+function videoStatus(it) {          // one clear status per video (Khalifa 06.12: "I have no idea what the status of this video is")
+  const pause = S.settings?.publishing_paused;
+  if (it.stage === 'review') {
+    if (it.preview?.state === 'building') return ['בבנייה', 'warn', 'הסרטון נבנה מחדש עם התיקונים. זה לוקח כמה דקות והוא יתחלף כאן לבד. אי אפשר לאשר עד שהבנייה נגמרת.'];
+    if (it.preview?.state === 'failed') return ['הבנייה נכשלה', 'bad', 'בניית הסרטון נכשלה (לא פורסם כלום). אפשר ללחוץ שוב "בנה מחדש".'];
+    if (!it.built) return ['ממתין לבנייה', 'warn', 'הסרטון הסופי עוד לא נבנה. לחץ "בנה סרטון". אי אפשר לאשר לפני שרואים אותו.'];
+    if (S.cur?.id === it.id && S.draft && needBuild()) return ['ממתין לבנייה - יש תיקונים שלא נבנו', 'warn', 'הגרסה שמופיעה כאן עדיין בלי התיקונים שלך, ולכן "אשר" חסום. לחץ "בנה מחדש עם התיקונים", צפה בגרסה החדשה ואז אשר. רק הגרסה שרואים כאן יעלה.'];
+    if (it.preview?.fresh) return ['גרסה חדשה מוכנה לאישור', 'ok', 'זה הסרטון והטקסט אחרי התיקונים. מה שאתה רואה כאן הוא מה שיעלה.'];
+    return ['מוכן לאישור', 'ok', 'מה שאתה רואה כאן הוא מה שיעלה.'];
+  }
+  if (it.stage === 'building') return ['בבנייה - אושר', 'warn', 'אושר, והסרטון נבנה לפני הפרסום.' + (pause ? ' ' + pause : '')];
+  if (it.stage === 'approved') return ['אושר, ממתין לפרסום', 'ok', pause || 'יוצא לפרסום בדקות הקרובות, לפי שעות הערוץ והמרווח בין פוסטים.'];
+  if (it.stage === 'scheduled') return ['מתוזמן', 'ok', it.scheduled_at ? 'יעלה ב-' + fmtD(it.scheduled_at) : ''];
+  if (it.stage === 'published') return ['פורסם', 'ok', ''];
+  return null;
+}
+const statusBox = it => { const v = videoStatus(it); return v && h('div', { class: 'note', id: 'vstat', style: 'border-inline-start:4px solid ' + ({ ok: '#3cb371', warn: '#f0a030', bad: '#e5484d' }[v[1]] || '#888') }, h('b', {}, 'סטטוס הסרטון: ' + v[0]), v[2] && h('div', { class: 'hint' }, v[2])); };
+const costTxt = it => S.me?.role === 'admin' && it.data?.cost && it.data.cost.usd != null ? `עלות API: $${Number(it.data.cost.usd).toFixed(2)} (${it.data.cost.calls || 0} ריצות)` : '';
+function adoptTexts(it, d) {         // Claude worded his guidance again: the boxes now show the new wording
+  const v = it.data?.ver; if (!v || !it.data?.texts) return false;
+  if (d.texts._ver && d.texts._ver !== v) { for (const k of ['telegram', 'x', 'post_he', 'post_ar']) d.texts[k] = it.data.texts[k] || ''; d.texts._ver = v; return true; }
+  d.texts._ver = v; return false;
+}
+async function syncDraft() {      // the Mac rebuilt the video: new captions/headline/video, the texts he wrote stay
+  const it = S.cur, d = S.draft; if (!it || !d || d.rev === it.rev) return false;
+  if (it.pipeline === 'pkg') { d.rev = it.rev; d.caps = ((it.data || {}).capt || []).map(c => ({ ...c })); d.texts = { ...(it.data.texts || {}), ...d.texts, ...{} }; S.videoUrl = null; if (it.video_path) { const { data: u } = await sb.storage.from('media').createSignedUrl(it.video_path, 3600); S.videoUrl = u?.signedUrl || null; } return true; }
+  d.rev = it.rev; d.head_he = [...(it.head_he || [])]; d.head_ar = it.head_ar || ''; d.caps = (it.caps || []).map(c => ({ ...c })); S.videoUrl = null;
+  adoptTexts(it, d);
+  if (it.video_path) { const { data: u } = await sb.storage.from('media').createSignedUrl(it.video_path, 3600); S.videoUrl = u?.signedUrl || null; }
+  return true;
+}
+async function saveDraft() {
+  if (!canEdit() || !S.cur || S.cur.stage !== 'review') return;
+  const d = S.draft; d.texts._nets = d.nets;
+  const { error } = await sb.from('drafts').upsert({ item_id: S.cur.id, head_he: d.head_he, head_ar: d.head_ar, caps: d.caps, texts: d.texts, base_rev: S.cur.rev, updated_by: S.me.user_id, updated_at: new Date().toISOString() });
+  const s = document.getElementById('saved'); if (s) s.textContent = error ? 'השמירה נכשלה: ' + error.message : 'נשמר';
+}
+async function sendAction(type, payload, item_id = S.cur?.id) {
+  S.busy = true; S.err = S.msg = null; render();
+  clearTimeout(saveT); if (type === 'approve' || type === 'rebuild') await saveDraft();
+  const { data, error } = await sb.from('actions').insert({ item_id, type, payload, user_email: S.me.email }).select().single();
+  if (error) { S.busy = false; S.err = 'הפעולה לא נשלחה: ' + error.message; render(); return null; }
+  S.msg = 'נשלח. מחכה לאישור מהמחשב שמבצע...'; render();
+  for (let i = 0; i < 60; i++) {                      // the Mac polls every minute
+    await new Promise(r => setTimeout(r, 4000));
+    const { data: a } = await sb.from('actions').select('done_at,ok,result').eq('id', data.id).single();
+    if (a?.done_at) { S.busy = false; await loadAll(); if (a.ok) { S.msg = a.result || 'בוצע.'; S.err = null; } else { S.err = a.result || 'הפעולה נכשלה.'; S.msg = null; } render(); return a; }
+  }
+  S.busy = false; S.msg = 'הפעולה נרשמה ותתבצע כשהמחשב המבצע יתחבר. אפשר לסגור את הדף.'; await loadAll(); render(); return null;
+}
+
+// ---------- screens ----------
+function loginScreen() {            // Google sign-in only; who may enter is decided by the server (sign-ups are closed, members table)
+  const go = async () => { S.err = null; S.busy = true; render(); const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname, queryParams: { prompt: 'select_account' } } }); if (error) { S.busy = false; S.err = 'הכניסה נכשלה. נסו שוב.'; render(); } };
+  return h('div', { class: 'center' }, h('h1', {}, 'סטודיו ח׳ליפה'), h('p', { class: 'meta' }, 'אישור, תיקון ותזמון קטעים לערוץ הטלגרם.'),
+    S.err && h('div', { class: 'err' }, S.err),
+    h('p', {}, h('button', { class: 'btn', style: 'width:100%', disabled: S.busy, onclick: go }, 'כניסה עם Google')),
+    h('p', { class: 'meta' }, 'הכניסה פתוחה רק לחשבונות Google שהוגדרו מראש.'));
+}
+function welcomeScreen() {            // one-time sign-in link (#th=...): traded for a session only on a button press, so link previews cannot burn it
+  const go = async () => {
+    S.err = null; S.busy = true; render();
+    await sb.auth.signOut({ scope: 'local' }); S.session = null; S.me = null;
+    S.recover = true;
+    const { data, error } = await sb.auth.verifyOtp({ token_hash: S.th, type: 'recovery' });
+    S.busy = false;
+    if (error || !data?.session) { S.recover = false; S.err = 'הקישור כבר נוצל או שפג תוקפו. מבקשים מגלי קישור חדש.'; return render(); }
+    S.th = null; S.session = data.session; history.replaceState(null, '', location.pathname); render();
+  };
+  return h('div', { class: 'center' }, h('h1', {}, 'סטודיו ח׳ליפה'), h('p', {}, 'ברוך הבא. בלחיצה על הכפתור תיכנס ותבחר סיסמה משלך.'),
+    S.err && h('div', { class: 'err' }, S.err), h('p', {}, h('button', { class: 'btn blue', style: 'width:100%', disabled: S.busy, onclick: go }, 'כניסה ובחירת סיסמה')));
+}
+function passwordScreen() {
+  const p1 = h('input', { type: 'password', autocomplete: 'new-password', placeholder: 'סיסמה חדשה (8 תווים לפחות)', dir: 'ltr' }), p2 = h('input', { type: 'password', autocomplete: 'new-password', placeholder: 'שוב, לאימות', dir: 'ltr' });
+  const go = async () => {
+    if (p1.value.length < 8) { S.err = 'הסיסמה קצרה מדי.'; return render(); }
+    if (p1.value !== p2.value) { S.err = 'שתי הסיסמאות לא זהות.'; return render(); }
+    const { error } = await sb.auth.updateUser({ password: p1.value });
+    if (error) { S.err = 'לא הצלחתי לשמור: ' + error.message; return render(); }
+    S.recover = false; S.err = null; history.replaceState(null, '', location.pathname); await boot();
+  };
+  return h('div', { class: 'center' }, h('h1', {}, 'בחירת סיסמה'), h('p', { class: 'meta' }, 'הסיסמה נשארת אצלך. בפעם הבאה נכנסים עם האימייל והסיסמה הזאת.'),
+    S.err && h('div', { class: 'err' }, S.err), h('label', {}, 'סיסמה'), p1, h('label', {}, 'אימות'), p2, h('p', {}, h('button', { class: 'btn', style: 'width:100%', onclick: go }, 'שמירה וכניסה')));
+}
+function header() {
+  const st = S.settings || {}, seen = st.worker_seen_at ? (Date.now() - new Date(st.worker_seen_at)) / 60e3 : 1e9;
+  return h('header', { class: 'top' },
+    h('div', { class: 'row' }, h('h1', {}, 'סטודיו ח׳ליפה'),
+      canEdit() && h('button', { onclick: () => { S.view = 'request'; S.msg = S.err = null; render(); } }, '+ בקשה חדשה'),
+      S.me?.role === 'admin' && h('button', { onclick: () => { S.view = S.view === 'users' ? 'list' : 'users'; S.msg = S.err = null; render(); } }, S.view === 'users' ? 'קטעים' : 'משתמשים'),
+      h('button', { onclick: async () => { await sb.auth.signOut(); location.reload(); } }, 'יציאה')),
+    h('div', { class: 'rules' },
+      h('span', {}, `ערוץ פעיל ${String(st.hours_start ?? 7).padStart(2, '0')}:00-${String(st.hours_end ?? 22).padStart(2, '0')}:00`),
+      h('span', {}, `מרווח ${st.gap_min ?? 12} דק׳ בין פוסטים`),
+      h('span', {}, h('span', { class: 'dot ' + (seen < 5 ? 'on' : 'off') }), seen < 5 ? 'המחשב המבצע מחובר' : 'המחשב המבצע לא מחובר כרגע'),
+      st.publishing_paused && h('span', { style: 'color:#ffd28a' }, st.publishing_paused)));
+}
+function listScreen() {
+  const tab = TABS.find(t => t[0] === S.tab), list = S.items.filter(i => tab[2].includes(i.stage));
+  if (S.tab === 'way') list.sort((a, b) => new Date(a.scheduled_at || 8.64e15) - new Date(b.scheduled_at || 8.64e15));
+  return h('div', { class: 'wrap' },
+    S.settings?.publishing_paused && h('div', { class: 'banner' }, S.settings.publishing_paused),
+    h('div', { class: 'tabs' }, TABS.map(t => h('button', { class: t[0] === S.tab ? 'sel' : '', onclick: () => { S.tab = t[0]; render(); } }, `${t[1]} (${S.items.filter(i => t[2].includes(i.stage)).length})`))),
+    quotaBar(),
+    S.err && h('div', { class: 'err' }, S.err),
+    !list.length && h('p', { class: 'meta' }, S.tab === 'review' ? 'אין קטעים שמחכים לך כרגע.' : 'אין כאן קטעים.'),
+    list.map(i => h('button', { class: 'card item', onclick: () => openItem(i.id) },
+      h('div', { class: 't' }, h('span', { class: 'kind' }, KIND[i.kind] || i.kind), i.is_test && h('span', { class: 'kind' }, 'בדיקה'), i.title || i.id, h('span', { class: 'pill ' + STAGE[i.stage][1] }, stageLabel(i)), i.sensitive && h('span', { class: 'pill bad' }, 'רגיש')),
+      h('div', { class: 'meta' }, i.id, ' · התקבל ', fmtD(i.received_at), i.scheduled_at && i.stage !== 'published' ? ' · מתוזמן ל-' + fmtD(i.scheduled_at) : '', i.published_at ? ' · פורסם ' + fmtD(i.published_at) : ''),
+      (() => { const v = i.stage === 'review' && i.pipeline !== 'pkg' ? videoStatus(i) : null; return v && h('div', { class: 'meta' }, 'סטטוס: ' + v[0]); })(),
+      costTxt(i) && h('div', { class: 'meta' }, costTxt(i)),
+      chips(i),
+      i.status_note && h('div', { class: 'meta' }, i.status_note))));
+}
+const postOn = d => ['ig_story', 'fb_story', 'tiktok'].some(k => d.nets[k]);
+function checks() {              // early feedback only; the Mac re-checks everything
+  const it = S.cur, d = S.draft, sg = it.suggest || {}, t = d.texts, on = Object.entries(d.nets).filter(([, v]) => v).map(([k]) => k);
+  if (it.preview?.state === 'building') return 'הסרטון נבנה מחדש. אפשר לאשר כשהתצוגה המקדימה מוכנה.';
+  if (!it.built) return 'הסרטון עוד לא נבנה. חכה לתצוגה המקדימה (או לחץ "בנה סרטון").';
+  if (needBuild()) return 'יש תיקונים (כתוביות, כותרת או טקסט שכתבת) שעוד לא נבנו. לחץ "בנה מחדש עם התיקונים", צפה בגרסה החדשה ואז אשר. בלי זה לא יוצא כלום.';
+  if (!on.length) return 'סמן לפחות רשת אחת לפרסום.';
+  if (it.sensitive && !S.ack) return 'הקטע מסומן כרגיש - קרא את הסיבה וסמן שאתה מאשר בכל זאת.';
+  if (d.nets.telegram) { const v = norm(t.telegram); if (!v) return 'כדי לאשר צריך לכתוב את הטקסט לטלגרם.'; if (v === norm(sg.telegram)) return 'הטקסט לטלגרם זהה להצעה. שנה או כתוב מחדש בקול שלך.'; }
+  if (d.nets.x) { const v = norm(t.x); if (!v) return 'חסר טקסט ל-X.'; if ((t.x || '').length > 280) return 'הטקסט ל-X ארוך מ-280 תווים.'; if (v === norm(sg.x)) return 'הטקסט ל-X זהה להצעה. כתוב אותו בקול שלך.'; }
+  if (postOn(d)) { if (!norm(t.post_he)) return 'חסר טקסט הפוסט בעברית (טיקטוק וסטורי).'; if (norm(t.post_he) === norm(sg.post_he) && norm(t.post_ar) === norm(sg.post_ar)) return 'טקסט הפוסט זהה להצעה. שנה אותו בקול שלך.'; }
+  return '';
+}
+function refreshBar() {
+  if (S.cur?.pipeline === 'pkg') return pkgRefresh();
+  for (const id of ['rb', 'rb2']) { const rb = document.getElementById(id); if (rb && S.cur) rb.disabled = S.busy || S.cur.preview?.state === 'building' || (!needBuild() && S.cur.built); }
+  const vs = document.getElementById('vstat'); if (vs && S.cur && S.cur.pipeline !== 'pkg') { const nb = statusBox(S.cur); if (nb) vs.replaceWith(nb); }
+  const b = document.getElementById('bar'); if (!b) return;
+  const why = checks(), w = document.getElementById('why');
+  if (w) w.textContent = why;
+  b.querySelectorAll('[data-need]').forEach(x => x.disabled = S.busy || !!why);
+}
+let pollT = null;
+function startPoll() {           // while the video is being rebuilt: look every 15 seconds, then swap in the new video
+  clearInterval(pollT); pollT = null;
+  if (S.view !== 'item' || !S.cur || !(S.cur.preview?.state === 'building' || S.cur.stage === 'rework') || S.busy) return;
+  pollT = setInterval(async () => {
+    if (S.view !== 'item' || S.busy) return;
+    const was = S.cur.preview?.state; await loadAll();
+    const ch = await syncDraft();
+    if (S.cur.preview?.state !== was || ch) { render(); startPoll(); }
+  }, 15000);
+}
+function itemScreen() {
+  if (S.cur.stage === 'decision') return decisionScreen();
+  if (S.cur.pipeline === 'pkg') return pkgScreen();
+  const it = S.cur, d = S.draft, ed = canEdit() && it.stage === 'review', ro = !ed, building = it.preview?.state === 'building';
+  const vid = S.videoUrl ? h('video', { src: S.videoUrl, controls: true, playsinline: true, preload: 'metadata' }) : h('div', { class: 'note' }, 'אין תצוגת וידאו לקטע הזה.');
+  const ta = (val, on, extra = {}) => { const t = h('textarea', { rows: extra.rows || 2, readonly: ro, ...extra }); t.value = val || ''; t.addEventListener('input', () => { on(t.value, t); queueSave(); }); return t; };
+  const orig = it.caps || [];
+  const caps = d.caps.map((c, i) => {
+    const o = orig[i] || {}, he = ta((c.he || '').replace(/ \/\/ /g, '\n'), (v, t) => { c.he = v.split('\n').map(x => x.trim()).filter(Boolean).join(' // '); t.classList.toggle('changed', c.he !== o.he); });
+    const ar = ta(c.ar, (v, t) => { c.ar = v.trim(); t.classList.toggle('changed', c.ar !== o.ar); }, { class: 'ar', lang: 'ar' });
+    if (c.he !== o.he) he.classList.add('changed'); if (c.ar !== o.ar) ar.classList.add('changed');
+    return h('div', { class: 'cap' }, h('button', { class: 'tm', title: 'קפיצה לנקודה הזאת בסרטון', onclick: () => { if (vid.tagName === 'VIDEO') { vid.currentTime = c.s; vid.play(); } } }, `▶ ${fmtT(c.s)} - ${fmtT(c.e)}`), he, ar);
+  });
+  const sg = it.suggest || {};
+  const copyBtn = (box, key) => ed && sg[key] && h('p', {}, h('button', { class: 'btn ghost', onclick: () => { d.texts[key] = sg[key]; box.value = sg[key]; queueSave(); box.focus(); } }, 'העתק את ההצעה לעריכה'));
+  const xCount = h('div', { class: 'count' });
+  const setX = v => { xCount.textContent = `${v.length}/280`; xCount.classList.toggle('over', v.length > 280); };
+  setX(d.texts.x || '');
+  const tgBox = ta(d.texts.telegram, v => d.texts.telegram = v, { rows: 6, placeholder: 'כתוב כאן את הטקסט כמו שאתה היית כותב אותו' });
+  const xBox = ta(d.texts.x, v => { d.texts.x = v; setX(v); }, { rows: 3, placeholder: 'עד 280 תווים, בלי קישור' });
+  const phBox = ta(d.texts.post_he, v => d.texts.post_he = v, { rows: 4, placeholder: 'עברית' });
+  const paBox = ta(d.texts.post_ar, v => d.texts.post_ar = v, { rows: 4, class: 'ar', lang: 'ar', placeholder: 'ערבית' });
+  const when = h('input', { type: 'datetime-local' });
+  const netRow = ([k, nm, fm]) => { const na = it.net_status?.[k]?.state === 'na' ? it.net_status[k].note : null; return h('label', { class: 'net', style: 'margin:0;font-weight:400' + (na ? ';opacity:.6' : '') }, h('input', { type: 'checkbox', checked: !na && !!d.nets[k], disabled: !ed || !!na, onchange: e => { d.nets[k] = e.target.checked; queueSave(); render(); } }), h('span', { class: 'nm' }, nm), h('span', { class: 'fmt' }, fm), na && h('span', { class: 'hint' }, ' - לא זמין: ' + na)); };
+  const approve = async mode => {
+    let whenIso = 'now';
+    if (mode === 'later') { if (!when.value) { S.err = 'בחר תאריך ושעה לתזמון.'; return render(); } const dt = new Date(when.value), p = slotProblem(dt); if (p) { S.err = p; return render(); } whenIso = dt.toISOString(); }
+    const { telegram, x, post_he, post_ar } = d.texts;
+    await sendAction('approve', { when: whenIso, rev: it.rev, ack: S.ack, texts: { telegram, x, post_he, post_ar }, nets: Object.entries(d.nets).filter(([, v]) => v).map(([k]) => k), caps: d.caps, head_he: d.head_he, head_ar: d.head_ar });
+  };
+  const rebuild = async () => {
+    const r = await sendAction('rebuild', { rev: it.rev, caps: d.caps, head_he: d.head_he, head_ar: d.head_ar, texts: { telegram: d.texts.telegram, x: d.texts.x, post_he: d.texts.post_he, post_ar: d.texts.post_ar }, nets: Object.entries(d.nets).filter(([, v]) => v).map(([k]) => k) });
+    if (r?.ok && /^הטקסטים נוסחו/.test(r.result || '')) { for (let i = 0; i < 12 && S.cur.rev === it.rev; i++) { await new Promise(z => setTimeout(z, 4000)); await loadAll(); } await syncDraft(); render(); return; }
+    if (r?.ok) { S.pendingBuild = { id: it.id, rev: it.rev, t: Date.now() }; const n = S.items.find(i => i.id === it.id); if (n) { n.preview = { state: 'building' }; S.cur = n; } render(); startPoll(); }
+  };
+  const reject = async () => { const why = document.getElementById('rejwhy').value.trim(); await sendAction('reject', { reason: why }); };
+  const isDirty = needBuild();
+  return h('div', { class: 'wrap' },
+    h('button', { class: 'back', onclick: async () => { clearTimeout(saveT); clearInterval(pollT); await saveDraft(); S.view = 'list'; S.msg = S.err = null; await loadAll(); render(); } }, '→ חזרה לרשימה'),
+    S.settings?.publishing_paused && h('div', { class: 'banner' }, S.settings.publishing_paused),
+    h('h2', {}, it.title || it.id), h('div', { class: 'meta' }, it.id, ' · התקבל ', fmtD(it.received_at), h('span', { class: 'pill ' + STAGE[it.stage][1] }, stageLabel(it)), costTxt(it) && h('span', { class: 'kind', title: 'סכום הקריאות ל-API על המפתח של ח׳ליפה: תרגום, ניסוח ובנייה מחדש' }, costTxt(it))),
+    chips(it), statusBox(it),
+    S.err && h('div', { class: 'err' }, S.err), S.msg && h('div', { class: 'okmsg' }, S.msg),
+    it.status_note && h('div', { class: 'note' }, it.status_note),
+    sensBox(it), reworkBox(it),
+    building && h('div', { class: 'build' }, h('span', { class: 'spin' }), 'הסרטון נבנה מחדש עם התיקונים. זה לוקח כמה דקות, והסרטון כאן יתחלף לבד.'),
+    it.preview?.state === 'failed' && h('div', { class: 'err' }, 'בניית הסרטון נכשלה. גלי קיבלה הודעה. אפשר לנסות שוב.'),
+    h('div', { style: 'margin-top:12px' }, vid),
+    !it.built && !building && h('p', { class: 'hint' }, 'זה סרטון המקור. הסרטון עם הכתוביות והכותרת נבנה עכשיו, ותראה אותו כאן לפני שמאשרים.'),
+    it.built && !isDirty && !building && ed && h('p', { class: 'hint' }, 'זה הסרטון הסופי כפי שיעלה. כל תיקון בכתוביות, בכותרת או בטקסטים מצריך "בנה מחדש עם התיקונים" לפני האישור - אף גרסה ישנה לא יוצאת.'),
+    it.source_url && h('p', { class: 'meta' }, h('a', { href: it.source_url, target: '_blank', rel: 'noopener' }, 'פתיחת המקור')),
+    it.notes && h('div', {}, h('label', {}, 'שים לב'), h('div', { class: 'note' }, it.notes)),
+    it.tg_link && h('p', {}, h('a', { href: it.tg_link, target: '_blank', rel: 'noopener' }, 'הפוסט בטלגרם')),
+    ed && h('p', { class: 'hint' }, 'איך זה עובד: מה שאתה כותב בתיבות הטקסט הוא הנחיה לקלוד, לא נוסח סופי. לחץ "בנה מחדש עם התיקונים": קלוד ינסח לפי ההנחיה בקול שלך (וכשצריך גם יבנה מחדש את הסרטון), ואתה תראה את התוצאה כאן. רק אחרי זה אפשר לאשר.'),
+    ed && h('div', { class: 'card' }, h('h3', {}, 'לאן לפרסם'), h('p', { class: 'hint' }, 'סמן את הרשתות שהקטע יעלה אליהן. רשת שלא סומנה לא תקבל כלום.'), NETS.map(netRow)),
+    (ed ? d.nets.telegram : true) && h('div', { class: 'card' }, h('h3', {}, 'טלגרם (ריבוע 1:1)'),
+      sg.telegram && h('div', {}, h('label', {}, 'ההצעה של קלוד ', h('span', { class: 'hint' }, '- נקודת פתיחה בלבד')), h('div', { class: 'suggest' }, sg.telegram), copyBtn(tgBox, 'telegram')),
+      h('label', {}, 'ההנחיה שלך לקלוד ', h('span', { class: 'hint' }, '- לא חייב להיות מנוסח סופית. קלוד מנסח לפי זה, ואתה רואה את הנוסח לפני האישור')), tgBox,
+      it.final_texts?.telegram && ro && h('div', {}, h('label', {}, 'הטקסט שאושר'), h('div', { class: 'suggest' }, it.final_texts.telegram))),
+    (ed ? d.nets.x : true) && h('div', { class: 'card' }, h('h3', {}, 'X (ריבוע 1:1, גרסה קצרה בלי קישור)'),
+      sg.x && h('div', {}, h('label', {}, 'ההצעה'), h('div', { class: 'suggest' }, sg.x), copyBtn(xBox, 'x')), h('label', {}, 'ההנחיה שלך'), xBox, xCount,
+      it.final_texts?.x && ro && h('div', {}, h('label', {}, 'הטקסט שאושר'), h('div', { class: 'suggest' }, it.final_texts.x))),
+    (ed ? postOn(d) : true) && h('div', { class: 'card' }, h('h3', {}, 'טיקטוק וסטורי (9:16)'),
+      h('p', { class: 'hint' }, 'הטקסט של הפוסט, עברית ואחריה ערבית. הסטורי באינסטגרם ובפייסבוק עולה עם הסרטון, והטיקטוק עם הטקסט הזה.'),
+      sg.post_he && h('div', {}, h('label', {}, 'ההצעה בעברית'), h('div', { class: 'suggest' }, sg.post_he), copyBtn(phBox, 'post_he')),
+      h('label', {}, 'פוסט בעברית'), phBox,
+      sg.post_ar && h('div', {}, h('label', {}, 'ההצעה בערבית'), h('div', { class: 'suggest ar' }, sg.post_ar), copyBtn(paBox, 'post_ar')),
+      h('label', {}, 'פוסט בערבית'), paBox,
+      it.source_url && h('p', { class: 'hint' }, 'שורת המקור עם הקישור מתווספת לבד לטלגרם ולפוסט. ב-X אין קישור.')),
+    h('div', { class: 'card' }, h('h3', {}, 'כותרת על הסרטון'),
+      h('label', {}, 'עברית ', h('span', { class: 'hint' }, '- בדיוק שתי שורות, עד 38 תווים בכל אחת')), ta((d.head_he || []).join('\n'), v => { d.head_he = v.split('\n').map(x => x.trim()).filter(Boolean); }, { rows: 2 }),
+      h('label', {}, 'ערבית'), ta(d.head_ar, v => d.head_ar = v.trim(), { class: 'ar', lang: 'ar', rows: 1 })),
+    h('div', { class: 'card' }, h('h3', {}, 'כתוביות התרגום'), h('p', { class: 'hint' }, 'אפשר לתקן כל שורה. שורה שתוקנה מסומנת בצהוב. לחיצה על הזמן קופצת לנקודה בסרטון.'), caps.length ? caps : h('p', { class: 'meta' }, 'אין כתוביות לקטע הזה.'),
+      ed && h('p', {}, h('button', { class: 'btn blue', id: 'rb', style: 'width:100%', disabled: S.busy || building || (!isDirty && it.built), onclick: rebuild }, building ? 'נבנה...' : it.built ? 'בנה מחדש עם התיקונים' : 'בנה סרטון'))),
+    noteCard(it),
+    ed && h('div', { class: 'card' }, h('h3', {}, 'לא לפרסם'), h('input', { type: 'text', id: 'rejwhy', placeholder: 'סיבה (לא חובה)' }), h('p', {}, h('button', { class: 'btn bad', disabled: S.busy, onclick: reject }, 'דחה את הקטע'))),
+    canEdit() && it.stage === 'scheduled' && h('div', { class: 'card' }, h('h3', {}, 'שינוי תזמון'), h('p', { class: 'meta' }, 'מתוזמן ל-' + fmtD(it.scheduled_at)), when,
+      h('p', { style: 'display:flex;gap:8px' }, h('button', { class: 'btn blue', disabled: S.busy, onclick: async () => { if (!when.value) return; const dt = new Date(when.value), p = slotProblem(dt); if (p) { S.err = p; return render(); } await sendAction('reschedule', { when: dt.toISOString() }); } }, 'עדכן זמן'),
+        h('button', { class: 'btn ghost', disabled: S.busy, onclick: () => sendAction('unschedule', {}) }, 'בטל תזמון והחזר אליי'))),
+    ed && h('div', { class: 'bar', id: 'bar' }, h('div', { class: 'in' },
+      S.err && h('div', { class: 'err', style: 'flex-basis:100%;margin:0 0 4px;font-weight:700;max-height:34vh;overflow:auto' }, '\u26a0 ' + S.err),
+      h('div', { style: 'flex-basis:100%;display:flex;justify-content:space-between;gap:8px' }, h('span', { class: 'meta', id: 'why' }), h('span', { class: 'meta', id: 'saved' })),
+      isDirty || !it.built ? h('button', { class: 'btn blue', id: 'rb2', disabled: S.busy || building, onclick: rebuild }, building ? 'נבנה...' : it.built ? 'בנה מחדש עם התיקונים' : 'בנה סרטון') : null,
+      h('button', { class: 'btn blue', 'data-need': '1', onclick: () => approve('now') }, 'אשר ושגר עכשיו'),
+      h('div', { style: 'flex:1;min-width:180px' }, when),
+      h('button', { class: 'btn', 'data-need': '1', onclick: () => approve('later') }, 'אשר ותזמן'))));
+}
+// ---------- stage B: quota, sensitivity, notes to Claude, requests, decisions, episode/news items ----------
+function quotaBar() {
+  const q = S.settings?.quota; if (!q) return null;
+  const one = (nm, o, key) => h('span', {}, nm + ' ', h('b', { class: o.used > o.limit ? 'over' : '' }, `${o.used}/${o.limit}`));
+  const over = (q.over || []).map(k => k === 'full' ? 'כתבות מלאות' : 'קטעי חדשות');
+  return h('div', { class: 'quota' }, h('span', { class: 'meta' }, 'מכסה חודשית:'), one('כתבות מלאות', q.full), one('קטעי חדשות', q.clip),
+    over.length > 0 && h('span', { class: 'over' }, 'חריגה: ' + over.join(', ') + ' (רק אזהרה - ההחלטה שלך)'));
+}
+function sensBox(it) {
+  const s = it.sensitive; if (!s) return null;
+  const rs = s.reasons || (s.reason ? [s.reason] : []);
+  return h('div', { class: 'sens' }, h('h3', {}, 'שים לב - הקטע מסומן כרגיש'), h('ul', {}, rs.map(r => h('li', {}, r))),
+    h('p', { class: 'hint' }, 'הסימון נקבע אוטומטית בזמן ההכנה של הסרטון, לפי התוכן שלו - לא בגלל שינוי שעשית בטקסט. ההחלטה שלך: לאשר, לתקן או לדחות.'),
+    it.stage === 'review' && canEdit() && h('label', { class: 'ack' }, h('input', { type: 'checkbox', checked: !!S.ack, onchange: e => { S.ack = e.target.checked; if (S.cur.pipeline === 'pkg') pkgRefresh(); else refreshBar(); } }), 'קראתי, ואני מאשר את הקטע למרות הסימון'));
+}
+function reworkBox(it) {
+  const r = it.rework; if (!r) return null;
+  if (r.state === 'queued' || r.state === 'working') return h('div', { class: 'build' }, h('span', { class: 'spin' }), 'הערה בטיפול: "' + r.note + '". הקטע יחזור אליך לבדיקה.');
+  return h('div', {}, r.note && h('div', { class: 'meta' }, 'ההערה שלך: ' + r.note), h('div', { class: r.ok === false ? 'err' : 'reply' }, (r.ok === false ? 'לא בוצע: ' : 'בוצע: ') + (r.reply || '')));
+}
+function noteCard(it) {
+  if (!canEdit() || it.stage !== 'review') return null;
+  const box = h('textarea', { rows: 3, placeholder: 'למשל: תחתוך מ-0:12, או: תחליף את הכותרת' }); box.value = S.noteText || ''; box.addEventListener('input', () => S.noteText = box.value);
+  return h('div', { class: 'card' }, h('h3', {}, 'הערה ל-Claude'), h('p', { class: 'hint' }, 'כתוב מה לשנות. הקטע יעבור לטיפול ויחזור אליך לבדיקה לפני שמשהו מתפרסם.'), box,
+    h('p', {}, h('button', { class: 'btn blue', disabled: S.busy, onclick: async () => { const t = box.value.trim(); if (t.length < 3) { S.err = 'כתוב את ההערה.'; return render(); } const r = await sendAction('note', { text: t }); if (r?.ok) { S.noteText = ''; S.view = 'list'; S.tab = 'way'; render(); } } }, 'שלח ל-Claude')));
+}
+function requestScreen() {
+  const st = S.reqForm = S.reqForm || { type: 'translate', link: '', note: '' };
+  const link = h('input', { type: 'text', dir: 'ltr', placeholder: 'https://x.com/...  או קישור לסרטון', value: st.link }); link.addEventListener('input', () => st.link = link.value);
+  const note = h('textarea', { rows: 4, placeholder: 'הערה (לא חובה): מה לעשות, מה לחתוך, מה להדגיש' }); note.value = st.note; note.addEventListener('input', () => st.note = note.value);
+  const types = [['translate', 'תרגום', 'סרטון מחו"ל: קישור לציוץ או לסרטון, מתורגם לעברית ולערבית'], ['news', 'חדשות', 'כתבה מלאה ליוטיוב או קטע מהפינה והאולפן (נספר במכסה החודשית)'], ['other', 'אחר', 'כל בקשה אחרת']];
+  const go = async () => { if (!st.link.trim() && !st.note.trim()) { S.err = 'הדבק קישור או כתוב מה צריך.'; return render(); } const a = await sendAction('request', { type: st.type, link: st.link, note: st.note }, null); if (a?.ok) { S.reqForm = null; S.view = 'list'; render(); } };
+  return h('div', { class: 'wrap' }, h('button', { class: 'back', onclick: () => { S.view = 'list'; S.msg = S.err = null; render(); } }, '→ חזרה לרשימה'), h('h2', {}, 'בקשה חדשה'),
+    S.err && h('div', { class: 'err' }, S.err), S.msg && h('div', { class: 'okmsg' }, S.msg),
+    h('div', { class: 'card' }, h('label', {}, 'סוג'), types.map(([k, nm, ds]) => h('label', { class: 'opt' }, h('input', { type: 'radio', name: 'rt', checked: st.type === k, onchange: () => st.type = k }), h('span', {}, h('b', {}, nm), h('div', { class: 'hint' }, ds)))),
+      h('label', {}, 'קישור'), link, h('label', {}, 'הערה'), note,
+      h('p', {}, h('button', { class: 'btn blue', style: 'width:100%', disabled: S.busy, onclick: go }, 'שלח'))));
+}
+function decisionScreen() {
+  const it = S.cur, q = it.question || {}, sel = { key: null }, txt = h('textarea', { rows: 3, placeholder: 'או כתוב תשובה משלך' });
+  const go = async () => { if (!sel.key && !txt.value.trim()) { S.err = 'בחר אפשרות או כתוב תשובה.'; return render(); } const a = await sendAction('decide', { choice: sel.key, text: txt.value.trim() }); if (a?.ok) { S.view = 'list'; render(); } };
+  return h('div', { class: 'wrap' }, h('button', { class: 'back', onclick: () => { S.view = 'list'; S.msg = S.err = null; render(); } }, '→ חזרה לרשימה'),
+    h('h2', {}, it.title || it.id), h('div', { class: 'meta' }, it.id, h('span', { class: 'pill bad' }, 'צריך את ההחלטה שלך')),
+    S.err && h('div', { class: 'err' }, S.err), S.msg && h('div', { class: 'okmsg' }, S.msg),
+    it.source_url && h('p', { class: 'meta' }, h('a', { href: it.source_url, target: '_blank', rel: 'noopener' }, 'פתיחת המקור')),
+    h('div', { class: 'card' }, h('div', { style: 'white-space:pre-wrap' }, q.text || ''),
+      (q.options || []).map(o => h('label', { class: 'opt' }, h('input', { type: 'radio', name: 'dq', onchange: () => sel.key = o.key }), h('span', {}, o.label))), txt,
+      canEdit() && h('p', {}, h('button', { class: 'btn blue', style: 'width:100%', disabled: S.busy, onclick: go }, 'שלח את ההחלטה'))));
+}
+function dl(name, text) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + text], { type: 'text/plain;charset=utf-8' })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
+function pkgChecks() {
+  const it = S.cur, d = S.draft, dt = it.data || {}, t = d.texts, on = Object.entries(d.nets).filter(([, v]) => v).map(([k]) => k);
+  if (it.preview?.state === 'building') return 'הסרטון נבנה מחדש. אפשר לאשר כשהוא מוכן.';
+  if (it.rework && (it.rework.state === 'queued' || it.rework.state === 'working')) return 'הפריט בטיפול לפי ההערה שלך.';
+  if (dirty()) return 'יש תיקוני כתוביות שעוד לא נבנו. לחץ "בנה מחדש" וצפה בסרטון.';
+  if (!on.length) return 'סמן לפחות רשת אחת לפרסום.';
+  if (it.sensitive && !S.ack) return 'הפריט מסומן כרגיש - קרא את הסיבה וסמן שאתה מאשר בכל זאת.';
+  if (on.includes('x')) { if (!norm(t.x)) return 'חסר טקסט ל-X.'; if ((t.x || '').length > 280) return 'הטקסט ל-X ארוך מ-280 תווים.'; }
+  if (it.kind === 'news_full') { if (!norm(t.yt_title)) return 'חסרה כותרת יוטיוב.'; if (t.yt_title.length > 100) return 'כותרת היוטיוב ארוכה מ-100 תווים.'; if (!norm(t.yt_desc)) return 'חסר תיאור יוטיוב.'; }
+  else { if (on.some(k => k !== 'x') && !(norm(t.he) && norm(t.ar))) return 'חסר טקסט הפוסט בעברית או בערבית.'; if (on.includes('yt') && !norm(t.yt_title)) return 'חסרה כותרת ליוטיוב.'; }
+  if (!d.when) return 'בחר תאריך ושעה לתזמון.';
+  const p = slotProblem(new Date(d.when)); if (p) return p;
+  return '';
+}
+function pkgRefresh() { const b = document.getElementById('bar'); if (!b) return; const why = pkgChecks(), w = document.getElementById('why'); if (w) w.textContent = why; b.querySelectorAll('[data-need]').forEach(x => x.disabled = S.busy || !!why); const rb = document.getElementById('rb'); if (rb) rb.disabled = S.busy || S.cur.preview?.state === 'building' || !dirty(); }
+function pkgScreen() {
+  const it = S.cur, d = S.draft, dt = it.data || {}, ed = canEdit() && it.stage === 'review', ro = !ed, building = it.preview?.state === 'building';
+  const vid = S.videoUrl ? h('video', { src: S.videoUrl, controls: true, playsinline: true, preload: 'metadata' }) : h('div', { class: 'note' }, 'אין תצוגת וידאו.');
+  const ta = (val, on, extra = {}) => { const t = h('textarea', { rows: extra.rows || 2, readonly: ro, ...extra }); t.value = val || ''; t.addEventListener('input', () => { on(t.value, t); queueSave(); pkgRefresh(); }); return t; };
+  const orig = dt.capt || [];
+  const caps = d.caps.map((c, i) => { const o = orig[i] || {};
+    const he = ta(c.he, (v, t) => { c.he = v; t.classList.toggle('changed', c.he !== o.he); }), ar = ta(c.ar, (v, t) => { c.ar = v; t.classList.toggle('changed', c.ar !== o.ar); }, { class: 'ar', lang: 'ar' });
+    if (c.he !== o.he) he.classList.add('changed'); if (c.ar !== o.ar) ar.classList.add('changed');
+    return h('div', { class: 'cap' }, h('button', { class: 'tm', onclick: () => { if (vid.tagName === 'VIDEO') { vid.currentTime = c.s; vid.play(); } } }, `▶ ${fmtT(c.s)} - ${fmtT(c.e)}`), he, ar); });
+  const xCount = h('div', { class: 'count' }); const setX = v => { xCount.textContent = `${v.length}/280`; xCount.classList.toggle('over', v.length > 280); }; setX(d.texts.x || '');
+  const heBox = ta(d.texts.he, v => d.texts.he = v, { rows: 5, placeholder: 'עברית' });
+  const arBox = ta(d.texts.ar, v => d.texts.ar = v, { rows: 5, class: 'ar', lang: 'ar', placeholder: 'ערבית' });
+  const xBox = ta(d.texts.x, v => { d.texts.x = v; setX(v); }, { rows: 3, placeholder: 'עד 280 תווים' });
+  const ytT = ta(d.texts.yt_title, v => d.texts.yt_title = v, { rows: 2 }), ytD = ta(d.texts.yt_desc, v => d.texts.yt_desc = v, { rows: 8 });
+  const when = h('input', { type: 'datetime-local', disabled: !ed }); if (d.when) when.value = d.when.replace(' ', 'T'); when.addEventListener('input', () => { d.when = when.value; pkgRefresh(); });
+  const netRow = k => h('label', { class: 'net', style: 'margin:0;font-weight:400' }, h('input', { type: 'checkbox', checked: !!d.nets[k], disabled: !ed, onchange: e => { d.nets[k] = e.target.checked; queueSave(); render(); } }), h('span', { class: 'nm' }, PNETS[k][0]), h('span', { class: 'fmt' }, PNETS[k][1]));
+  const on = k => !ed || d.nets[k];
+  const approve = async () => { await sendAction('approve', { rev: it.rev, ack: S.ack, playlist: it.kind === 'news_full' ? (d.texts._pl || dt.playlist?.id) : undefined, nets: Object.entries(d.nets).filter(([, v]) => v).map(([k]) => k), texts: d.texts, capt: d.caps, when: new Date(d.when).toISOString() }); };
+  const rebuild = async () => { const r = await sendAction('rebuild', { rev: it.rev, capt: d.caps }); if (r?.ok) { S.pendingBuild = { id: it.id, rev: it.rev, t: Date.now() }; const n = S.items.find(i => i.id === it.id); if (n) { n.preview = { state: 'building' }; S.cur = n; } render(); startPoll(); } };
+  const reject = async () => { await sendAction('reject', { reason: document.getElementById('rejwhy').value.trim() }); };
+  const qk = dt.quota_kind, qo = qk && dt.quota?.[qk], qwarn = ed && qo && qo.used > qo.limit;
+  return h('div', { class: 'wrap' },
+    h('button', { class: 'back', onclick: async () => { clearTimeout(saveT); clearInterval(pollT); await saveDraft(); S.view = 'list'; S.msg = S.err = null; await loadAll(); render(); } }, '→ חזרה לרשימה'),
+    h('h2', {}, it.title || it.id), h('div', { class: 'meta' }, h('span', { class: 'kind' }, KIND[it.kind]), it.is_test && h('span', { class: 'kind' }, 'בדיקה'), it.id, h('span', { class: 'pill ' + STAGE[it.stage][1] }, stageLabel(it))),
+    chips(it),
+    qwarn && h('div', { class: 'warnq' }, `אזהרה: המכסה החודשית (${qk === 'full' ? 'כתבות מלאות' : 'קטעי חדשות'}) ${qo.used}/${qo.limit} - זו חריגה. אפשר לאשר בכל זאת, ההחלטה שלך.`),
+    S.err && h('div', { class: 'err' }, S.err), S.msg && h('div', { class: 'okmsg' }, S.msg),
+    it.status_note && h('div', { class: 'note' }, it.status_note),
+    sensBox(it), reworkBox(it),
+    building && h('div', { class: 'build' }, h('span', { class: 'spin' }), 'הסרטון נבנה מחדש עם הכתוביות המתוקנות. זה לוקח כמה דקות והוא יתחלף לבד.'),
+    it.preview?.state === 'failed' && h('div', { class: 'err' }, 'בניית הסרטון נכשלה. גלי קיבלה הודעה.'),
+    h('div', { style: 'margin-top:12px' }, vid),
+    h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;margin:10px 0' }, S.coverUrl && h('a', { class: 'btn ghost', href: S.coverUrl, target: '_blank', rel: 'noopener', style: 'text-decoration:none' }, 'שער'),
+      dt.srt_he && h('button', { class: 'btn ghost', onclick: () => dl(it.id + '.he.srt', dt.srt_he) }, 'SRT עברית'), dt.srt_ar && h('button', { class: 'btn ghost', onclick: () => dl(it.id + '.ar.srt', dt.srt_ar) }, 'SRT ערבית')),
+    S.coverUrl && h('img', { src: S.coverUrl, style: 'max-width:160px;border-radius:10px;border:1px solid var(--line)' }),
+    dt.colour && h('p', { class: 'meta' }, 'צבע השער השבוע: ' + dt.colour),
+    ed && h('div', { class: 'card' }, h('h3', {}, 'לאן לפרסם'), (dt.offered || []).map(netRow), h('label', {}, 'מועד פרסום'), when, h('p', { class: 'hint' }, 'ההצעה מראש מהפרק. שבת (שישי 16:00 עד שבת 08:00) לא מתאפשרת.')),
+    it.kind !== 'news_full' && h('div', { class: 'card' }, h('h3', {}, 'טקסט הפוסט'), h('p', { class: 'hint' }, 'עברית מלאה, ואחריה תרגום מלא לערבית, באותו פוסט.'), h('label', {}, 'עברית'), heBox, h('label', {}, 'ערבית'), arBox),
+    on('x') && it.kind !== 'news_full' && h('div', { class: 'card' }, h('h3', {}, 'X'), xBox, xCount),
+    (on('yt') || it.kind === 'news_full') && h('div', { class: 'card' }, h('h3', {}, 'יוטיוב'), h('label', {}, 'כותרת'), ytT, it.kind === 'news_full' && h('div', {}, h('label', {}, 'תיאור'), ytD, h('label', {}, 'פלייליסט'), h('select', { disabled: !ed, onchange: e => { d.texts._pl = e.target.value; queueSave(); } }, (dt.playlists || []).map(x => h('option', { value: x.id, selected: x.id === (d.texts._pl || dt.playlist?.id) }, x.name))))),
+    caps.length > 0 && h('div', { class: 'card' }, h('h3', {}, 'כתוביות עברית וערבית'), h('p', { class: 'hint' }, 'תקן כל שורה בשתי השפות. שורה שתוקנה מסומנת בצהוב.'), caps,
+      ed && dt.project && h('p', {}, h('button', { class: 'btn blue', id: 'rb', style: 'width:100%', disabled: S.busy || building || !dirty(), onclick: rebuild }, building ? 'נבנה...' : 'בנה מחדש עם התיקונים'))),
+    noteCard(it),
+    ed && h('div', { class: 'card' }, h('h3', {}, 'לא רוצה את זה? גנוז'), h('input', { type: 'text', id: 'rejwhy', placeholder: 'סיבה (לא חובה)' }), h('p', {}, h('button', { class: 'btn bad', disabled: S.busy, onclick: reject }, 'גנוז - לא לפרסם'))),
+    canEdit() && it.stage === 'rejected' && h('div', { class: 'card' }, h('h3', {}, 'הפריט בגנזך'), h('p', { class: 'meta' }, it.status_note || ''), h('button', { class: 'btn ghost', disabled: S.busy, onclick: () => sendAction('reject', { restore: true }) }, 'החזר לבדיקה')),
+    canEdit() && it.stage === 'scheduled' && h('div', { class: 'card' }, h('h3', {}, 'ביטול תזמון'), h('p', { class: 'meta' }, 'מתוזמן ל-' + fmtD(it.scheduled_at)), h('button', { class: 'btn ghost', disabled: S.busy, onclick: () => sendAction('unschedule', {}) }, 'בטל תזמון והחזר אליי')),
+    ed && h('div', { class: 'bar', id: 'bar' }, h('div', { class: 'in' }, h('div', { style: 'flex-basis:100%;display:flex;justify-content:space-between;gap:8px' }, h('span', { class: 'meta', id: 'why' }), h('span', { class: 'meta', id: 'saved' })),
+      h('button', { class: 'btn blue', 'data-need': '1', onclick: approve }, 'אשר ותזמן'))));
+}
+function usersScreen() {
+  const em = h('input', { type: 'email', placeholder: 'אימייל', dir: 'ltr' }), nm = h('input', { type: 'text', placeholder: 'שם' });
+  const role = h('select', {}, h('option', { value: 'editor' }, 'עורך - מתקן, מאשר ומתזמן'), h('option', { value: 'viewer' }, 'צופה בלבד'), h('option', { value: 'admin' }, 'מנהל'));
+  const box = h('div');
+  const go = async () => {
+    if (!/.+@.+\..+/.test(em.value.trim())) { S.err = 'אימייל לא תקין.'; return render(); }
+    const a = await sendAction('login_link', { email: em.value.trim().toLowerCase(), name: nm.value.trim(), role: role.value }, null);
+    if (a?.ok) { S.msg = 'קישור כניסה חד-פעמי, תקף ל-24 שעות. שולחים אותו למשתמש, והוא בוחר סיסמה בעצמו:'; S.link = a.result; render(); }
+  };
+  sb.from('members').select('*').order('created_at').then(({ data }) => { box.replaceChildren(...(data || []).map(m => h('div', { class: 'card' }, h('b', {}, m.name || m.email), h('span', { class: 'pill' }, { admin: 'מנהל', editor: 'עורך', viewer: 'צופה' }[m.role]), h('div', { class: 'meta', dir: 'ltr' }, m.email)))); });
+  return h('div', { class: 'wrap' }, h('h2', { style: 'margin-top:16px' }, 'משתמשים והרשאות'), S.err && h('div', { class: 'err' }, S.err),
+    S.msg && h('div', { class: 'okmsg' }, S.msg), S.link && S.msg && h('div', { class: 'linkbox' }, S.link), box,
+    h('div', { class: 'card' }, h('h3', {}, 'משתמש חדש או קישור כניסה חדש'), h('label', {}, 'אימייל'), em, h('label', {}, 'שם'), nm, h('label', {}, 'הרשאה'), role,
+      h('p', {}, h('button', { class: 'btn', disabled: S.busy, onclick: go }, 'צור קישור כניסה'))));
+}
+function render() {
+  let body;
+  if (S.th) body = welcomeScreen();
+  else if (S.recover && S.session) body = passwordScreen();
+  else if (!S.session) body = loginScreen();
+  else if (!S.me) body = h('div', { class: 'center' }, h('h1', {}, 'אין הרשאה'), h('p', {}, 'החשבון הזה לא מורשה לאתר. פנו לגלי.'), h('button', { class: 'btn ghost', onclick: async () => { await sb.auth.signOut(); location.reload(); } }, 'יציאה'));
+  else body = [header(), S.view === 'item' && S.cur ? itemScreen() : S.view === 'users' ? usersScreen() : S.view === 'request' ? requestScreen() : listScreen()];
+  app.replaceChildren(...[body].flat());
+  if (S.view === 'item' && S.cur && S.cur.stage !== 'decision') refreshBar();
+}
+async function boot() {
+  const { data: { session } } = await sb.auth.getSession(); S.session = session;
+  if (session && !S.recover) { const { data: m } = await sb.from('members').select('*').eq('user_id', session.user.id).maybeSingle(); S.me = m; if (m) await loadAll(); }
+  render();
+}
+sb.auth.onAuthStateChange((ev, session) => { if (ev === 'PASSWORD_RECOVERY') S.recover = true; if (ev === 'SIGNED_IN' && !S.session && !S.th) { S.session = session; setTimeout(boot, 0); } });
+setInterval(async () => { if (S.me && S.view === 'list' && !S.busy) { await loadAll(); render(); } }, 30000);
+if (/error(_code|_description)?=/.test(H0)) { S.err = /signup|not.allowed|access_denied|user.not.found/i.test(decodeURIComponent(H0)) ? 'החשבון הזה לא מורשה לאתר. נכנסים רק עם חשבון Google שהוגדר מראש.' : /state/i.test(decodeURIComponent(H0)) ? 'עבר יותר מדי זמן מאז שנפתח דף הכניסה. לחצו שוב על כניסה עם Google.' : 'הכניסה נכשלה. נסו שוב, ואם זה חוזר פנו לגלי.'; history.replaceState(null, '', location.pathname); }
+boot();
+</script>
+</body>
+</html>

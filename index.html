@@ -116,7 +116,7 @@ const NETS = [['telegram', 'טלגרם', '1:1'], ['x', 'X', '1:1'], ['ig_story',
 const NSTATE = { approved: ['אושר, ממתין לפרסום', 'warn'], scheduled: ['אושר, מתוזמן', 'ok'], published: ['פורסם', 'ok'], problem: ['בעיה', 'bad'], off: ['לא נבחר', 'off'], na: ['לא זמין', 'off'] };
 const stageLabel = i => i.stage === 'scheduled' && i.scheduled_at ? 'אושר, מתוזמן ל-' + fmtD(i.scheduled_at) : i.stage === 'approved' && i.scheduled_at ? 'אושר, מתוזמן ל-' + fmtD(i.scheduled_at) : STAGE[i.stage][0];
 const chips = i => i.net_status ? h('div', { class: 'chips' }, (i.pipeline === 'pkg' ? Object.entries(PNETS).map(([k, v]) => [k, v[0]]) : NETS).map(([k, nm]) => { const n = i.net_status[k]; if (!n) return null; const [lb, cl] = NSTATE[n.state] || [n.state, '']; return h('span', { class: 'chip ' + cl }, nm + ' - ' + lb + (n.at && n.state !== 'off' ? ' ' + n.at : '') + (n.note ? ' (' + n.note + ')' : '')); })) : null;
-const TABS = [['review', 'ממתינים לך', ['review', 'decision']], ['way', 'בדרך', ['approved', 'building', 'scheduled', 'rework']], ['done', 'פורסמו', ['published']], ['other', 'נגנזו ובעיות', ['rejected', 'problem']]];
+const TABS = [['review', 'ממתינים לך', ['review', 'decision']], ['way', 'בדרך', ['approved', 'building', 'scheduled', 'rework']], ['done', 'פורסמו', ['published']], ['other', 'תקועים ונגנזו', ['rejected', 'problem']]];
 
 function slotProblem(d) {            // same rules the Mac enforces; this is only early feedback
   const st = S.settings || {}, { wd, hour } = ilParts(d), sh = st.shabbat || {};
@@ -143,7 +143,7 @@ async function loadAll() {
 async function openItem(id) {
   S.cur = S.items.find(i => i.id === id); S.view = 'item'; S.msg = S.err = null; S.videoUrl = null;
   const it = S.cur; S.ack = false; S.noteText = '';
-  if (it.pipeline === 'pkg' || it.stage === 'decision') {
+  if (it.pipeline === 'pkg' || it.stage === 'decision' || (it.stage === 'problem' && it.question)) {
     const { data: d } = it.pipeline === 'pkg' ? await sb.from('drafts').select('*').eq('item_id', id).maybeSingle() : { data: null };
     const stale = d && d.base_rev != null && d.base_rev !== it.rev, dt = it.data || {};
     S.draft = { rev: it.rev, head_he: [], head_ar: '', caps: (!stale && d?.caps) || (dt.capt || []).map(c => ({ ...c })), texts: { ...(dt.texts || {}), ...((!stale && d?.texts) || {}) } };
@@ -319,7 +319,7 @@ function startPoll() {           // while the video is being rebuilt: look every
   }, 15000);
 }
 function itemScreen() {
-  if (S.cur.stage === 'decision') return decisionScreen();
+  if (S.cur.stage === 'decision' || (S.cur.stage === 'problem' && S.cur.question)) return decisionScreen();
   if (S.cur.pipeline === 'pkg') return pkgScreen();
   const it = S.cur, d = S.draft, ed = canEdit() && it.stage === 'review', ro = !ed, building = it.preview?.state === 'building';
   const vid = S.videoUrl ? h('video', { src: S.videoUrl, controls: true, playsinline: true, preload: 'metadata' }) : h('div', { class: 'note' }, 'אין תצוגת וידאו לקטע הזה.');
@@ -447,12 +447,12 @@ function decisionScreen() {
   const it = S.cur, q = it.question || {}, sel = { key: null }, txt = h('textarea', { rows: 3, placeholder: 'או כתוב תשובה משלך' });
   const go = async () => { if (!sel.key && !txt.value.trim()) { S.err = 'בחר אפשרות או כתוב תשובה.'; return render(); } const a = await sendAction('decide', { choice: sel.key, text: txt.value.trim() }); if (a?.ok) { S.view = 'list'; render(); } };
   return h('div', { class: 'wrap' }, h('button', { class: 'back', onclick: () => { S.view = 'list'; S.msg = S.err = null; render(); } }, '→ חזרה לרשימה'),
-    h('h2', {}, it.title || it.id), h('div', { class: 'meta' }, it.id, h('span', { class: 'pill bad' }, 'צריך את ההחלטה שלך')),
+    h('h2', {}, it.title || it.id), h('div', { class: 'meta' }, it.id, h('span', { class: 'pill bad' }, it.stage === 'problem' ? 'תקוע - ממתין לטיפול' : 'צריך את ההחלטה שלך')),
     S.err && h('div', { class: 'err' }, S.err), S.msg && h('div', { class: 'okmsg' }, S.msg),
     it.source_url && h('p', { class: 'meta' }, h('a', { href: it.source_url, target: '_blank', rel: 'noopener' }, 'פתיחת המקור')),
     h('div', { class: 'card' }, h('div', { style: 'white-space:pre-wrap' }, q.text || ''),
-      (q.options || []).map(o => h('label', { class: 'opt' }, h('input', { type: 'radio', name: 'dq', onchange: () => sel.key = o.key }), h('span', {}, o.label))), txt,
-      canEdit() && h('p', {}, h('button', { class: 'btn blue', style: 'width:100%', disabled: S.busy, onclick: go }, 'שלח את ההחלטה'))));
+      (q.options || []).map(o => h('label', { class: 'opt' }, h('input', { type: 'radio', name: 'dq', onchange: () => sel.key = o.key }), h('span', {}, o.label))), (q.options || []).length ? txt : null,
+      canEdit() && (q.options || []).length > 0 && h('p', {}, h('button', { class: 'btn blue', style: 'width:100%', disabled: S.busy, onclick: go }, 'שלח את ההחלטה'))));
 }
 function dl(name, text) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + text], { type: 'text/plain;charset=utf-8' })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
 function pkgChecks() {
