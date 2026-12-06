@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>סטודיו ח׳ליפה</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700&family=Suez+One&family=Noto+Naskh+Arabic:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#14171c;--ink2:#4b5563;--paper:#f5f1e8;--card:#fffdf8;--line:#ded7c6;--blue:#1677c7;--blue-soft:#e3f1fc;--ok:#1d7a4f;--warn:#b45309;--bad:#b3261e;--changed:#fff3c4;--r:14px}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--paper);color:var(--ink);font-family:Heebo,system-ui,sans-serif;font-size:16px;line-height:1.5}
+h1,h2,h3{font-family:"Suez One",Heebo,serif;font-weight:400;margin:0}
+button,input,textarea,select{font:inherit;color:inherit}
+.wrap{max-width:760px;margin:0 auto;padding:0 14px 120px}
+header.top{position:sticky;top:0;z-index:5;background:var(--ink);color:#fff;padding:10px 14px}
+header.top .row{max-width:760px;margin:0 auto;display:flex;align-items:center;gap:10px}
+header.top h1{font-size:20px;flex:1}
+header.top button{background:none;border:1px solid #ffffff55;color:#fff;border-radius:999px;padding:4px 12px;font-size:14px}
+.rules{max-width:760px;margin:6px auto 0;font-size:13px;color:#c9d3df;display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#7b8794;margin-inline-end:5px}
+.dot.on{background:#3ddc84}.dot.off{background:#ff6b5e}
+.tabs{display:flex;gap:6px;margin:14px 0;overflow:auto}
+.tabs button{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:7px 14px;white-space:nowrap}
+.tabs button.sel{background:var(--ink);color:#fff;border-color:var(--ink)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin:10px 0}
+.item{display:block;width:100%;text-align:start;cursor:pointer}
+.item .t{font-weight:700;font-size:17px}
+.meta{font-size:13px;color:var(--ink2)}
+.pill{display:inline-block;font-size:12px;border-radius:999px;padding:2px 10px;background:var(--blue-soft);color:var(--blue);margin-inline-start:6px}
+.pill.ok{background:#dff3e8;color:var(--ok)}.pill.warn{background:#fdecd2;color:var(--warn)}.pill.bad{background:#fbe1de;color:var(--bad)}
+video{width:100%;max-height:62vh;background:#000;border-radius:var(--r)}
+label{display:block;font-weight:700;margin:14px 0 4px}
+.hint{font-size:13px;color:var(--ink2);font-weight:400}
+textarea,input[type=text],input[type=email],input[type=password],input[type=datetime-local],select{width:100%;border:1px solid var(--line);border-radius:10px;background:#fff;padding:10px;resize:vertical}
+textarea:focus,input:focus{outline:2px solid var(--blue);border-color:var(--blue)}
+.ar{font-family:"Noto Naskh Arabic",serif;font-size:18px;line-height:1.7}
+.cap{border-top:1px dashed var(--line);padding:10px 0}
+.cap .tm{font-size:13px;color:var(--blue);background:none;border:none;padding:0;cursor:pointer;direction:ltr}
+.cap textarea{margin-top:6px;min-height:0}
+.changed{background:var(--changed)!important}
+.suggest{background:var(--blue-soft);border-radius:10px;padding:10px;white-space:pre-wrap;font-size:15px}
+.note{background:#fdecd2;border:1px solid #f1cf9a;border-radius:10px;padding:10px;font-size:14px;white-space:pre-wrap}
+.err{background:#fbe1de;border:1px solid #efb2ab;color:var(--bad);border-radius:10px;padding:10px;margin:10px 0;white-space:pre-wrap}
+.okmsg{background:#dff3e8;border:1px solid #a9dcc0;color:var(--ok);border-radius:10px;padding:10px;margin:10px 0}
+.btn{border:none;border-radius:12px;padding:12px 16px;font-weight:700;cursor:pointer;background:var(--ink);color:#fff}
+.btn.blue{background:var(--blue)}.btn.ghost{background:none;color:var(--ink);border:1px solid var(--line)}.btn.bad{background:none;color:var(--bad);border:1px solid #efb2ab}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.bar{position:fixed;bottom:0;inset-inline:0;background:var(--card);border-top:1px solid var(--line);padding:10px 14px calc(10px + env(safe-area-inset-bottom));z-index:6}
+.bar .in{max-width:760px;margin:0 auto;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.bar .in .btn{flex:1;min-width:120px}
+.count{font-size:13px;color:var(--ink2);text-align:end}
+.count.over{color:var(--bad);font-weight:700}
+.center{max-width:380px;margin:12vh auto;padding:0 14px}
+.back{background:none;border:none;color:var(--blue);padding:10px 0;font-weight:700;cursor:pointer}
+.linkbox{direction:ltr;word-break:break-all;font-size:13px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script type="module">
+import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+const SB_URL = 'https://awyrzbtpsewribfdcahu.supabase.co';
+const SB_KEY = 'sb_publishable_2N8HG3dOswvjL-YXzCmrRQ_sxU5nlp-';
+const sb = createClient(SB_URL, SB_KEY);
+const app = document.getElementById('app');
+const TZ = 'Asia/Jerusalem';
+const S = { me: null, settings: null, items: [], tab: 'review', view: 'list', cur: null, draft: null, msg: null, err: null, busy: false, recover: /type=(recovery|invite)/.test(location.hash),
+  th: new URLSearchParams(location.hash.slice(1)).get('th') };
+
+// ---------- helpers ----------
+function h(tag, attrs = {}, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v == null || v === false) continue;
+    if (k === 'class') e.className = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+    else if (k === 'value') e.value = v; else if (v === true) e.setAttribute(k, ''); else e.setAttribute(k, v);
+  }
+  for (const c of kids.flat()) if (c != null && c !== false) e.append(c.nodeType ? c : document.createTextNode(String(c)));
+  return e;
+}
+const norm = t => (t || '').replace(/\s+/g, ' ').trim();
+const fmtT = s => { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+const fmtD = iso => iso ? new Date(iso).toLocaleString('he-IL', { timeZone: TZ, day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
+const ilParts = d => { const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: TZ, weekday: 'short', hour: '2-digit', hour12: false }).formatToParts(d).map(x => [x.type, x.value])); return { wd: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].indexOf(p.weekday), hour: +p.hour % 24 }; };
+const canEdit = () => S.me && (S.me.role === 'admin' || S.me.role === 'editor');
+const STAGE = { review: ['ממתין לך', ''], approved: ['אושר - בדרך לפרסום', 'ok'], building: ['הסרטון נבנה', 'warn'], scheduled: ['מתוזמן', 'ok'], published: ['פורסם', 'ok'], rejected: ['נדחה', 'bad'], problem: ['דורש טיפול', 'bad'] };
+const TABS = [['review', 'ממתינים לך', ['review']], ['way', 'בדרך', ['approved', 'building', 'scheduled']], ['done', 'פורסמו', ['published']], ['other', 'נדחו ובעיות', ['rejected', 'problem']]];
+
+function slotProblem(d) {            // same rules the Mac enforces; this is only early feedback
+  const st = S.settings || {}, { wd, hour } = ilParts(d), sh = st.shabbat || {};
+  if (d.getTime() < Date.now() + 60e3) return 'הזמן שנבחר כבר עבר.';
+  if (hour < (st.hours_start ?? 7) || hour >= (st.hours_end ?? 22)) return `הערוץ פעיל רק ${String(st.hours_start ?? 7).padStart(2, '0')}:00-${String(st.hours_end ?? 22).padStart(2, '0')}:00.`;
+  if ((wd === sh.start_weekday && hour >= sh.start_hour) || (wd === sh.end_weekday && hour < sh.end_hour)) return 'לא מפרסמים משישי 16:00 עד שבת 08:00.';
+  const gap = (st.gap_min ?? 12) * 60e3;
+  const clash = S.items.find(i => i.scheduled_at && i.stage !== 'published' && (!S.cur || i.id !== S.cur.id) && Math.abs(new Date(i.scheduled_at) - d) < gap);
+  if (clash) return `צריך לפחות ${st.gap_min ?? 12} דקות מהקטע "${clash.title || clash.id}" שמתוזמן ל-${fmtD(clash.scheduled_at)}.`;
+  return null;
+}
+
+// ---------- data ----------
+async function loadAll() {
+  const [{ data: items, error }, { data: st }] = await Promise.all([
+    sb.from('items').select('*').order('received_at', { ascending: false }).limit(300),
+    sb.from('settings').select('*').eq('id', 1).maybeSingle()]);
+  if (error) { S.err = 'טעינת הקטעים נכשלה: ' + error.message; return; }
+  S.items = items || []; S.settings = st;
+  if (S.cur) { const n = S.items.find(i => i.id === S.cur.id); if (n) S.cur = n; }
+}
+async function openItem(id) {
+  S.cur = S.items.find(i => i.id === id); S.view = 'item'; S.msg = S.err = null; S.videoUrl = null;
+  const it = S.cur;
+  const { data: d } = await sb.from('drafts').select('*').eq('item_id', id).maybeSingle();
+  const stale = d && d.base_rev != null && d.base_rev !== it.rev;      // the Mac rebuilt the item after the draft was written
+  S.draft = {
+    head_he: (!stale && d?.head_he) || [...(it.head_he || [])], head_ar: (!stale && d?.head_ar != null) ? d.head_ar : (it.head_ar || ''),
+    caps: (!stale && d?.caps) || (it.caps || []).map(c => ({ ...c })),
+    texts: { telegram: '', x: it.suggest?.x || '', post_he: it.suggest?.post_he || '', post_ar: it.suggest?.post_ar || '', ...((d && d.texts) || {}) } };
+  if (it.video_path) { const { data: u } = await sb.storage.from('media').createSignedUrl(it.video_path, 3600); S.videoUrl = u?.signedUrl || null; }
+  render(); window.scrollTo(0, 0);
+}
+let saveT = null;
+function queueSave() { clearTimeout(saveT); saveT = setTimeout(saveDraft, 900); const s = document.getElementById('saved'); if (s) s.textContent = 'שומר...'; refreshBar(); }
+async function saveDraft() {
+  if (!canEdit() || !S.cur || S.cur.stage !== 'review') return;
+  const d = S.draft;
+  const { error } = await sb.from('drafts').upsert({ item_id: S.cur.id, head_he: d.head_he, head_ar: d.head_ar, caps: d.caps, texts: d.texts, base_rev: S.cur.rev, updated_by: S.me.user_id, updated_at: new Date().toISOString() });
+  const s = document.getElementById('saved'); if (s) s.textContent = error ? 'השמירה נכשלה: ' + error.message : 'נשמר';
+}
+async function sendAction(type, payload, item_id = S.cur?.id) {
+  S.busy = true; S.err = S.msg = null; render();
+  clearTimeout(saveT); if (type === 'approve') await saveDraft();
+  const { data, error } = await sb.from('actions').insert({ item_id, type, payload, user_email: S.me.email }).select().single();
+  if (error) { S.busy = false; S.err = 'הפעולה לא נשלחה: ' + error.message; render(); return null; }
+  S.msg = 'נשלח. מחכה לאישור מהמחשב שמבצע...'; render();
+  for (let i = 0; i < 60; i++) {                      // the Mac polls every minute
+    await new Promise(r => setTimeout(r, 4000));
+    const { data: a } = await sb.from('actions').select('done_at,ok,result').eq('id', data.id).single();
+    if (a?.done_at) { S.busy = false; await loadAll(); if (a.ok) { S.msg = a.result || 'בוצע.'; S.err = null; } else { S.err = a.result || 'הפעולה נכשלה.'; S.msg = null; } render(); return a; }
+  }
+  S.busy = false; S.msg = 'הפעולה נרשמה ותתבצע כשהמחשב המבצע יתחבר. אפשר לסגור את הדף.'; await loadAll(); render(); return null;
+}
+
+// ---------- screens ----------
+function loginScreen() {
+  const em = h('input', { type: 'email', autocomplete: 'username', placeholder: 'אימייל', dir: 'ltr' }), pw = h('input', { type: 'password', autocomplete: 'current-password', placeholder: 'סיסמה', dir: 'ltr' });
+  const go = async () => { S.err = null; const { error } = await sb.auth.signInWithPassword({ email: em.value.trim(), password: pw.value }); if (error) { S.err = 'הכניסה נכשלה. בדקו את האימייל והסיסמה.'; render(); } };
+  return h('div', { class: 'center' }, h('h1', {}, 'סטודיו ח׳ליפה'), h('p', { class: 'meta' }, 'אישור, תיקון ותזמון קטעים לערוץ הטלגרם.'),
+    S.err && h('div', { class: 'err' }, S.err), h('label', {}, 'אימייל'), em, h('label', {}, 'סיסמה'), pw,
+    h('p', {}, h('button', { class: 'btn', style: 'width:100%', onclick: go }, 'כניסה')),
+    h('p', { class: 'meta' }, 'אין סיסמה או שכחת? מבקשים מגלי קישור כניסה חדש.'));
+}
+function welcomeScreen() {            // one-time sign-in link (#th=...): traded for a session only on a button press, so link previews cannot burn it
+  const go = async () => {
+    S.err = null; S.busy = true; render();
+    await sb.auth.signOut({ scope: 'local' }); S.session = null; S.me = null;
+    S.recover = true;
+    const { data, error } = await sb.auth.verifyOtp({ token_hash: S.th, type: 'recovery' });
+    S.busy = false;
+    if (error || !data?.session) { S.recover = false; S.err = 'הקישור כבר נוצל או שפג תוקפו. מבקשים מגלי קישור חדש.'; return render(); }
+    S.th = null; S.session = data.session; history.replaceState(null, '', location.pathname); render();
+  };
+  return h('div', { class: 'center' }, h('h1', {}, 'סטודיו ח׳ליפה'), h('p', {}, 'ברוך הבא. בלחיצה על הכפתור תיכנס ותבחר סיסמה משלך.'),
+    S.err && h('div', { class: 'err' }, S.err), h('p', {}, h('button', { class: 'btn blue', style: 'width:100%', disabled: S.busy, onclick: go }, 'כניסה ובחירת סיסמה')));
+}
+function passwordScreen() {
+  const p1 = h('input', { type: 'password', autocomplete: 'new-password', placeholder: 'סיסמה חדשה (8 תווים לפחות)', dir: 'ltr' }), p2 = h('input', { type: 'password', autocomplete: 'new-password', placeholder: 'שוב, לאימות', dir: 'ltr' });
+  const go = async () => {
+    if (p1.value.length < 8) { S.err = 'הסיסמה קצרה מדי.'; return render(); }
+    if (p1.value !== p2.value) { S.err = 'שתי הסיסמאות לא זהות.'; return render(); }
+    const { error } = await sb.auth.updateUser({ password: p1.value });
+    if (error) { S.err = 'לא הצלחתי לשמור: ' + error.message; return render(); }
+    S.recover = false; S.err = null; history.replaceState(null, '', location.pathname); await boot();
+  };
+  return h('div', { class: 'center' }, h('h1', {}, 'בחירת סיסמה'), h('p', { class: 'meta' }, 'הסיסמה נשארת אצלך. בפעם הבאה נכנסים עם האימייל והסיסמה הזאת.'),
+    S.err && h('div', { class: 'err' }, S.err), h('label', {}, 'סיסמה'), p1, h('label', {}, 'אימות'), p2, h('p', {}, h('button', { class: 'btn', style: 'width:100%', onclick: go }, 'שמירה וכניסה')));
+}
+function header() {
+  const st = S.settings || {}, seen = st.worker_seen_at ? (Date.now() - new Date(st.worker_seen_at)) / 60e3 : 1e9;
+  return h('header', { class: 'top' },
+    h('div', { class: 'row' }, h('h1', {}, 'סטודיו ח׳ליפה'),
+      S.me?.role === 'admin' && h('button', { onclick: () => { S.view = S.view === 'users' ? 'list' : 'users'; S.msg = S.err = null; render(); } }, S.view === 'users' ? 'קטעים' : 'משתמשים'),
+      h('button', { onclick: async () => { await sb.auth.signOut(); location.reload(); } }, 'יציאה')),
+    h('div', { class: 'rules' },
+      h('span', {}, `ערוץ פעיל ${String(st.hours_start ?? 7).padStart(2, '0')}:00-${String(st.hours_end ?? 22).padStart(2, '0')}:00`),
+      h('span', {}, `מרווח ${st.gap_min ?? 12} דק׳ בין פוסטים`),
+      h('span', {}, h('span', { class: 'dot ' + (seen < 5 ? 'on' : 'off') }), seen < 5 ? 'המחשב המבצע מחובר' : 'המחשב המבצע לא מחובר כרגע'),
+      st.publishing_paused && h('span', { style: 'color:#ffd28a' }, 'הפרסום מושהה: ' + st.publishing_paused)));
+}
+function listScreen() {
+  const tab = TABS.find(t => t[0] === S.tab), list = S.items.filter(i => tab[2].includes(i.stage));
+  if (S.tab === 'way') list.sort((a, b) => new Date(a.scheduled_at || 8.64e15) - new Date(b.scheduled_at || 8.64e15));
+  return h('div', { class: 'wrap' },
+    h('div', { class: 'tabs' }, TABS.map(t => h('button', { class: t[0] === S.tab ? 'sel' : '', onclick: () => { S.tab = t[0]; render(); } }, `${t[1]} (${S.items.filter(i => t[2].includes(i.stage)).length})`))),
+    S.err && h('div', { class: 'err' }, S.err),
+    !list.length && h('p', { class: 'meta' }, S.tab === 'review' ? 'אין קטעים שמחכים לך כרגע.' : 'אין כאן קטעים.'),
+    list.map(i => h('button', { class: 'card item', onclick: () => openItem(i.id) },
+      h('div', { class: 't' }, i.title || i.id, h('span', { class: 'pill ' + STAGE[i.stage][1] }, STAGE[i.stage][0])),
+      h('div', { class: 'meta' }, i.id, ' · התקבל ', fmtD(i.received_at), i.scheduled_at && i.stage !== 'published' ? ' · מתוזמן ל-' + fmtD(i.scheduled_at) : '', i.published_at ? ' · פורסם ' + fmtD(i.published_at) : ''),
+      i.status_note && h('div', { class: 'meta' }, i.status_note))));
+}
+function refreshBar() {
+  const b = document.getElementById('bar'); if (!b) return;
+  const d = S.draft, it = S.cur, tg = norm(d.texts.telegram), own = tg.length > 0 && tg !== norm(it.suggest?.telegram), xOver = (d.texts.x || '').length > 280;
+  const why = document.getElementById('why');
+  if (why) why.textContent = !tg ? 'כדי לאשר צריך לכתוב את הטקסט לטלגרם.' : !own ? 'הטקסט זהה להצעה. צריך שהוא יהיה בקול שלך - שנה או כתוב מחדש.' : xOver ? 'הטקסט ל-X ארוך מ-280 תווים.' : '';
+  b.querySelectorAll('[data-need]').forEach(x => x.disabled = S.busy || !own || xOver);
+}
+function itemScreen() {
+  const it = S.cur, d = S.draft, ed = canEdit() && it.stage === 'review', ro = !ed;
+  const vid = S.videoUrl ? h('video', { src: S.videoUrl, controls: true, playsinline: true, preload: 'metadata' }) : h('div', { class: 'note' }, 'אין תצוגת וידאו לקטע הזה.');
+  const ta = (val, on, extra = {}) => { const t = h('textarea', { rows: extra.rows || 2, readonly: ro, ...extra }); t.value = val || ''; t.addEventListener('input', () => { on(t.value, t); queueSave(); }); return t; };
+  const orig = it.caps || [];
+  const caps = d.caps.map((c, i) => {
+    const o = orig[i] || {}, he = ta((c.he || '').replace(/ \/\/ /g, '\n'), (v, t) => { c.he = v.split('\n').map(x => x.trim()).filter(Boolean).join(' // '); t.classList.toggle('changed', c.he !== o.he); });
+    const ar = ta(c.ar, (v, t) => { c.ar = v.trim(); t.classList.toggle('changed', c.ar !== o.ar); }, { class: 'ar', lang: 'ar' });
+    if (c.he !== o.he) he.classList.add('changed'); if (c.ar !== o.ar) ar.classList.add('changed');
+    return h('div', { class: 'cap' }, h('button', { class: 'tm', title: 'קפיצה לנקודה הזאת בסרטון', onclick: () => { if (vid.tagName === 'VIDEO') { vid.currentTime = c.s; vid.play(); } } }, `▶ ${fmtT(c.s)} - ${fmtT(c.e)}`), he, ar);
+  });
+  const xCount = h('div', { class: 'count' });
+  const setX = v => { xCount.textContent = `${v.length}/280`; xCount.classList.toggle('over', v.length > 280); };
+  setX(d.texts.x || '');
+  const tgBox = ta(d.texts.telegram, v => d.texts.telegram = v, { rows: 6, placeholder: 'כתוב כאן את הטקסט כמו שאתה היית כותב אותו' });
+  const when = h('input', { type: 'datetime-local' });
+  const approve = async mode => {
+    let whenIso = 'now';
+    if (mode === 'later') { if (!when.value) { S.err = 'בחר תאריך ושעה לתזמון.'; return render(); } const dt = new Date(when.value), p = slotProblem(dt); if (p) { S.err = p; return render(); } whenIso = dt.toISOString(); }
+    await sendAction('approve', { when: whenIso, rev: it.rev, texts: d.texts, caps: d.caps, head_he: d.head_he, head_ar: d.head_ar });
+  };
+  const reject = async () => { const why = document.getElementById('rejwhy').value.trim(); await sendAction('reject', { reason: why }); };
+  return h('div', { class: 'wrap' },
+    h('button', { class: 'back', onclick: async () => { clearTimeout(saveT); await saveDraft(); S.view = 'list'; S.msg = S.err = null; await loadAll(); render(); } }, '→ חזרה לרשימה'),
+    h('h2', {}, it.title || it.id), h('div', { class: 'meta' }, it.id, ' · התקבל ', fmtD(it.received_at), h('span', { class: 'pill ' + STAGE[it.stage][1] }, STAGE[it.stage][0])),
+    S.err && h('div', { class: 'err' }, S.err), S.msg && h('div', { class: 'okmsg' }, S.msg),
+    it.status_note && h('div', { class: 'note' }, it.status_note),
+    h('div', { style: 'margin-top:12px' }, vid),
+    !it.built && h('p', { class: 'hint' }, 'זה סרטון המקור. הסרטון עם הכתוביות והכותרת נבנה אחרי האישור שלך.'),
+    it.source_url && h('p', { class: 'meta' }, h('a', { href: it.source_url, target: '_blank', rel: 'noopener' }, 'פתיחת המקור')),
+    it.notes && h('div', {}, h('label', {}, 'שים לב'), h('div', { class: 'note' }, it.notes)),
+    it.tg_link && h('p', {}, h('a', { href: it.tg_link, target: '_blank', rel: 'noopener' }, 'הפוסט בטלגרם')),
+    h('div', { class: 'card' }, h('h3', {}, 'הטקסט לטלגרם'),
+      it.suggest?.telegram && h('div', {}, h('label', {}, 'ההצעה של קלוד ', h('span', { class: 'hint' }, '- נקודת פתיחה בלבד')), h('div', { class: 'suggest' }, it.suggest.telegram),
+        ed && h('p', {}, h('button', { class: 'btn ghost', onclick: () => { d.texts.telegram = it.suggest.telegram; tgBox.value = it.suggest.telegram; queueSave(); tgBox.focus(); } }, 'העתק את ההצעה לעריכה'))),
+      h('label', {}, 'הטקסט שלך ', h('span', { class: 'hint' }, '- זה מה שיתפרסם')), tgBox,
+      it.final_texts?.telegram && ro && h('div', {}, h('label', {}, 'הטקסט שאושר'), h('div', { class: 'suggest' }, it.final_texts.telegram))),
+    h('div', { class: 'card' }, h('h3', {}, 'רשתות נוספות'),
+      h('label', {}, 'X ', h('span', { class: 'hint' }, '- עד 280 תווים')), ta(d.texts.x, v => { d.texts.x = v; setX(v); }, { rows: 3 }), xCount,
+      h('label', {}, 'פוסט בעברית'), ta(d.texts.post_he, v => d.texts.post_he = v, { rows: 4 }),
+      h('label', {}, 'פוסט בערבית'), ta(d.texts.post_ar, v => d.texts.post_ar = v, { rows: 4, class: 'ar', lang: 'ar' }),
+      it.source_url && h('p', { class: 'hint' }, 'שורת המקור עם הקישור מתווספת לבד לטלגרם ולפוסט. ב-X אין קישור.')),
+    h('div', { class: 'card' }, h('h3', {}, 'כותרת על הסרטון'),
+      h('label', {}, 'עברית ', h('span', { class: 'hint' }, '- בדיוק שתי שורות, עד 38 תווים בכל אחת')), ta((d.head_he || []).join('\n'), v => d.head_he = v.split('\n').map(x => x.trim()).filter(Boolean), { rows: 2 }),
+      h('label', {}, 'ערבית'), ta(d.head_ar, v => d.head_ar = v.trim(), { class: 'ar', lang: 'ar', rows: 1 })),
+    h('div', { class: 'card' }, h('h3', {}, 'כתוביות התרגום'), h('p', { class: 'hint' }, 'אפשר לתקן כל שורה. שורה שתוקנה מסומנת בצהוב. לחיצה על הזמן קופצת לנקודה בסרטון.'), caps.length ? caps : h('p', { class: 'meta' }, 'אין כתוביות לקטע הזה.')),
+    ed && h('div', { class: 'card' }, h('h3', {}, 'לא לפרסם'), h('input', { type: 'text', id: 'rejwhy', placeholder: 'סיבה (לא חובה)' }), h('p', {}, h('button', { class: 'btn bad', disabled: S.busy, onclick: reject }, 'דחה את הקטע'))),
+    canEdit() && it.stage === 'scheduled' && h('div', { class: 'card' }, h('h3', {}, 'שינוי תזמון'), h('p', { class: 'meta' }, 'מתוזמן ל-' + fmtD(it.scheduled_at)), when,
+      h('p', { style: 'display:flex;gap:8px' }, h('button', { class: 'btn blue', disabled: S.busy, onclick: async () => { if (!when.value) return; const dt = new Date(when.value), p = slotProblem(dt); if (p) { S.err = p; return render(); } await sendAction('reschedule', { when: dt.toISOString() }); } }, 'עדכן זמן'),
+        h('button', { class: 'btn ghost', disabled: S.busy, onclick: () => sendAction('unschedule', {}) }, 'בטל תזמון והחזר אליי'))),
+    ed && h('div', { class: 'bar', id: 'bar' }, h('div', { class: 'in' },
+      h('div', { style: 'flex-basis:100%;display:flex;justify-content:space-between;gap:8px' }, h('span', { class: 'meta', id: 'why' }), h('span', { class: 'meta', id: 'saved' })),
+      h('button', { class: 'btn blue', 'data-need': '1', onclick: () => approve('now') }, 'אשר ושגר עכשיו'),
+      h('div', { style: 'flex:1;min-width:180px' }, when),
+      h('button', { class: 'btn', 'data-need': '1', onclick: () => approve('later') }, 'אשר ותזמן'))));
+}
+function usersScreen() {
+  const em = h('input', { type: 'email', placeholder: 'אימייל', dir: 'ltr' }), nm = h('input', { type: 'text', placeholder: 'שם' });
+  const role = h('select', {}, h('option', { value: 'editor' }, 'עורך - מתקן, מאשר ומתזמן'), h('option', { value: 'viewer' }, 'צופה בלבד'), h('option', { value: 'admin' }, 'מנהל'));
+  const box = h('div');
+  const go = async () => {
+    if (!/.+@.+\..+/.test(em.value.trim())) { S.err = 'אימייל לא תקין.'; return render(); }
+    const a = await sendAction('login_link', { email: em.value.trim().toLowerCase(), name: nm.value.trim(), role: role.value }, null);
+    if (a?.ok) { S.msg = 'קישור כניסה חד-פעמי, תקף ל-24 שעות. שולחים אותו למשתמש, והוא בוחר סיסמה בעצמו:'; S.link = a.result; render(); }
+  };
+  sb.from('members').select('*').order('created_at').then(({ data }) => { box.replaceChildren(...(data || []).map(m => h('div', { class: 'card' }, h('b', {}, m.name || m.email), h('span', { class: 'pill' }, { admin: 'מנהל', editor: 'עורך', viewer: 'צופה' }[m.role]), h('div', { class: 'meta', dir: 'ltr' }, m.email)))); });
+  return h('div', { class: 'wrap' }, h('h2', { style: 'margin-top:16px' }, 'משתמשים והרשאות'), S.err && h('div', { class: 'err' }, S.err),
+    S.msg && h('div', { class: 'okmsg' }, S.msg), S.link && S.msg && h('div', { class: 'linkbox' }, S.link), box,
+    h('div', { class: 'card' }, h('h3', {}, 'משתמש חדש או קישור כניסה חדש'), h('label', {}, 'אימייל'), em, h('label', {}, 'שם'), nm, h('label', {}, 'הרשאה'), role,
+      h('p', {}, h('button', { class: 'btn', disabled: S.busy, onclick: go }, 'צור קישור כניסה'))));
+}
+function render() {
+  let body;
+  if (S.th) body = welcomeScreen();
+  else if (S.recover && S.session) body = passwordScreen();
+  else if (!S.session) body = loginScreen();
+  else if (!S.me) body = h('div', { class: 'center' }, h('h1', {}, 'אין הרשאה'), h('p', {}, 'החשבון הזה לא מורשה לאתר. פנו לגלי.'), h('button', { class: 'btn ghost', onclick: async () => { await sb.auth.signOut(); location.reload(); } }, 'יציאה'));
+  else body = [header(), S.view === 'item' && S.cur ? itemScreen() : S.view === 'users' ? usersScreen() : listScreen()];
+  app.replaceChildren(...[body].flat());
+  if (S.view === 'item') refreshBar();
+}
+async function boot() {
+  const { data: { session } } = await sb.auth.getSession(); S.session = session;
+  if (session && !S.recover) { const { data: m } = await sb.from('members').select('*').eq('user_id', session.user.id).maybeSingle(); S.me = m; if (m) await loadAll(); }
+  render();
+}
+sb.auth.onAuthStateChange((ev, session) => { if (ev === 'PASSWORD_RECOVERY') S.recover = true; if (ev === 'SIGNED_IN' && !S.session && !S.th) { S.session = session; setTimeout(boot, 0); } });
+setInterval(async () => { if (S.me && S.view === 'list' && !S.busy) { await loadAll(); render(); } }, 30000);
+boot();
+</script>
+</body>
+</html>
