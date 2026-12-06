@@ -67,6 +67,16 @@ textarea:focus,input:focus{outline:2px solid var(--blue);border-color:var(--blue
 .build{background:var(--blue-soft);border:1px solid #b9d9f1;border-radius:12px;padding:12px;margin:10px 0}
 .spin{display:inline-block;width:14px;height:14px;border:2px solid var(--blue);border-top-color:transparent;border-radius:50%;animation:sp 1s linear infinite;vertical-align:-2px;margin-inline-end:6px}
 @keyframes sp{to{transform:rotate(360deg)}}
+.quota{display:flex;gap:10px;flex-wrap:wrap;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin:10px 0;font-size:14px}
+.quota b{font-weight:700}.quota .over{color:var(--warn);font-weight:700}
+.sens{background:#fff1ee;border:2px solid #e8a79d;border-radius:12px;padding:12px;margin:12px 0}
+.sens h3{color:var(--bad);font-size:17px;margin-bottom:6px}.sens ul{margin:6px 0;padding-inline-start:20px}
+.sens label.ack{display:flex;gap:10px;align-items:flex-start;font-weight:700;margin:10px 0 0}.sens input[type=checkbox]{width:22px;height:22px;flex:none;accent-color:var(--bad)}
+.kind{font-size:12px;background:#eee9da;color:var(--ink2);border-radius:6px;padding:1px 8px;margin-inline-end:6px}
+.opt{display:flex;gap:10px;align-items:flex-start;padding:10px;border:1px solid var(--line);border-radius:10px;margin:8px 0;background:#fff;font-weight:400}
+.opt input{width:20px;height:20px;flex:none;margin-top:3px;accent-color:var(--blue)}
+.reply{background:#e9f6ee;border:1px solid #a9dcc0;border-radius:10px;padding:10px;margin:8px 0;white-space:pre-wrap}
+.warnq{background:#fdecd2;border:1px solid #f1cf9a;color:#7a3e00;border-radius:10px;padding:8px 12px;margin:8px 0;font-weight:700}
 .linkbox{direction:ltr;word-break:break-all;font-size:13px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px}
 </style>
 </head>
@@ -99,12 +109,14 @@ const fmtT = s => { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + 
 const fmtD = iso => iso ? new Date(iso).toLocaleString('he-IL', { timeZone: TZ, day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
 const ilParts = d => { const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: TZ, weekday: 'short', hour: '2-digit', hour12: false }).formatToParts(d).map(x => [x.type, x.value])); return { wd: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].indexOf(p.weekday), hour: +p.hour % 24 }; };
 const canEdit = () => S.me && (S.me.role === 'admin' || S.me.role === 'editor');
-const STAGE = { review: ['ממתין לך', ''], approved: ['אושר, בדרך לפרסום', 'ok'], building: ['אושר, הסרטון נבנה', 'warn'], scheduled: ['מתוזמן', 'ok'], published: ['פורסם', 'ok'], rejected: ['נדחה', 'bad'], problem: ['דורש טיפול', 'bad'] };
+const STAGE = { review: ['ממתין לך', ''], approved: ['אושר, בדרך לפרסום', 'ok'], building: ['אושר, הסרטון נבנה', 'warn'], scheduled: ['מתוזמן', 'ok'], published: ['פורסם', 'ok'], rejected: ['נדחה', 'bad'], problem: ['דורש טיפול', 'bad'], rework: ['Claude מטפל בהערה', 'warn'], decision: ['צריך את ההחלטה שלך', 'bad'] };
+const KIND = { translate: 'תרגום', episode_reel: 'ריל מהפרק', news_clip: 'קטע חדשות', news_full: 'כתבה מלאה ליוטיוב' };
+const PNETS = { tt: ['טיקטוק', '9:16'], fb: ['פייסבוק', '9:16'], ig: ['אינסטגרם', '9:16'], yt: ['יוטיוב', '9:16'], li: ['לינקדאין', '9:16'], x: ['X', '9:16'] };
 const NETS = [['telegram', 'טלגרם', '1:1'], ['x', 'X', '1:1'], ['ig_story', 'סטורי באינסטגרם', '9:16'], ['fb_story', 'סטורי בפייסבוק', '9:16'], ['tiktok', 'טיקטוק', '9:16']];
 const NSTATE = { approved: ['אושר, ממתין לפרסום', 'warn'], scheduled: ['אושר, מתוזמן', 'ok'], published: ['פורסם', 'ok'], problem: ['בעיה', 'bad'], off: ['לא נבחר', 'off'], na: ['לא זמין', 'off'] };
 const stageLabel = i => i.stage === 'scheduled' && i.scheduled_at ? 'אושר, מתוזמן ל-' + fmtD(i.scheduled_at) : i.stage === 'approved' && i.scheduled_at ? 'אושר, מתוזמן ל-' + fmtD(i.scheduled_at) : STAGE[i.stage][0];
-const chips = i => i.net_status ? h('div', { class: 'chips' }, NETS.map(([k, nm]) => { const n = i.net_status[k]; if (!n) return null; const [lb, cl] = NSTATE[n.state] || [n.state, '']; return h('span', { class: 'chip ' + cl }, nm + ' - ' + lb + (n.at && n.state !== 'off' ? ' ' + n.at : '') + (n.note ? ' (' + n.note + ')' : '')); })) : null;
-const TABS = [['review', 'ממתינים לך', ['review']], ['way', 'בדרך', ['approved', 'building', 'scheduled']], ['done', 'פורסמו', ['published']], ['other', 'נדחו ובעיות', ['rejected', 'problem']]];
+const chips = i => i.net_status ? h('div', { class: 'chips' }, (i.pipeline === 'pkg' ? Object.entries(PNETS).map(([k, v]) => [k, v[0]]) : NETS).map(([k, nm]) => { const n = i.net_status[k]; if (!n) return null; const [lb, cl] = NSTATE[n.state] || [n.state, '']; return h('span', { class: 'chip ' + cl }, nm + ' - ' + lb + (n.at && n.state !== 'off' ? ' ' + n.at : '') + (n.note ? ' (' + n.note + ')' : '')); })) : null;
+const TABS = [['review', 'ממתינים לך', ['review', 'decision']], ['way', 'בדרך', ['approved', 'building', 'scheduled', 'rework']], ['done', 'פורסמו', ['published']], ['other', 'נדחו ובעיות', ['rejected', 'problem']]];
 
 function slotProblem(d) {            // same rules the Mac enforces; this is only early feedback
   const st = S.settings || {}, { wd, hour } = ilParts(d), sh = st.shabbat || {};
@@ -130,7 +142,18 @@ async function loadAll() {
 }
 async function openItem(id) {
   S.cur = S.items.find(i => i.id === id); S.view = 'item'; S.msg = S.err = null; S.videoUrl = null;
-  const it = S.cur;
+  const it = S.cur; S.ack = false; S.noteText = '';
+  if (it.pipeline === 'pkg' || it.stage === 'decision') {
+    const { data: d } = it.pipeline === 'pkg' ? await sb.from('drafts').select('*').eq('item_id', id).maybeSingle() : { data: null };
+    const stale = d && d.base_rev != null && d.base_rev !== it.rev, dt = it.data || {};
+    S.draft = { rev: it.rev, head_he: [], head_ar: '', caps: (!stale && d?.caps) || (dt.capt || []).map(c => ({ ...c })), texts: { ...(dt.texts || {}), ...((!stale && d?.texts) || {}) } };
+    S.draft.nets = Object.assign(Object.fromEntries((dt.offered || []).map(k => [k, true])), (!stale && S.draft.texts._nets) || {});
+    S.draft.when = Object.values(dt.slots || {})[0] || '';
+    S.videoUrl = null; S.coverUrl = null;
+    if (it.video_path) { const { data: u } = await sb.storage.from('media').createSignedUrl(it.video_path, 3600); S.videoUrl = u?.signedUrl || null; }
+    if (dt.cover) { const { data: u } = await sb.storage.from('media').createSignedUrl(dt.cover, 3600); S.coverUrl = u?.signedUrl || null; }
+    render(); window.scrollTo(0, 0); startPoll(); return;
+  }
   const { data: d } = await sb.from('drafts').select('*').eq('item_id', id).maybeSingle();
   const stale = d && d.base_rev != null && d.base_rev !== it.rev;      // the Mac rebuilt the item after the draft was written
   S.draft = {
@@ -143,9 +166,10 @@ async function openItem(id) {
 }
 let saveT = null;
 function queueSave() { clearTimeout(saveT); saveT = setTimeout(saveDraft, 900); const s = document.getElementById('saved'); if (s) s.textContent = 'שומר...'; refreshBar(); }
-const dirty = () => { const it = S.cur, d = S.draft; if (!it || !d) return false; return JSON.stringify((d.caps || []).map(c => [c.he, c.ar])) !== JSON.stringify((it.caps || []).map(c => [c.he, c.ar])) || (d.head_he || []).join('|') !== (it.head_he || []).join('|') || (d.head_ar || '') !== (it.head_ar || ''); };
+const dirty = () => { const it = S.cur, d = S.draft; if (!it || !d) return false; if (it.pipeline === 'pkg') return JSON.stringify((d.caps || []).map(c => [c.he, c.ar])) !== JSON.stringify(((it.data || {}).capt || []).map(c => [c.he, c.ar])); return JSON.stringify((d.caps || []).map(c => [c.he, c.ar])) !== JSON.stringify((it.caps || []).map(c => [c.he, c.ar])) || (d.head_he || []).join('|') !== (it.head_he || []).join('|') || (d.head_ar || '') !== (it.head_ar || ''); };
 async function syncDraft() {      // the Mac rebuilt the video: new captions/headline/video, the texts he wrote stay
   const it = S.cur, d = S.draft; if (!it || !d || d.rev === it.rev) return false;
+  if (it.pipeline === 'pkg') { d.rev = it.rev; d.caps = ((it.data || {}).capt || []).map(c => ({ ...c })); d.texts = { ...(it.data.texts || {}), ...d.texts, ...{} }; S.videoUrl = null; if (it.video_path) { const { data: u } = await sb.storage.from('media').createSignedUrl(it.video_path, 3600); S.videoUrl = u?.signedUrl || null; } return true; }
   d.rev = it.rev; d.head_he = [...(it.head_he || [])]; d.head_ar = it.head_ar || ''; d.caps = (it.caps || []).map(c => ({ ...c })); S.videoUrl = null;
   if (it.video_path) { const { data: u } = await sb.storage.from('media').createSignedUrl(it.video_path, 3600); S.videoUrl = u?.signedUrl || null; }
   return true;
@@ -207,6 +231,7 @@ function header() {
   const st = S.settings || {}, seen = st.worker_seen_at ? (Date.now() - new Date(st.worker_seen_at)) / 60e3 : 1e9;
   return h('header', { class: 'top' },
     h('div', { class: 'row' }, h('h1', {}, 'סטודיו ח׳ליפה'),
+      canEdit() && h('button', { onclick: () => { S.view = 'request'; S.msg = S.err = null; render(); } }, '+ בקשה חדשה'),
       S.me?.role === 'admin' && h('button', { onclick: () => { S.view = S.view === 'users' ? 'list' : 'users'; S.msg = S.err = null; render(); } }, S.view === 'users' ? 'קטעים' : 'משתמשים'),
       h('button', { onclick: async () => { await sb.auth.signOut(); location.reload(); } }, 'יציאה')),
     h('div', { class: 'rules' },
@@ -221,10 +246,11 @@ function listScreen() {
   return h('div', { class: 'wrap' },
     S.settings?.publishing_paused && h('div', { class: 'banner' }, 'הפרסום מושהה: ' + S.settings.publishing_paused),
     h('div', { class: 'tabs' }, TABS.map(t => h('button', { class: t[0] === S.tab ? 'sel' : '', onclick: () => { S.tab = t[0]; render(); } }, `${t[1]} (${S.items.filter(i => t[2].includes(i.stage)).length})`))),
+    quotaBar(),
     S.err && h('div', { class: 'err' }, S.err),
     !list.length && h('p', { class: 'meta' }, S.tab === 'review' ? 'אין קטעים שמחכים לך כרגע.' : 'אין כאן קטעים.'),
     list.map(i => h('button', { class: 'card item', onclick: () => openItem(i.id) },
-      h('div', { class: 't' }, i.title || i.id, h('span', { class: 'pill ' + STAGE[i.stage][1] }, stageLabel(i))),
+      h('div', { class: 't' }, h('span', { class: 'kind' }, KIND[i.kind] || i.kind), i.is_test && h('span', { class: 'kind' }, 'בדיקה'), i.title || i.id, h('span', { class: 'pill ' + STAGE[i.stage][1] }, stageLabel(i)), i.sensitive && h('span', { class: 'pill bad' }, 'רגיש')),
       h('div', { class: 'meta' }, i.id, ' · התקבל ', fmtD(i.received_at), i.scheduled_at && i.stage !== 'published' ? ' · מתוזמן ל-' + fmtD(i.scheduled_at) : '', i.published_at ? ' · פורסם ' + fmtD(i.published_at) : ''),
       i.preview?.state === 'building' && h('div', { class: 'meta' }, 'הסרטון נבנה מחדש...'),
       chips(i),
@@ -237,12 +263,14 @@ function checks() {              // early feedback only; the Mac re-checks every
   if (!it.built) return 'הסרטון עוד לא נבנה. חכה לתצוגה המקדימה (או לחץ "בנה סרטון").';
   if (dirty()) return 'יש תיקוני כתוביות או כותרת שעוד לא נבנו. לחץ "בנה מחדש" וצפה בסרטון.';
   if (!on.length) return 'סמן לפחות רשת אחת לפרסום.';
+  if (it.sensitive && !S.ack) return 'הקטע מסומן כרגיש - קרא את הסיבה וסמן שאתה מאשר בכל זאת.';
   if (d.nets.telegram) { const v = norm(t.telegram); if (!v) return 'כדי לאשר צריך לכתוב את הטקסט לטלגרם.'; if (v === norm(sg.telegram)) return 'הטקסט לטלגרם זהה להצעה. שנה או כתוב מחדש בקול שלך.'; }
   if (d.nets.x) { const v = norm(t.x); if (!v) return 'חסר טקסט ל-X.'; if ((t.x || '').length > 280) return 'הטקסט ל-X ארוך מ-280 תווים.'; if (v === norm(sg.x)) return 'הטקסט ל-X זהה להצעה. כתוב אותו בקול שלך.'; }
   if (postOn(d)) { if (!norm(t.post_he)) return 'חסר טקסט הפוסט בעברית (טיקטוק וסטורי).'; if (norm(t.post_he) === norm(sg.post_he) && norm(t.post_ar) === norm(sg.post_ar)) return 'טקסט הפוסט זהה להצעה. שנה אותו בקול שלך.'; }
   return '';
 }
 function refreshBar() {
+  if (S.cur?.pipeline === 'pkg') return pkgRefresh();
   const rb = document.getElementById('rb'); if (rb && S.cur) rb.disabled = S.busy || S.cur.preview?.state === 'building' || (!dirty() && S.cur.built);
   const b = document.getElementById('bar'); if (!b) return;
   const why = checks(), w = document.getElementById('why');
@@ -252,7 +280,7 @@ function refreshBar() {
 let pollT = null;
 function startPoll() {           // while the video is being rebuilt: look every 15 seconds, then swap in the new video
   clearInterval(pollT); pollT = null;
-  if (S.view !== 'item' || !S.cur || S.cur.preview?.state !== 'building' || S.busy) return;
+  if (S.view !== 'item' || !S.cur || !(S.cur.preview?.state === 'building' || S.cur.stage === 'rework') || S.busy) return;
   pollT = setInterval(async () => {
     if (S.view !== 'item' || S.busy) return;
     const was = S.cur.preview?.state; await loadAll();
@@ -261,6 +289,8 @@ function startPoll() {           // while the video is being rebuilt: look every
   }, 15000);
 }
 function itemScreen() {
+  if (S.cur.stage === 'decision') return decisionScreen();
+  if (S.cur.pipeline === 'pkg') return pkgScreen();
   const it = S.cur, d = S.draft, ed = canEdit() && it.stage === 'review', ro = !ed, building = it.preview?.state === 'building';
   const vid = S.videoUrl ? h('video', { src: S.videoUrl, controls: true, playsinline: true, preload: 'metadata' }) : h('div', { class: 'note' }, 'אין תצוגת וידאו לקטע הזה.');
   const ta = (val, on, extra = {}) => { const t = h('textarea', { rows: extra.rows || 2, readonly: ro, ...extra }); t.value = val || ''; t.addEventListener('input', () => { on(t.value, t); queueSave(); }); return t; };
@@ -286,7 +316,7 @@ function itemScreen() {
     let whenIso = 'now';
     if (mode === 'later') { if (!when.value) { S.err = 'בחר תאריך ושעה לתזמון.'; return render(); } const dt = new Date(when.value), p = slotProblem(dt); if (p) { S.err = p; return render(); } whenIso = dt.toISOString(); }
     const { telegram, x, post_he, post_ar } = d.texts;
-    await sendAction('approve', { when: whenIso, rev: it.rev, texts: { telegram, x, post_he, post_ar }, nets: Object.entries(d.nets).filter(([, v]) => v).map(([k]) => k), caps: d.caps, head_he: d.head_he, head_ar: d.head_ar });
+    await sendAction('approve', { when: whenIso, rev: it.rev, ack: S.ack, texts: { telegram, x, post_he, post_ar }, nets: Object.entries(d.nets).filter(([, v]) => v).map(([k]) => k), caps: d.caps, head_he: d.head_he, head_ar: d.head_ar });
   };
   const rebuild = async () => {
     const r = await sendAction('rebuild', { rev: it.rev, caps: d.caps, head_he: d.head_he, head_ar: d.head_ar });
@@ -301,6 +331,7 @@ function itemScreen() {
     chips(it),
     S.err && h('div', { class: 'err' }, S.err), S.msg && h('div', { class: 'okmsg' }, S.msg),
     it.status_note && h('div', { class: 'note' }, it.status_note),
+    sensBox(it), reworkBox(it),
     building && h('div', { class: 'build' }, h('span', { class: 'spin' }), 'הסרטון נבנה מחדש עם התיקונים. זה לוקח כמה דקות, והסרטון כאן יתחלף לבד.'),
     it.preview?.state === 'failed' && h('div', { class: 'err' }, 'בניית הסרטון נכשלה. גלי קיבלה הודעה. אפשר לנסות שוב.'),
     h('div', { style: 'margin-top:12px' }, vid),
@@ -329,6 +360,7 @@ function itemScreen() {
       h('label', {}, 'ערבית'), ta(d.head_ar, v => d.head_ar = v.trim(), { class: 'ar', lang: 'ar', rows: 1 })),
     h('div', { class: 'card' }, h('h3', {}, 'כתוביות התרגום'), h('p', { class: 'hint' }, 'אפשר לתקן כל שורה. שורה שתוקנה מסומנת בצהוב. לחיצה על הזמן קופצת לנקודה בסרטון.'), caps.length ? caps : h('p', { class: 'meta' }, 'אין כתוביות לקטע הזה.'),
       ed && it.caps?.length > 0 && h('p', {}, h('button', { class: 'btn blue', id: 'rb', style: 'width:100%', disabled: S.busy || building || (!isDirty && it.built), onclick: rebuild }, building ? 'נבנה...' : it.built ? 'בנה מחדש עם התיקונים' : 'בנה סרטון'))),
+    noteCard(it),
     ed && h('div', { class: 'card' }, h('h3', {}, 'לא לפרסם'), h('input', { type: 'text', id: 'rejwhy', placeholder: 'סיבה (לא חובה)' }), h('p', {}, h('button', { class: 'btn bad', disabled: S.busy, onclick: reject }, 'דחה את הקטע'))),
     canEdit() && it.stage === 'scheduled' && h('div', { class: 'card' }, h('h3', {}, 'שינוי תזמון'), h('p', { class: 'meta' }, 'מתוזמן ל-' + fmtD(it.scheduled_at)), when,
       h('p', { style: 'display:flex;gap:8px' }, h('button', { class: 'btn blue', disabled: S.busy, onclick: async () => { if (!when.value) return; const dt = new Date(when.value), p = slotProblem(dt); if (p) { S.err = p; return render(); } await sendAction('reschedule', { when: dt.toISOString() }); } }, 'עדכן זמן'),
@@ -338,6 +370,120 @@ function itemScreen() {
       h('button', { class: 'btn blue', 'data-need': '1', onclick: () => approve('now') }, 'אשר ושגר עכשיו'),
       h('div', { style: 'flex:1;min-width:180px' }, when),
       h('button', { class: 'btn', 'data-need': '1', onclick: () => approve('later') }, 'אשר ותזמן'))));
+}
+// ---------- stage B: quota, sensitivity, notes to Claude, requests, decisions, episode/news items ----------
+function quotaBar() {
+  const q = S.settings?.quota; if (!q) return null;
+  const one = (nm, o, key) => h('span', {}, nm + ' ', h('b', { class: o.used > o.limit ? 'over' : '' }, `${o.used}/${o.limit}`));
+  const over = (q.over || []).map(k => k === 'full' ? 'כתבות מלאות' : 'קטעי חדשות');
+  return h('div', { class: 'quota' }, h('span', { class: 'meta' }, 'מכסה חודשית:'), one('כתבות מלאות', q.full), one('קטעי חדשות', q.clip),
+    over.length > 0 && h('span', { class: 'over' }, 'חריגה: ' + over.join(', ') + ' (רק אזהרה - ההחלטה שלך)'));
+}
+function sensBox(it) {
+  const s = it.sensitive; if (!s) return null;
+  const rs = s.reasons || (s.reason ? [s.reason] : []);
+  return h('div', { class: 'sens' }, h('h3', {}, 'שים לב - הקטע מסומן כרגיש'), h('ul', {}, rs.map(r => h('li', {}, r))),
+    h('p', { class: 'hint' }, 'ההחלטה שלך: לאשר, לתקן, או לדחות. הסיבה כאן היא מה שקלוד סימן בזמן ההכנה.'),
+    it.stage === 'review' && canEdit() && h('label', { class: 'ack' }, h('input', { type: 'checkbox', checked: !!S.ack, onchange: e => { S.ack = e.target.checked; if (S.cur.pipeline === 'pkg') pkgRefresh(); else refreshBar(); } }), 'קראתי, ואני מאשר את הקטע למרות הסימון'));
+}
+function reworkBox(it) {
+  const r = it.rework; if (!r) return null;
+  if (r.state === 'queued' || r.state === 'working') return h('div', { class: 'build' }, h('span', { class: 'spin' }), 'הערה בטיפול: "' + r.note + '". הקטע יחזור אליך לבדיקה.');
+  return h('div', {}, r.note && h('div', { class: 'meta' }, 'ההערה שלך: ' + r.note), h('div', { class: r.ok === false ? 'err' : 'reply' }, (r.ok === false ? 'לא בוצע: ' : 'בוצע: ') + (r.reply || '')));
+}
+function noteCard(it) {
+  if (!canEdit() || it.stage !== 'review') return null;
+  const box = h('textarea', { rows: 3, placeholder: 'למשל: תחתוך מ-0:12, או: תחליף את הכותרת' }); box.value = S.noteText || ''; box.addEventListener('input', () => S.noteText = box.value);
+  return h('div', { class: 'card' }, h('h3', {}, 'הערה ל-Claude'), h('p', { class: 'hint' }, 'כתוב מה לשנות. הקטע יעבור לטיפול ויחזור אליך לבדיקה לפני שמשהו מתפרסם.'), box,
+    h('p', {}, h('button', { class: 'btn blue', disabled: S.busy, onclick: async () => { const t = box.value.trim(); if (t.length < 3) { S.err = 'כתוב את ההערה.'; return render(); } const r = await sendAction('note', { text: t }); if (r?.ok) { S.noteText = ''; S.view = 'list'; S.tab = 'way'; render(); } } }, 'שלח ל-Claude')));
+}
+function requestScreen() {
+  const st = S.reqForm = S.reqForm || { type: 'translate', link: '', note: '' };
+  const link = h('input', { type: 'text', dir: 'ltr', placeholder: 'https://x.com/...  או קישור לסרטון', value: st.link }); link.addEventListener('input', () => st.link = link.value);
+  const note = h('textarea', { rows: 4, placeholder: 'הערה (לא חובה): מה לעשות, מה לחתוך, מה להדגיש' }); note.value = st.note; note.addEventListener('input', () => st.note = note.value);
+  const types = [['translate', 'תרגום', 'סרטון מחו"ל: קישור לציוץ או לסרטון, מתורגם לעברית ולערבית'], ['news', 'חדשות', 'כתבה מלאה ליוטיוב או קטע מהפינה והאולפן (נספר במכסה החודשית)'], ['other', 'אחר', 'כל בקשה אחרת']];
+  const go = async () => { if (!st.link.trim() && !st.note.trim()) { S.err = 'הדבק קישור או כתוב מה צריך.'; return render(); } const a = await sendAction('request', { type: st.type, link: st.link, note: st.note }, null); if (a?.ok) { S.reqForm = null; S.view = 'list'; render(); } };
+  return h('div', { class: 'wrap' }, h('button', { class: 'back', onclick: () => { S.view = 'list'; S.msg = S.err = null; render(); } }, '→ חזרה לרשימה'), h('h2', {}, 'בקשה חדשה'),
+    S.err && h('div', { class: 'err' }, S.err), S.msg && h('div', { class: 'okmsg' }, S.msg),
+    h('div', { class: 'card' }, h('label', {}, 'סוג'), types.map(([k, nm, ds]) => h('label', { class: 'opt' }, h('input', { type: 'radio', name: 'rt', checked: st.type === k, onchange: () => st.type = k }), h('span', {}, h('b', {}, nm), h('div', { class: 'hint' }, ds)))),
+      h('label', {}, 'קישור'), link, h('label', {}, 'הערה'), note,
+      h('p', {}, h('button', { class: 'btn blue', style: 'width:100%', disabled: S.busy, onclick: go }, 'שלח'))));
+}
+function decisionScreen() {
+  const it = S.cur, q = it.question || {}, sel = { key: null }, txt = h('textarea', { rows: 3, placeholder: 'או כתוב תשובה משלך' });
+  const go = async () => { if (!sel.key && !txt.value.trim()) { S.err = 'בחר אפשרות או כתוב תשובה.'; return render(); } const a = await sendAction('decide', { choice: sel.key, text: txt.value.trim() }); if (a?.ok) { S.view = 'list'; render(); } };
+  return h('div', { class: 'wrap' }, h('button', { class: 'back', onclick: () => { S.view = 'list'; S.msg = S.err = null; render(); } }, '→ חזרה לרשימה'),
+    h('h2', {}, it.title || it.id), h('div', { class: 'meta' }, it.id, h('span', { class: 'pill bad' }, 'צריך את ההחלטה שלך')),
+    S.err && h('div', { class: 'err' }, S.err), S.msg && h('div', { class: 'okmsg' }, S.msg),
+    it.source_url && h('p', { class: 'meta' }, h('a', { href: it.source_url, target: '_blank', rel: 'noopener' }, 'פתיחת המקור')),
+    h('div', { class: 'card' }, h('div', { style: 'white-space:pre-wrap' }, q.text || ''),
+      (q.options || []).map(o => h('label', { class: 'opt' }, h('input', { type: 'radio', name: 'dq', onchange: () => sel.key = o.key }), h('span', {}, o.label))), txt,
+      canEdit() && h('p', {}, h('button', { class: 'btn blue', style: 'width:100%', disabled: S.busy, onclick: go }, 'שלח את ההחלטה'))));
+}
+function dl(name, text) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + text], { type: 'text/plain;charset=utf-8' })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
+function pkgChecks() {
+  const it = S.cur, d = S.draft, dt = it.data || {}, t = d.texts, on = Object.entries(d.nets).filter(([, v]) => v).map(([k]) => k);
+  if (dt.admin_only && S.me.role !== 'admin') return 'כתבה מלאה ליוטיוב מאושרת על ידי גלי בלבד.';
+  if (it.preview?.state === 'building') return 'הסרטון נבנה מחדש. אפשר לאשר כשהוא מוכן.';
+  if (it.rework && (it.rework.state === 'queued' || it.rework.state === 'working')) return 'הפריט בטיפול לפי ההערה שלך.';
+  if (dirty()) return 'יש תיקוני כתוביות שעוד לא נבנו. לחץ "בנה מחדש" וצפה בסרטון.';
+  if (!on.length) return 'סמן לפחות רשת אחת לפרסום.';
+  if (it.sensitive && !S.ack) return 'הפריט מסומן כרגיש - קרא את הסיבה וסמן שאתה מאשר בכל זאת.';
+  if (on.includes('x')) { if (!norm(t.x)) return 'חסר טקסט ל-X.'; if ((t.x || '').length > 280) return 'הטקסט ל-X ארוך מ-280 תווים.'; }
+  if (it.kind === 'news_full') { if (!norm(t.yt_title)) return 'חסרה כותרת יוטיוב.'; if (t.yt_title.length > 100) return 'כותרת היוטיוב ארוכה מ-100 תווים.'; if (!norm(t.yt_desc)) return 'חסר תיאור יוטיוב.'; }
+  else { if (on.some(k => k !== 'x') && !(norm(t.he) && norm(t.ar))) return 'חסר טקסט הפוסט בעברית או בערבית.'; if (on.includes('yt') && !norm(t.yt_title)) return 'חסרה כותרת ליוטיוב.'; }
+  if (!d.when) return 'בחר תאריך ושעה לתזמון.';
+  const p = slotProblem(new Date(d.when)); if (p) return p;
+  return '';
+}
+function pkgRefresh() { const b = document.getElementById('bar'); if (!b) return; const why = pkgChecks(), w = document.getElementById('why'); if (w) w.textContent = why; b.querySelectorAll('[data-need]').forEach(x => x.disabled = S.busy || !!why); const rb = document.getElementById('rb'); if (rb) rb.disabled = S.busy || S.cur.preview?.state === 'building' || !dirty(); }
+function pkgScreen() {
+  const it = S.cur, d = S.draft, dt = it.data || {}, ed = canEdit() && it.stage === 'review', ro = !ed, building = it.preview?.state === 'building';
+  const vid = S.videoUrl ? h('video', { src: S.videoUrl, controls: true, playsinline: true, preload: 'metadata' }) : h('div', { class: 'note' }, 'אין תצוגת וידאו.');
+  const ta = (val, on, extra = {}) => { const t = h('textarea', { rows: extra.rows || 2, readonly: ro, ...extra }); t.value = val || ''; t.addEventListener('input', () => { on(t.value, t); queueSave(); pkgRefresh(); }); return t; };
+  const orig = dt.capt || [];
+  const caps = d.caps.map((c, i) => { const o = orig[i] || {};
+    const he = ta(c.he, (v, t) => { c.he = v; t.classList.toggle('changed', c.he !== o.he); }), ar = ta(c.ar, (v, t) => { c.ar = v; t.classList.toggle('changed', c.ar !== o.ar); }, { class: 'ar', lang: 'ar' });
+    if (c.he !== o.he) he.classList.add('changed'); if (c.ar !== o.ar) ar.classList.add('changed');
+    return h('div', { class: 'cap' }, h('button', { class: 'tm', onclick: () => { if (vid.tagName === 'VIDEO') { vid.currentTime = c.s; vid.play(); } } }, `▶ ${fmtT(c.s)} - ${fmtT(c.e)}`), he, ar); });
+  const xCount = h('div', { class: 'count' }); const setX = v => { xCount.textContent = `${v.length}/280`; xCount.classList.toggle('over', v.length > 280); }; setX(d.texts.x || '');
+  const heBox = ta(d.texts.he, v => d.texts.he = v, { rows: 5, placeholder: 'עברית' });
+  const arBox = ta(d.texts.ar, v => d.texts.ar = v, { rows: 5, class: 'ar', lang: 'ar', placeholder: 'ערבית' });
+  const xBox = ta(d.texts.x, v => { d.texts.x = v; setX(v); }, { rows: 3, placeholder: 'עד 280 תווים' });
+  const ytT = ta(d.texts.yt_title, v => d.texts.yt_title = v, { rows: 2 }), ytD = ta(d.texts.yt_desc, v => d.texts.yt_desc = v, { rows: 8 });
+  const when = h('input', { type: 'datetime-local', disabled: !ed }); if (d.when) when.value = d.when.replace(' ', 'T'); when.addEventListener('input', () => { d.when = when.value; pkgRefresh(); });
+  const netRow = k => h('label', { class: 'net', style: 'margin:0;font-weight:400' }, h('input', { type: 'checkbox', checked: !!d.nets[k], disabled: !ed, onchange: e => { d.nets[k] = e.target.checked; queueSave(); render(); } }), h('span', { class: 'nm' }, PNETS[k][0]), h('span', { class: 'fmt' }, PNETS[k][1]));
+  const on = k => !ed || d.nets[k];
+  const approve = async () => { await sendAction('approve', { rev: it.rev, ack: S.ack, nets: Object.entries(d.nets).filter(([, v]) => v).map(([k]) => k), texts: d.texts, capt: d.caps, when: new Date(d.when).toISOString() }); };
+  const rebuild = async () => { const r = await sendAction('rebuild', { rev: it.rev, capt: d.caps }); if (r?.ok) { S.pendingBuild = { id: it.id, rev: it.rev, t: Date.now() }; const n = S.items.find(i => i.id === it.id); if (n) { n.preview = { state: 'building' }; S.cur = n; } render(); startPoll(); } };
+  const reject = async () => { await sendAction('reject', { reason: document.getElementById('rejwhy').value.trim() }); };
+  const qk = dt.quota_kind, qo = qk && dt.quota?.[qk], qwarn = ed && qo && qo.used > qo.limit;
+  return h('div', { class: 'wrap' },
+    h('button', { class: 'back', onclick: async () => { clearTimeout(saveT); clearInterval(pollT); await saveDraft(); S.view = 'list'; S.msg = S.err = null; await loadAll(); render(); } }, '→ חזרה לרשימה'),
+    h('h2', {}, it.title || it.id), h('div', { class: 'meta' }, h('span', { class: 'kind' }, KIND[it.kind]), it.is_test && h('span', { class: 'kind' }, 'בדיקה'), it.id, h('span', { class: 'pill ' + STAGE[it.stage][1] }, stageLabel(it))),
+    chips(it),
+    qwarn && h('div', { class: 'warnq' }, `אזהרה: המכסה החודשית (${qk === 'full' ? 'כתבות מלאות' : 'קטעי חדשות'}) ${qo.used}/${qo.limit} - זו חריגה. אפשר לאשר בכל זאת, ההחלטה שלך.`),
+    S.err && h('div', { class: 'err' }, S.err), S.msg && h('div', { class: 'okmsg' }, S.msg),
+    it.status_note && h('div', { class: 'note' }, it.status_note),
+    sensBox(it), reworkBox(it),
+    building && h('div', { class: 'build' }, h('span', { class: 'spin' }), 'הסרטון נבנה מחדש עם הכתוביות המתוקנות. זה לוקח כמה דקות והוא יתחלף לבד.'),
+    it.preview?.state === 'failed' && h('div', { class: 'err' }, 'בניית הסרטון נכשלה. גלי קיבלה הודעה.'),
+    h('div', { style: 'margin-top:12px' }, vid),
+    h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;margin:10px 0' }, S.coverUrl && h('a', { class: 'btn ghost', href: S.coverUrl, target: '_blank', rel: 'noopener', style: 'text-decoration:none' }, 'שער'),
+      dt.srt_he && h('button', { class: 'btn ghost', onclick: () => dl(it.id + '.he.srt', dt.srt_he) }, 'SRT עברית'), dt.srt_ar && h('button', { class: 'btn ghost', onclick: () => dl(it.id + '.ar.srt', dt.srt_ar) }, 'SRT ערבית')),
+    S.coverUrl && h('img', { src: S.coverUrl, style: 'max-width:160px;border-radius:10px;border:1px solid var(--line)' }),
+    dt.colour && h('p', { class: 'meta' }, 'צבע השער השבוע: ' + dt.colour),
+    ed && h('div', { class: 'card' }, h('h3', {}, 'לאן לפרסם'), (dt.offered || []).map(netRow), h('label', {}, 'מועד פרסום'), when, h('p', { class: 'hint' }, 'ההצעה מראש מהפרק. שבת (שישי 16:00 עד שבת 08:00) לא מתאפשרת.')),
+    it.kind !== 'news_full' && h('div', { class: 'card' }, h('h3', {}, 'טקסט הפוסט'), h('p', { class: 'hint' }, 'עברית מלאה, ואחריה תרגום מלא לערבית, באותו פוסט.'), h('label', {}, 'עברית'), heBox, h('label', {}, 'ערבית'), arBox),
+    on('x') && it.kind !== 'news_full' && h('div', { class: 'card' }, h('h3', {}, 'X'), xBox, xCount),
+    (on('yt') || it.kind === 'news_full') && h('div', { class: 'card' }, h('h3', {}, 'יוטיוב'), h('label', {}, 'כותרת'), ytT, it.kind === 'news_full' && h('div', {}, h('label', {}, 'תיאור'), ytD)),
+    caps.length > 0 && h('div', { class: 'card' }, h('h3', {}, 'כתוביות עברית וערבית'), h('p', { class: 'hint' }, 'תקן כל שורה בשתי השפות. שורה שתוקנה מסומנת בצהוב.'), caps,
+      ed && dt.project && h('p', {}, h('button', { class: 'btn blue', id: 'rb', style: 'width:100%', disabled: S.busy || building || !dirty(), onclick: rebuild }, building ? 'נבנה...' : 'בנה מחדש עם התיקונים'))),
+    noteCard(it),
+    ed && h('div', { class: 'card' }, h('h3', {}, 'לא לפרסם'), h('input', { type: 'text', id: 'rejwhy', placeholder: 'סיבה (לא חובה)' }), h('p', {}, h('button', { class: 'btn bad', disabled: S.busy, onclick: reject }, 'דחה'))),
+    canEdit() && it.stage === 'scheduled' && h('div', { class: 'card' }, h('h3', {}, 'ביטול תזמון'), h('p', { class: 'meta' }, 'מתוזמן ל-' + fmtD(it.scheduled_at)), h('button', { class: 'btn ghost', disabled: S.busy, onclick: () => sendAction('unschedule', {}) }, 'בטל תזמון והחזר אליי')),
+    ed && h('div', { class: 'bar', id: 'bar' }, h('div', { class: 'in' }, h('div', { style: 'flex-basis:100%;display:flex;justify-content:space-between;gap:8px' }, h('span', { class: 'meta', id: 'why' }), h('span', { class: 'meta', id: 'saved' })),
+      h('button', { class: 'btn blue', 'data-need': '1', onclick: approve }, 'אשר ותזמן'))));
 }
 function usersScreen() {
   const em = h('input', { type: 'email', placeholder: 'אימייל', dir: 'ltr' }), nm = h('input', { type: 'text', placeholder: 'שם' });
@@ -360,9 +506,9 @@ function render() {
   else if (S.recover && S.session) body = passwordScreen();
   else if (!S.session) body = loginScreen();
   else if (!S.me) body = h('div', { class: 'center' }, h('h1', {}, 'אין הרשאה'), h('p', {}, 'החשבון הזה לא מורשה לאתר. פנו לגלי.'), h('button', { class: 'btn ghost', onclick: async () => { await sb.auth.signOut(); location.reload(); } }, 'יציאה'));
-  else body = [header(), S.view === 'item' && S.cur ? itemScreen() : S.view === 'users' ? usersScreen() : listScreen()];
+  else body = [header(), S.view === 'item' && S.cur ? itemScreen() : S.view === 'users' ? usersScreen() : S.view === 'request' ? requestScreen() : listScreen()];
   app.replaceChildren(...[body].flat());
-  if (S.view === 'item') refreshBar();
+  if (S.view === 'item' && S.cur && S.cur.stage !== 'decision') refreshBar();
 }
 async function boot() {
   const { data: { session } } = await sb.auth.getSession(); S.session = session;
