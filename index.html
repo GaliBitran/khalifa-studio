@@ -64,6 +64,7 @@ textarea:focus,input:focus{outline:2px solid var(--blue);border-color:var(--blue
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
 const SB_URL = 'https://awyrzbtpsewribfdcahu.supabase.co';
 const SB_KEY = 'sb_publishable_2N8HG3dOswvjL-YXzCmrRQ_sxU5nlp-';
+const H0 = location.hash + '&' + location.search;   // captured before supabase-js consumes the OAuth return
 const sb = createClient(SB_URL, SB_KEY);
 const app = document.getElementById('app');
 const TZ = 'Asia/Jerusalem';
@@ -144,13 +145,12 @@ async function sendAction(type, payload, item_id = S.cur?.id) {
 }
 
 // ---------- screens ----------
-function loginScreen() {
-  const em = h('input', { type: 'email', autocomplete: 'username', placeholder: 'אימייל', dir: 'ltr' }), pw = h('input', { type: 'password', autocomplete: 'current-password', placeholder: 'סיסמה', dir: 'ltr' });
-  const go = async () => { S.err = null; const { error } = await sb.auth.signInWithPassword({ email: em.value.trim(), password: pw.value }); if (error) { S.err = 'הכניסה נכשלה. בדקו את האימייל והסיסמה.'; render(); } };
+function loginScreen() {            // Google sign-in only; who may enter is decided by the server (sign-ups are closed, members table)
+  const go = async () => { S.err = null; S.busy = true; render(); const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname, queryParams: { prompt: 'select_account' } } }); if (error) { S.busy = false; S.err = 'הכניסה נכשלה. נסו שוב.'; render(); } };
   return h('div', { class: 'center' }, h('h1', {}, 'סטודיו ח׳ליפה'), h('p', { class: 'meta' }, 'אישור, תיקון ותזמון קטעים לערוץ הטלגרם.'),
-    S.err && h('div', { class: 'err' }, S.err), h('label', {}, 'אימייל'), em, h('label', {}, 'סיסמה'), pw,
-    h('p', {}, h('button', { class: 'btn', style: 'width:100%', onclick: go }, 'כניסה')),
-    h('p', { class: 'meta' }, 'אין סיסמה או שכחת? מבקשים מגלי קישור כניסה חדש.'));
+    S.err && h('div', { class: 'err' }, S.err),
+    h('p', {}, h('button', { class: 'btn', style: 'width:100%', disabled: S.busy, onclick: go }, 'כניסה עם Google')),
+    h('p', { class: 'meta' }, 'הכניסה פתוחה רק לחשבונות Google שהוגדרו מראש.'));
 }
 function welcomeScreen() {            // one-time sign-in link (#th=...): traded for a session only on a button press, so link previews cannot burn it
   const go = async () => {
@@ -296,6 +296,7 @@ async function boot() {
 }
 sb.auth.onAuthStateChange((ev, session) => { if (ev === 'PASSWORD_RECOVERY') S.recover = true; if (ev === 'SIGNED_IN' && !S.session && !S.th) { S.session = session; setTimeout(boot, 0); } });
 setInterval(async () => { if (S.me && S.view === 'list' && !S.busy) { await loadAll(); render(); } }, 30000);
+if (/error(_code|_description)?=/.test(H0)) { S.err = /signup|not.allowed|access_denied|user.not.found/i.test(decodeURIComponent(H0)) ? 'החשבון הזה לא מורשה לאתר. נכנסים רק עם חשבון Google שהוגדר מראש.' : 'הכניסה נכשלה. נסו שוב.'; history.replaceState(null, '', location.pathname); }
 boot();
 </script>
 </body>
