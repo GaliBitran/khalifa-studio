@@ -243,6 +243,7 @@ function checks() {              // early feedback only; the Mac re-checks every
   return '';
 }
 function refreshBar() {
+  const rb = document.getElementById('rb'); if (rb && S.cur) rb.disabled = S.busy || S.cur.preview?.state === 'building' || (!dirty() && S.cur.built);
   const b = document.getElementById('bar'); if (!b) return;
   const why = checks(), w = document.getElementById('why');
   if (w) w.textContent = why;
