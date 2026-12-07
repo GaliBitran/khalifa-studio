@@ -1163,11 +1163,11 @@ function calBuild() {
       movable: ownsSched() && (st === 'plan' || st === 'tent' || (st === 'sched' && it.pipeline !== 'pkg' && at > now)), approved: st === 'plan' });
   }
   const near = (a, b) => a && b && Math.abs(minOf(a) - minOf(b)) <= 3;
+  for (const f of S.cal?.fixed || []) { const l = (S.cal?.layers || []).find(l => l.card && near(l.at, f.at)); E.push({ id: f.id, title: f.title, kind: f.kind || 'fixed', at: f.at, state: 'fixed', nets: f.nets, ext: true, movable: false, card: l?.card, pst: l?.pst }); }      // 07.12: fixed frames first (the Gantt copy of the same ad no longer doubles it); a frame carries the publicity card of the slot it sits on
   for (const g of S.man?.gantt || []) {
     if (E.some(e => near(e.at, g.at))) continue;
     E.push({ id: 'g:' + g.at + g.title, title: g.title, kind: guessKind(g), at: g.at, state: g.status === 'published' ? 'pub' : 'ext', nets: g.nets || [], ext: true, movable: false });
   }
-  for (const f of S.cal?.fixed || []) E.push({ id: f.id, title: f.title, kind: f.kind || 'fixed', at: f.at, state: 'fixed', nets: f.nets, ext: true, movable: false });
   for (const l of S.cal?.layers || []) {      // 07.12 weekly template: the fixed slots frame (ads / advertisers / newsletter / podcast invite / episode evenings); a real post in the same place replaces its frame
     if (E.some(e => e.at && (l.layer === 'episode' ? (e.kind === 'episode_reel' && e.at.slice(0, 10) === l.at.slice(0, 10)) : near(e.at, l.at)))) continue;
     E.push({ id: l.id, title: l.title, kind: 'slot_' + l.layer, at: l.at, state: 'fixed', nets: l.nets, ext: true, movable: false, slot: true, card: l.card, pst: l.pst });
