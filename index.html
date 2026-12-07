@@ -150,7 +150,10 @@ const NETS = [['telegram', 'טלגרם', '1:1'], ['x', 'X', '1:1'], ['ig_story',
 const NSTATE = { approved: ['אושר, ממתין לפרסום', 'warn'], scheduled: ['אושר, מתוזמן', 'ok'], published: ['פורסם', 'ok'], problem: ['בעיה', 'bad'], off: ['לא נבחר', 'off'], na: ['לא זמין', 'off'] };
 const stageLabel = i => i.stage === 'scheduled' && i.scheduled_at ? 'אושר, מתוזמן ל-' + fmtD(i.scheduled_at) : i.stage === 'approved' && i.scheduled_at ? 'אושר, מתוזמן ל-' + fmtD(i.scheduled_at) : STAGE[i.stage][0];
 const chips = i => i.net_status ? h('div', { class: 'chips' }, (i.pipeline === 'pkg' ? Object.entries(PNETS).map(([k, v]) => [k, v[0]]) : NETS).map(([k, nm]) => { const n = i.net_status[k]; if (!n) return null; const [lb, cl] = NSTATE[n.state] || [n.state, '']; return h('span', { class: 'chip ' + cl }, nm + ' - ' + lb + (n.at && n.state !== 'off' ? ' ' + n.at : '') + (n.note ? ' (' + n.note + ')' : '')); })) : null;
-const TABS = [['review', 'ממתינים לך', ['review', 'decision']], ['way', 'בדרך', ['approved', 'building', 'scheduled', 'rework']], ['done', 'פורסמו', ['published']], ['other', 'תקועים ונגנזו', ['rejected', 'problem']]];
+// 07.12 (Khalifa): an item he already worked on (rebuild running / correction note with Claude) leaves the "waiting for you" list and sits in "בתיקונים" until it is back
+const inFix = i => i.stage === 'rework' || (i.stage === 'review' && i.preview?.state === 'building');
+const TABS = [['review', 'ממתינים לך', ['review', 'decision']], ['fix', 'בתיקונים', ['rework']], ['way', 'בדרך', ['approved', 'building', 'scheduled']], ['done', 'פורסמו', ['published']], ['other', 'תקועים ונגנזו', ['rejected', 'problem']]];
+const tabItems = (t, items) => items.filter(i => t[0] === 'fix' ? inFix(i) : t[0] === 'review' ? (t[2].includes(i.stage) && !inFix(i)) : t[2].includes(i.stage));
 
 function slotProblem(d) {            // same rules the Mac enforces; this is only early feedback
   const st = S.settings || {}, { wd, hour } = ilParts(d), sh = st.shabbat || {};
@@ -226,6 +229,8 @@ function videoStatus(it) {          // one clear status per video (Khalifa 06.12
   return null;
 }
 const statusBox = it => { const v = videoStatus(it); return v && h('div', { class: 'note', id: 'vstat', style: 'border-inline-start:4px solid ' + ({ ok: '#3cb371', warn: '#f0a030', bad: '#e5484d' }[v[1]] || '#888') }, h('b', {}, 'סטטוס הסרטון: ' + v[0]), v[2] && h('div', { class: 'hint' }, v[2]), (it.preview?.autofix || []).length > 0 && h('div', { class: 'hint' }, 'תוקן אוטומטית בבנייה האחרונה: ' + it.preview.autofix.join('; ') + '.')); };
+const factBox = it => { const fx = it.data?.fact_notes?.fixes || [], db = it.data?.fact_notes?.doubts || []; return (fx.length || db.length) ? h('div', {}, fx.length > 0 && h('div', { class: 'note', style: 'border-inline-start:4px solid #f0a030' }, h('b', {}, 'תיקונים עובדתיים שבוצעו בטקסטים (לא מופיעים בפוסט)'), fx.map(f => h('div', { class: 'hint' }, `${{ telegram: 'טלגרם', x: 'X', post_he: 'פוסט', post_ar: 'פוסט בערבית' }[f.key] || f.key}: ״${f.was}״ ← ״${f.now}״${f.why ? ' - ' + f.why : ''}`))),
+  db.length > 0 && h('div', { class: 'note', style: 'border-inline-start:4px solid #888' }, h('b', {}, 'כדאי לבדוק (לא שונה)'), db.map(x => h('div', { class: 'hint' }, x)))) : null; };
 const costTxt = it => S.me?.role === 'admin' && it.data?.cost && it.data.cost.usd != null ? `עלות API: $${Number(it.data.cost.usd).toFixed(2)} (${it.data.cost.calls || 0} ריצות)` : '';
 function adoptTexts(it, d) {         // Claude worded his guidance again: the boxes now show the new wording
   const v = it.data?.ver; if (!v || !it.data?.texts) return false;
@@ -309,20 +314,22 @@ function header() {
       st.publishing_paused && h('span', { style: 'color:#ffd28a' }, st.publishing_paused)));
 }
 function listScreen() {
-  const tab = TABS.find(t => t[0] === S.tab), list = S.items.filter(i => tab[2].includes(i.stage));
+  const tab = TABS.find(t => t[0] === S.tab), list = tabItems(tab, S.items);
   if (S.tab === 'way') list.sort((a, b) => new Date(a.scheduled_at || 8.64e15) - new Date(b.scheduled_at || 8.64e15));
   return h('div', { class: 'wrap' },
     S.settings?.publishing_paused && h('div', { class: 'banner' }, S.settings.publishing_paused),
-    h('div', { class: 'tabs' }, TABS.map(t => h('button', { class: t[0] === S.tab ? 'sel' : '', onclick: () => { S.tab = t[0]; render(); } }, `${t[1]} (${S.items.filter(i => t[2].includes(i.stage)).length})`))),
+    h('div', { class: 'tabs' }, TABS.map(t => h('button', { class: t[0] === S.tab ? 'sel' : '', onclick: () => { S.tab = t[0]; render(); } }, `${t[1]} (${tabItems(t, S.items).length})`))),
     quotaBar(),
     S.err && h('div', { class: 'err' }, S.err),
-    !list.length && h('p', { class: 'meta' }, S.tab === 'review' ? 'אין קטעים שמחכים לך כרגע.' : 'אין כאן קטעים.'),
+    !list.length && h('p', { class: 'meta' }, S.tab === 'review' ? 'אין קטעים שמחכים לך כרגע.' : S.tab === 'fix' ? 'אין קטעים בתיקונים. קטע שנשלח לבנייה מחדש או להערה מופיע כאן, וחוזר אליך ל"ממתינים לך" כשהוא מוכן.' : 'אין כאן קטעים.'),
     list.map(i => h('button', { class: 'card item', onclick: () => openItem(i.id) },
       h('div', { class: 't' }, h('span', { class: 'kind' }, KIND[i.kind] || i.kind), i.is_test && h('span', { class: 'kind' }, 'בדיקה'), i.title || i.id, h('span', { class: 'pill ' + STAGE[i.stage][1] }, stageLabel(i)), i.sensitive && h('span', { class: 'pill bad' }, 'רגיש')),
       h('div', { class: 'meta' }, i.id, ' · התקבל ', fmtD(i.received_at), i.scheduled_at && i.stage !== 'published' ? ' · מתוזמן ל-' + fmtD(i.scheduled_at) : '', i.published_at ? ' · פורסם ' + fmtD(i.published_at) : ''),
       (() => { const v = i.stage === 'review' && i.pipeline !== 'pkg' ? videoStatus(i) : null; return v && h('div', { class: 'meta' }, 'סטטוס: ' + v[0]); })(),
       costTxt(i) && h('div', { class: 'meta' }, costTxt(i)),
       chips(i),
+      i.stage === 'review' && i.preview?.fresh && h('div', { class: 'meta' }, 'תוקן ונבנה מחדש - בדוק ואשר'),
+      inFix(i) && h('div', { class: 'meta' }, i.stage === 'rework' ? 'Claude מטפל בהערה שלך, יחזור אליך כשיסיים.' : 'הסרטון נבנה מחדש עם התיקונים שלך, יחזור אליך כשיסיים.'),
       i.status_note && h('div', { class: 'meta' }, i.status_note))));
 }
 const postOn = d => ['ig_story', 'fb_story', 'tiktok'].some(k => d.nets[k]);
@@ -397,7 +404,7 @@ function itemScreen() {
     h('button', { class: 'back', onclick: async () => { clearTimeout(saveT); clearInterval(pollT); await saveDraft(); S.view = 'list'; S.msg = S.err = null; await loadAll(); render(); } }, '→ חזרה לרשימה'),
     S.settings?.publishing_paused && h('div', { class: 'banner' }, S.settings.publishing_paused),
     h('h2', {}, it.title || it.id), h('div', { class: 'meta' }, it.id, ' · התקבל ', fmtD(it.received_at), h('span', { class: 'pill ' + STAGE[it.stage][1] }, stageLabel(it)), costTxt(it) && h('span', { class: 'kind', title: 'סכום הקריאות ל-API על המפתח של ח׳ליפה: תרגום, ניסוח ובנייה מחדש' }, costTxt(it))),
-    chips(it), statusBox(it),
+    chips(it), statusBox(it), factBox(it),
     S.err && h('div', { class: 'err' }, S.err), S.msg && h('div', { class: 'okmsg' }, S.msg),
     it.status_note && h('div', { class: 'note' }, it.status_note),
     sensBox(it), reworkBox(it),
@@ -468,7 +475,7 @@ function noteCard(it) {
   if (!canEdit() || it.stage !== 'review') return null;
   const box = h('textarea', { rows: 3, placeholder: 'למשל: תחתוך מ-0:12, או: תחליף את הכותרת' }); box.value = S.noteText || ''; box.addEventListener('input', () => S.noteText = box.value);
   return h('div', { class: 'card' }, h('h3', {}, 'הערה לתיקון (זה לא אישור)'), h('p', { class: 'hint' }, 'כתוב מה לשנות. שליחת הערה לא מאשרת את הקטע: הוא יעבור לטיפול, יחזור אליך לבדיקה, ולא יפורסם עד שתלחץ "אשר". אם הקטע בסדר כמו שהוא - אל תכתוב הערה, פשוט לחץ "אשר" למעלה.'), box,
-    h('p', {}, h('button', { class: 'btn blue', disabled: S.busy, onclick: async () => { const t = box.value.trim(); if (t.length < 3) { S.err = 'כתוב את ההערה.'; return render(); } if (/מאושר|לאשר|תאשר|אשרתי|לפרסום|לפרסם|תפרסם|תתזמן/.test(t) && !confirm('נראה שהתכוונת לאשר.\n\n"שלח הערה" לא מאשר את הקטע - הוא יחזור אליך לבדיקה ולא יפורסם.\n\nOK = לשלוח בכל זאת כהערה לתיקון.\nביטול = לחזור, ולאשר בכפתור "אשר".')) return; const r = await sendAction('note', { text: t }); if (r?.ok) { S.noteText = ''; S.view = 'list'; S.tab = 'way'; render(); } } }, 'שלח הערה (לא מאשר)')));
+    h('p', {}, h('button', { class: 'btn blue', disabled: S.busy, onclick: async () => { const t = box.value.trim(); if (t.length < 3) { S.err = 'כתוב את ההערה.'; return render(); } if (/מאושר|לאשר|תאשר|אשרתי|לפרסום|לפרסם|תפרסם|תתזמן/.test(t) && !confirm('נראה שהתכוונת לאשר.\n\n"שלח הערה" לא מאשר את הקטע - הוא יחזור אליך לבדיקה ולא יפורסם.\n\nOK = לשלוח בכל זאת כהערה לתיקון.\nביטול = לחזור, ולאשר בכפתור "אשר".')) return; const r = await sendAction('note', { text: t }); if (r?.ok) { S.noteText = ''; S.view = 'list'; S.tab = 'fix'; render(); } } }, 'שלח הערה (לא מאשר)')));
 }
 function requestScreen() {
   const st = S.reqForm = S.reqForm || { type: 'translate', link: '', note: '' };
