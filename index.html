@@ -230,6 +230,7 @@ nav.menu::-webkit-scrollbar{display:none}
 .cwk td{border:1px solid #d8cca9;vertical-align:top;height:40px;padding:1px;transition:background .1s}
 .cwk td.hr{width:46px;text-align:center;font-weight:700;color:var(--ink2);background:#faf3dc;position:sticky;inset-inline-start:0}
 .cwk td.today{background:#fffbe6}.cwk td.shab{background:repeating-linear-gradient(45deg,#e7e2d0,#e7e2d0 6px,#efeadb 6px,#efeadb 12px)}
+.cwk td.ed-morning{background-image:linear-gradient(#fff6d6,#fff6d6)}.cwk td.ed-noon{background-image:linear-gradient(#e8f3ff,#e8f3ff)}.cwk td.ed-evening{background-image:linear-gradient(#f1e8ff,#f1e8ff)}.cwk td.ed-motzash{background-image:linear-gradient(#e6f7ee,#e6f7ee)}
 .cwk td.ok{background:#d7f3df;outline:2px dashed var(--grn);outline-offset:-2px}.cwk td.no{background:#fbd9d4;outline:2px dashed #d92d20;outline-offset:-2px;cursor:not-allowed}
 .cb{display:flex;align-items:center;gap:3px;border:1.5px solid var(--ink);background:var(--kc);color:var(--kf,#fff);border-radius:7px;padding:1px 5px;margin:1px 0;font-size:11px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cb[draggable=true]{cursor:grab}.cb.sel{outline:3px solid var(--ink);outline-offset:1px}.cb.hv{box-shadow:inset 0 0 0 2px #fff,0 0 0 2px var(--ink)}
@@ -1062,7 +1063,7 @@ const ilNow = () => ilStr(new Date().toISOString());
 const dowOf = s => new Date(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10)).getDay();      // 0=Sun..6=Sat
 const minOf = s => Math.round(new Date(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10), +s.slice(11, 13), +s.slice(14, 16)).getTime() / 60000);
 const isReelE = e => ['episode_reel', 'lecture_reel', 'news_clip', 'archive'].includes(e.kind);      // 07.12 (Gali): two reels on one day need >= 3 hours between them (Telegram/stories keep the 12-minute rule)
-const hasTg = e => ['translate', 'archive', 'fixed'].includes(e.kind) || (e.nets || []).some(n => /telegram|טלגרם/.test(n));
+const hasTg = e => ['translate', 'archive', 'fixed'].includes(e.kind) || (e.slot && e.kind !== 'slot_episode') || (e.nets || []).some(n => /telegram|טלגרם/.test(n));
 function guessKind(g) {
   const t = g.title || '', n = g.nets || [];
   if (/ארכיון/.test(t)) return 'archive'; if (/^כתבה מלאה/.test(t) || (n.length === 1 && n[0] === 'youtube')) return 'news_full';
@@ -1082,6 +1083,10 @@ function calBuild() {
     E.push({ id: 'g:' + g.at + g.title, title: g.title, kind: guessKind(g), at: g.at, state: g.status === 'published' ? 'pub' : 'ext', nets: g.nets || [], ext: true, movable: false });
   }
   for (const f of S.cal?.fixed || []) E.push({ id: f.id, title: f.title, kind: f.kind || 'fixed', at: f.at, state: 'fixed', nets: f.nets, ext: true, movable: false });
+  for (const l of S.cal?.layers || []) {      // 07.12 weekly template: the fixed slots frame (ads / advertisers / newsletter / podcast invite / episode evenings); a real post in the same place replaces its frame
+    if (E.some(e => e.at && (l.layer === 'episode' ? (e.kind === 'episode_reel' && e.at.slice(0, 10) === l.at.slice(0, 10)) : near(e.at, l.at)))) continue;
+    E.push({ id: l.id, title: l.title, kind: 'slot_' + l.layer, at: l.at, state: 'fixed', nets: l.nets, ext: true, movable: false, slot: true });
+  }
   const grp = {};      // OneUp posts the gantt does not know (one chip per time+video, not per account)
   for (const o of (S.man?.oneup || []).filter(o => o.at > now)) { if (E.some(e => e.at && Math.abs(minOf(e.at) - minOf(o.at)) <= 10)) continue; const k = o.at + '|' + (o.video || o.text); (grp[k] = grp[k] || { at: o.at, text: o.text, n: 0 }).n++; }
   for (const g of Object.values(grp)) E.push({ id: 'o:' + g.at + g.text, title: g.text.split('~~~')[0].replace(/^מהארכיון\s*[:·]?\s*/, 'מהארכיון: ').slice(0, 40) || 'OneUp', kind: /ארכיון/.test(g.text) ? 'archive' : g.n >= 5 ? 'episode_reel' : 'translate', at: g.at, state: 'ext', nets: [g.n + ' חשבונות OneUp'], ext: true, movable: false });
@@ -1093,7 +1098,7 @@ function calCheck(id, at, E) {
   if (minOf(at) < minOf(ilNow()) + 5) return 'הזמן כבר עבר.';
   if (hr < a || hr >= b) return `הערוץ פעיל רק ${pad2(a)}:00-${pad2(b)}:00.`;
   if ((d === 5 && hr >= 16) || (d === 6 && hr < 8)) return 'שבת: אין פרסום משישי 16:00 עד שבת 08:00.';
-  if (d === 4 && ((hr === 8 && mn >= 45) || (hr === 9 && mn <= 30))) return 'חמישי 08:45-09:30 שמור לניוזלטר.';
+  if (!(S.cal?.layers || []).length && d === 4 && ((hr === 8 && mn >= 45) || (hr === 9 && mn <= 30))) return 'חמישי 08:45-09:30 שמור לניוזלטר.';
   const me = E.find(e => e.id === id) || { kind: 'translate' };
   if (hasTg(me)) for (const e of E) if (e.id !== id && e.at && hasTg(e) && e.state !== 'tent' && Math.abs(minOf(e.at) - minOf(at)) < 12) return `פחות מ-12 דק׳ מ-${e.title.slice(0, 24)} (${e.at.slice(11)}).`;
   if (isReelE(me)) for (const e of E) if (e.id !== id && e.at && isReelE(e) && e.state !== 'tent' && !(e.nets || []).some(n => /story/i.test(n)) && Math.abs(minOf(e.at) - minOf(at)) < 180) return `בין שני רילסים צריך לפחות 3 שעות: "${e.title.slice(0, 24)}" ב-${e.at.slice(8, 10)}.${e.at.slice(5, 7)} ${e.at.slice(11)}. אפשר מ-${hmPlus(e.at, 180)} או עד ${hmPlus(e.at, -180)}.`;
@@ -1176,9 +1181,15 @@ function calRules() {
   const R = S.cal?.rules; if (!R) return null; const DW = ['שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת', 'ראשון'];
   return h('details', { class: 'card arch-d' }, h('summary', {}, 'כללי המערכת (קריאה בלבד - נאכפים בקוד)'), h('div', { class: 'bd' },
     h('ul', {}, h('li', {}, `ערוץ פעיל ${pad2(R.hours[0])}:00-${pad2(R.hours[1])}:00, מרווח ${R.gap_min} דק׳ בין פוסטי טלגרם, סלוט כל ${R.step_min} דק׳.`), h('li', {}, 'שבת: אין פרסום משישי 16:00 עד שבת 08:00.'), h('li', {}, `בין שני רילסים באותו יום (פוסטי פיד/ריל ב-OneUp, כולל מהארכיון): לפחות ${R.reel_gap_h || 3} שעות, למשל 17:30 ו-20:30. לא חל על טלגרם וסטורי.`),
-      ...(R.editions || []).map(e => h('li', {}, `${e.name}: ${e.start}${e.end ? '-' + e.end : ''} (${(e.days || []).map(d => DW[d]).join(', ')})`)), h('li', {}, 'ניוזלטר קבוע: חמישי 09:00 (08:45-09:30 חסום).'),
+      ...(R.editions || []).map(e => h('li', {}, `${e.name}: ${e.start}${e.end ? '-' + e.end : ''} (${(e.days || []).map(d => DW[d]).join(', ')})`)), h('li', {}, 'שבלונת השבוע (site/weekly_slots.json): ' + ((R.weekly?.reserved || []).map(x => `${(x.days || []).map(d => DW[d]).join('/')} ${x.at} ${x.title}`).join(' | ') || 'לא נטענה') + '. סלוט שמור חוסם שיבוץ של טלגרם 12 דק׳ סביבו.'),
+      h('li', {}, `רילסי הפרק: ${(R.weekly?.episode?.days || []).map(d => DW[d]).join('/')} ${R.weekly?.episode?.at || ''}. רילסי פיד אחרים: סלוטים גמישים ${(R.weekly?.flex?.times || []).join(', ')} (שישי ${(R.weekly?.flex?.fri || []).join(', ')}).`),
       h('li', {}, `מכסות חודשיות (אזהרה בלבד): כתבות מלאות ${R.limits.full}, קטעי חדשות ${R.limits.clip}.`), h('li', {}, 'סדרה F: ימי שלישי, עד 2 ביום. ריל נגזר לא באותו יום של האב ולא לפניו.'),
       h('li', {}, 'דחיפה אוטומטית ל-OneUp מהלוח: ', h('b', {}, S.cal.autopush ? 'פעילה' : 'כבויה'), ' (נדלקת רק באישור של גלי: calendar_autopush ב-site/config.json).'))));
+}
+function edTint(i, hr) {      // i = JS weekday (0=Sun); editions use python weekday (0=Mon)
+  const py = (i + 6) % 7, eds = (S.cal?.rules?.editions || []).filter(e => (e.days || []).includes(py) && e.start); let best = null;
+  for (const e of eds) { const s0 = +e.start.slice(0, 2), e0 = e.end ? +e.end.slice(0, 2) + (+e.end.slice(3, 5) > 0 ? 1 : 0) : 99; if (hr >= s0 && hr < e0 && (!best || s0 >= best.s)) best = { s: s0, id: e.id }; }
+  return best ? 'ed-' + best.id : '';
 }
 function calWeek(E) {
   const C = S.cs, base = new Date(); base.setHours(12, 0, 0, 0); base.setDate(base.getDate() - base.getDay() + C.wk * 7);
@@ -1186,7 +1197,7 @@ function calWeek(E) {
   const shown = E.filter(e => e.at && kindOk(e));
   const td = (day, hr, i) => {
     const shab = (i === 5 && hr >= 16) || (i === 6 && hr < 8), items = shown.filter(e => e.at.slice(0, 10) === day && +e.at.slice(11, 13) === hr).sort((a, b) => a.at.localeCompare(b.at));
-    const c = h('td', { class: (shab ? 'shab ' : '') + (day === today ? 'today' : ''), 'data-d': shab ? null : day, 'data-h': hr }, items.map(calChip));
+    const c = h('td', { class: (shab ? 'shab ' : '') + (day === today ? 'today ' : '') + edTint(i, hr), 'data-d': shab ? null : day, 'data-h': hr }, items.map(calChip));
     if (!shab) { c.addEventListener('dragover', ev => { ev.preventDefault(); }); c.addEventListener('drop', ev => { ev.preventDefault(); const id = S.cs.drag || ev.dataTransfer.getData('text/plain'); const r = slotIn(id, day, hr, S.calEnt || []); if (r.why) { S.err = r.why; S.msg = null; render(); } else calPlan(id, r.at); }); }
     return c;
   };
@@ -1333,7 +1344,12 @@ const KINDS = [
   { k: 'episode_reel', lb: 'ריל פרק', c: '#218A4B', ic: 'mic' },
   { k: 'lecture_reel', lb: 'הרצאה', c: '#7B5CD6', ic: 'present' },
   { k: 'archive', lb: 'מהארכיון', c: '#B0692A', ic: 'history' },
-  { k: 'fixed', lb: 'קבוע', c: '#64748B', ic: 'mail' }];
+  { k: 'fixed', lb: 'קבוע', c: '#64748B', ic: 'mail' },
+  { k: 'slot_ad', lb: 'פרסומת שלנו', c: '#B25B00', ic: 'mail' },
+  { k: 'slot_advertiser', lb: 'מפרסם', c: '#8A2BE2', ic: 'lock' },
+  { k: 'slot_newsletter', lb: 'ניוזלטר', c: '#2E7D6B', ic: 'mail' },
+  { k: 'slot_podcast', lb: 'הזמנה לפודקאסט', c: '#C2255C', ic: 'mic' },
+  { k: 'slot_episode', lb: 'שמור לריל פרק', c: '#218A4B', ic: 'mic' }];
 const KMAP = Object.fromEntries(KINDS.map(x => [x.k, x]));
 const kindOf = k => KMAP[k] || { k, lb: KIND[k] || k || 'אחר', c: '#8a8576', ic: 'globe' };
 const kindBadge = k => { const x = kindOf(k); return h('span', { class: 'kb', style: `--kc:${x.c};--kf:${x.fg || '#fff'}` }, ic(x.ic, 13), x.lb); };
