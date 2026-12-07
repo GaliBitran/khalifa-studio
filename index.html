@@ -188,14 +188,16 @@ function queueSave() { clearTimeout(saveT); saveT = setTimeout(saveDraft, 900); 
 const dirty = () => { const it = S.cur, d = S.draft; if (!it || !d) return false; if (it.pipeline === 'pkg') return JSON.stringify((d.caps || []).map(c => [c.he, c.ar])) !== JSON.stringify(((it.data || {}).capt || []).map(c => [c.he, c.ar])); return JSON.stringify((d.caps || []).map(c => [c.he, c.ar])) !== JSON.stringify((it.caps || []).map(c => [c.he, c.ar])) || (d.head_he || []).join('|') !== (it.head_he || []).join('|') || (d.head_ar || '') !== (it.head_ar || ''); };
 const relKeys = d => { const n = d.nets || {}, p = !!(n.ig_story || n.fb_story || n.tiktok); return { telegram: !!n.telegram, x: !!n.x, post_he: p, post_ar: p }; };
 const textsDirty = () => { const it = S.cur, d = S.draft; if (!it || !d || it.pipeline === 'pkg' || !it.data?.texts) return false; const r = relKeys(d); return Object.keys(r).some(k => r[k] && norm(d.texts[k]) && norm(d.texts[k]) !== norm(it.data.texts[k])); };
-const needBuild = () => dirty() || textsDirty();
+const needBuild = () => dirty();     // 07.12: only caption/headline changes (burned into the video) need a build; companion texts are final as typed
 function videoStatus(it) {          // one clear status per video (Khalifa 06.12: "I have no idea what the status of this video is")
   const pause = S.settings?.publishing_paused;
   if (it.stage === 'review') {
+    if (it.preview?.state === 'building' && it.preview?.approve_after) return ['נבנה, ויאושר לבד', 'warn', 'ביקשת לאשר: הסרטון נבנה מחדש עם התיקונים, וברגע שהוא מוכן ועובר את כל הבדיקות הוא יאושר ויכנס לתור לבד. אפשר לסגור את הדף.'];
     if (it.preview?.state === 'building') return ['בבנייה', 'warn', 'הסרטון נבנה מחדש עם התיקונים. זה לוקח כמה דקות והוא יתחלף כאן לבד. אי אפשר לאשר עד שהבנייה נגמרת.'];
     if (it.preview?.state === 'failed') return ['הבנייה נכשלה', 'bad', 'בניית הסרטון נכשלה (לא פורסם כלום). אפשר ללחוץ שוב "בנה מחדש".'];
     if (!it.built) return ['ממתין לבנייה', 'warn', 'הסרטון הסופי עוד לא נבנה. לחץ "בנה סרטון". אי אפשר לאשר לפני שרואים אותו.'];
-    if (S.cur?.id === it.id && S.draft && needBuild()) return ['ממתין לבנייה - יש תיקונים שלא נבנו', 'warn', 'הגרסה שמופיעה כאן עדיין בלי התיקונים שלך, ולכן "אשר" חסום. לחץ "בנה מחדש עם התיקונים", צפה בגרסה החדשה ואז אשר. רק הגרסה שרואים כאן יעלה.'];
+    if (it.preview?.approve_err) return ['האישור האוטומטי לא עבר', 'bad', it.preview.approve_err];
+    if (S.cur?.id === it.id && S.draft && needBuild()) return ['יש תיקונים שעוד לא נבנו', 'warn', 'לחיצה על "אשר" בונה את הסרטון מחדש עם התיקונים ומאשרת לבד ברגע שהבנייה מצליחה ועוברת את כל הבדיקות. אם אתה רוצה לראות את הגרסה החדשה לפני האישור - לחץ "בנה מחדש עם התיקונים".'];
     if (it.preview?.fresh) return ['גרסה חדשה מוכנה לאישור', 'ok', 'זה הסרטון והטקסט אחרי התיקונים. מה שאתה רואה כאן הוא מה שיעלה.'];
     return ['מוכן לאישור', 'ok', 'מה שאתה רואה כאן הוא מה שיעלה.'];
   }
@@ -306,9 +308,8 @@ function listScreen() {
 const postOn = d => ['ig_story', 'fb_story', 'tiktok'].some(k => d.nets[k]);
 function checks() {              // early feedback only; the Mac re-checks everything
   const it = S.cur, d = S.draft, sg = it.suggest || {}, t = d.texts, on = Object.entries(d.nets).filter(([, v]) => v).map(([k]) => k);
-  if (it.preview?.state === 'building') return 'הסרטון נבנה מחדש. אפשר לאשר כשהתצוגה המקדימה מוכנה.';
+  if (it.preview?.state === 'building') return it.preview?.approve_after ? 'האישור כבר נשלח - יתבצע לבד כשהבנייה מסתיימת.' : 'הסרטון נבנה מחדש. אפשר לאשר כשהתצוגה המקדימה מוכנה.';
   if (!it.built) return 'הסרטון עוד לא נבנה. חכה לתצוגה המקדימה (או לחץ "בנה סרטון").';
-  if (needBuild()) return 'יש תיקונים (כתוביות, כותרת או טקסט שכתבת) שעוד לא נבנו. לחץ "בנה מחדש עם התיקונים", צפה בגרסה החדשה ואז אשר. בלי זה לא יוצא כלום.';
   if (!on.length) return 'סמן לפחות רשת אחת לפרסום.';
   if (it.sensitive && !S.ack) return 'הקטע מסומן כרגיש - קרא את הסיבה וסמן שאתה מאשר בכל זאת.';
   if (d.nets.telegram) { const v = norm(t.telegram); if (!v) return 'כדי לאשר צריך לכתוב את הטקסט לטלגרם.'; }
@@ -360,13 +361,13 @@ function itemScreen() {
   const when = h('input', { type: 'datetime-local' });
   const netRow = ([k, nm, fm]) => { const na = it.net_status?.[k]?.state === 'na' ? it.net_status[k].note : null; return h('label', { class: 'net', style: 'margin:0;font-weight:400' + (na ? ';opacity:.6' : '') }, h('input', { type: 'checkbox', checked: !na && !!d.nets[k], disabled: !ed || !!na, onchange: e => { d.nets[k] = e.target.checked; queueSave(); render(); } }), h('span', { class: 'nm' }, nm), h('span', { class: 'fmt' }, fm), na && h('span', { class: 'hint' }, ' - לא זמין: ' + na)); };
   const approve = async mode => {
-    let whenIso = 'now';
-    if (mode === 'later') { if (!when.value) { S.err = 'בחר תאריך ושעה לתזמון.'; return render(); } const dt = new Date(when.value), p = slotProblem(dt); if (p) { S.err = p; return render(); } whenIso = dt.toISOString(); }
+    let whenIso = 'auto';          // 07.12: no question "when" - the Mac picks the next free slot inside the publishing windows
+    if (when.value) { const dt = new Date(when.value), p = slotProblem(dt); if (p) { S.err = p; return render(); } whenIso = dt.toISOString(); }
     const { telegram, x, post_he, post_ar } = d.texts;
-    await sendAction('approve', { when: whenIso, rev: it.rev, ack: S.ack, texts: { telegram, x, post_he, post_ar }, nets: Object.entries(d.nets).filter(([, v]) => v).map(([k]) => k), caps: d.caps, head_he: d.head_he, head_ar: d.head_ar });
+    await sendAction('approve', { when: whenIso, after_build: true, rev: it.rev, ack: S.ack, texts: { telegram, x, post_he, post_ar }, nets: Object.entries(d.nets).filter(([, v]) => v).map(([k]) => k), caps: d.caps, head_he: d.head_he, head_ar: d.head_ar });
   };
   const rebuild = async () => {
-    const r = await sendAction('rebuild', { rev: it.rev, caps: d.caps, head_he: d.head_he, head_ar: d.head_ar, texts: { telegram: d.texts.telegram, x: d.texts.x, post_he: d.texts.post_he, post_ar: d.texts.post_ar }, nets: Object.entries(d.nets).filter(([, v]) => v).map(([k]) => k) });
+    const r = await sendAction('rebuild', { final_texts: true, rev: it.rev, caps: d.caps, head_he: d.head_he, head_ar: d.head_ar, texts: { telegram: d.texts.telegram, x: d.texts.x, post_he: d.texts.post_he, post_ar: d.texts.post_ar }, nets: Object.entries(d.nets).filter(([, v]) => v).map(([k]) => k) });
     if (r?.ok && /^הטקסטים נוסחו/.test(r.result || '')) { for (let i = 0; i < 12 && S.cur.rev === it.rev; i++) { await new Promise(z => setTimeout(z, 4000)); await loadAll(); } await syncDraft(); render(); return; }
     if (r?.ok) { S.pendingBuild = { id: it.id, rev: it.rev, t: Date.now() }; const n = S.items.find(i => i.id === it.id); if (n) { n.preview = { state: 'building' }; S.cur = n; } render(); startPoll(); }
   };
@@ -418,9 +419,8 @@ function itemScreen() {
       S.err && h('div', { class: 'err', style: 'flex-basis:100%;margin:0 0 4px;font-weight:700;max-height:34vh;overflow:auto' }, '\u26a0 ' + S.err),
       h('div', { style: 'flex-basis:100%;display:flex;justify-content:space-between;gap:8px' }, h('span', { class: 'meta', id: 'why' }), h('span', { class: 'meta', id: 'saved' })),
       isDirty || !it.built ? h('button', { class: 'btn blue', id: 'rb2', disabled: S.busy || building, onclick: rebuild }, building ? 'נבנה...' : it.built ? 'בנה מחדש עם התיקונים' : 'בנה סרטון') : null,
-      h('button', { class: 'btn blue', 'data-need': '1', onclick: () => approve('now') }, 'אשר ושגר עכשיו'),
-      h('div', { style: 'flex:1;min-width:180px' }, when),
-      h('button', { class: 'btn', 'data-need': '1', onclick: () => approve('later') }, 'אשר ותזמן'))));
+      h('button', { class: 'btn blue', 'data-need': '1', style: 'flex:1;min-width:200px', onclick: () => approve() }, isDirty ? 'אשר (יבנה מחדש ויעלה לבד)' : 'אשר'),
+      h('div', { style: 'flex-basis:100%;font-size:.8rem;color:var(--muted,#667)' }, 'אחרי האישור הקטע נכנס לתור ויעלה בסלוט הפנוי הבא בחלונות הפרסום (הזמן יוצג מיד). ', h('details', { style: 'display:inline' }, h('summary', { style: 'display:inline;cursor:pointer' }, 'זמן אחר'), h('div', { style: 'margin-top:4px' }, when))))));
 }
 // ---------- stage B: quota, sensitivity, notes to Claude, requests, decisions, episode/news items ----------
 function quotaBar() {
