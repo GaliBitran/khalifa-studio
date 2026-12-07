@@ -293,9 +293,9 @@ function checks() {              // early feedback only; the Mac re-checks every
   if (needBuild()) return 'יש תיקונים (כתוביות, כותרת או טקסט שכתבת) שעוד לא נבנו. לחץ "בנה מחדש עם התיקונים", צפה בגרסה החדשה ואז אשר. בלי זה לא יוצא כלום.';
   if (!on.length) return 'סמן לפחות רשת אחת לפרסום.';
   if (it.sensitive && !S.ack) return 'הקטע מסומן כרגיש - קרא את הסיבה וסמן שאתה מאשר בכל זאת.';
-  if (d.nets.telegram) { const v = norm(t.telegram); if (!v) return 'כדי לאשר צריך לכתוב את הטקסט לטלגרם.'; if (v === norm(sg.telegram)) return 'הטקסט לטלגרם זהה להצעה. שנה או כתוב מחדש בקול שלך.'; }
-  if (d.nets.x) { const v = norm(t.x); if (!v) return 'חסר טקסט ל-X.'; if ((t.x || '').length > 280) return 'הטקסט ל-X ארוך מ-280 תווים.'; if (v === norm(sg.x)) return 'הטקסט ל-X זהה להצעה. כתוב אותו בקול שלך.'; }
-  if (postOn(d)) { if (!norm(t.post_he)) return 'חסר טקסט הפוסט בעברית (טיקטוק וסטורי).'; if (norm(t.post_he) === norm(sg.post_he) && norm(t.post_ar) === norm(sg.post_ar)) return 'טקסט הפוסט זהה להצעה. שנה אותו בקול שלך.'; }
+  if (d.nets.telegram) { const v = norm(t.telegram); if (!v) return 'כדי לאשר צריך לכתוב את הטקסט לטלגרם.'; }
+  if (d.nets.x) { const v = norm(t.x); if (!v) return 'חסר טקסט ל-X.'; if ((t.x || '').length > 280) return 'הטקסט ל-X ארוך מ-280 תווים.'; }
+  if (postOn(d)) { if (!norm(t.post_he)) return 'חסר טקסט הפוסט בעברית (טיקטוק וסטורי).'; }
   return '';
 }
 function refreshBar() {
@@ -371,7 +371,7 @@ function itemScreen() {
     it.source_url && h('p', { class: 'meta' }, h('a', { href: it.source_url, target: '_blank', rel: 'noopener' }, 'פתיחת המקור')),
     it.notes && h('div', {}, h('label', {}, 'שים לב'), h('div', { class: 'note' }, it.notes)),
     it.tg_link && h('p', {}, h('a', { href: it.tg_link, target: '_blank', rel: 'noopener' }, 'הפוסט בטלגרם')),
-    ed && h('p', { class: 'hint' }, 'איך זה עובד: מה שאתה כותב בתיבות הטקסט הוא הנחיה לקלוד, לא נוסח סופי. לחץ "בנה מחדש עם התיקונים": קלוד ינסח לפי ההנחיה בקול שלך (וכשצריך גם יבנה מחדש את הסרטון), ואתה תראה את התוצאה כאן. רק אחרי זה אפשר לאשר.'),
+    ed && h('p', { class: 'hint' }, 'אפשר לאשר את ההצעה כמו שהיא, בלי לשנות כלום. אם רוצים לשנות: מה שנכתב בתיבות הטקסט הוא הנחיה לקלוד - לחץ "בנה מחדש עם התיקונים", קלוד ינסח לפי ההנחיה, תראה את התוצאה כאן ואז תאשר. בקטע רגיש צריך גם לסמן "קראתי ואני מאשר".'),
     ed && h('div', { class: 'card' }, h('h3', {}, 'לאן לפרסם'), h('p', { class: 'hint' }, 'סמן את הרשתות שהקטע יעלה אליהן. רשת שלא סומנה לא תקבל כלום.'), NETS.map(netRow)),
     (ed ? d.nets.telegram : true) && h('div', { class: 'card' }, h('h3', {}, 'טלגרם (ריבוע 1:1)'),
       sg.telegram && h('div', {}, h('label', {}, 'ההצעה של קלוד ', h('span', { class: 'hint' }, '- נקודת פתיחה בלבד')), h('div', { class: 'suggest' }, sg.telegram), copyBtn(tgBox, 'telegram')),
