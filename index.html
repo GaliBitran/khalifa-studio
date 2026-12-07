@@ -105,6 +105,23 @@ function h(tag, attrs = {}, ...kids) {
   return e;
 }
 const norm = t => (t || '').replace(/\s+/g, ' ').trim();
+// 07.12 autofix (Gali: technical problems are solved by the system): X text is derived/shortened here, shown in the box BEFORE he approves. Mirror of drip/autofix.py
+const HE_RX = /[֐-׿]/, AR_RX = /[؀-ۿ]/, X_MAX = 280, X_T = 270;
+const cleanX = t => (t || '').replace(/\n*\s*(המקור|المصدر)\s*:[^\n]*/g, '').replace(/https?:\/\/\S+/g, '').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+function trimX(t, limit = X_T) {
+  t = cleanX(t); if (t.length <= limit) return t; const cut = t.slice(0, limit + 1);
+  for (const re of [/[.!?؟](?=\s|$)/g, /[:;](?=\s|$)/g, /,(?=\s)/g, /\s/g]) { let best = -1, m; while ((m = re.exec(cut))) { const e = m.index + m[0].length; if (e <= limit) best = e; } if (best >= limit * 0.5) return cut.slice(0, best).trim().replace(/[,;: -]+$/, ''); }
+  return cut.slice(0, limit).replace(/\s+\S*$/, '').trim().replace(/[,;: -]+$/, '');
+}
+function deriveX(...srcs) { for (const s0 of srcs) { const s = cleanX(s0); if (s && HE_RX.test(s)) { let hb = s.split('\n').filter(l => HE_RX.test(l) || !AR_RX.test(l)).join('\n'); if (hb.length > X_T) hb = hb.split(/\n\s*\n/)[0]; return trimX(hb); } } return ''; }
+function autoFixX(d, it) {      // -> true when the X text was changed
+  if (!d || !d.nets || !d.nets.x || !d.texts || it?.kind === 'news_full') return false;
+  const t = d.texts, cur = cleanX(t.x); if (cur && HE_RX.test(cur) && cur.length <= X_MAX && cur === (t.x || '').trim()) return false;
+  const sg = it?.suggest || {}, dt = it?.data || {};
+  const fx = cur && HE_RX.test(cur) ? trimX(cur) : deriveX(t.telegram, t.post_he, t.he, sg.telegram, sg.post_he, (dt.texts || {}).he);
+  if (!fx) return false;
+  t.x = fx; d.xAuto = cur ? `טקסט ה-X קוצר אוטומטית ל-${fx.length} תווים (המגבלה 280).` : `טקסט ה-X הופק אוטומטית מהטקסט המלא (${fx.length} תווים).`; return true;
+}
 const fmtT = s => { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 const fmtD = iso => iso ? new Date(iso).toLocaleString('he-IL', { timeZone: TZ, day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
 const ilParts = d => { const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: TZ, weekday: 'short', hour: '2-digit', hour12: false }).formatToParts(d).map(x => [x.type, x.value])); return { wd: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].indexOf(p.weekday), hour: +p.hour % 24 }; };
@@ -149,6 +166,7 @@ async function openItem(id) {
     S.draft = { rev: it.rev, head_he: [], head_ar: '', caps: (!stale && d?.caps) || (dt.capt || []).map(c => ({ ...c })), texts: { ...(dt.texts || {}), ...((!stale && d?.texts) || {}) } };
     S.draft.nets = Object.assign(Object.fromEntries((dt.offered || []).map(k => [k, true])), (!stale && S.draft.texts._nets) || {});
     S.draft.when = Object.values(dt.slots || {})[0] || '';
+    autoFixX(S.draft, it);
     S.videoUrl = null; S.coverUrl = null;
     if (it.video_path) { const { data: u } = await sb.storage.from('media').createSignedUrl(it.video_path, 3600); S.videoUrl = u?.signedUrl || null; }
     if (dt.cover) { const { data: u } = await sb.storage.from('media').createSignedUrl(dt.cover, 3600); S.coverUrl = u?.signedUrl || null; }
@@ -187,7 +205,7 @@ function videoStatus(it) {          // one clear status per video (Khalifa 06.12
   if (it.stage === 'published') return ['פורסם', 'ok', ''];
   return null;
 }
-const statusBox = it => { const v = videoStatus(it); return v && h('div', { class: 'note', id: 'vstat', style: 'border-inline-start:4px solid ' + ({ ok: '#3cb371', warn: '#f0a030', bad: '#e5484d' }[v[1]] || '#888') }, h('b', {}, 'סטטוס הסרטון: ' + v[0]), v[2] && h('div', { class: 'hint' }, v[2])); };
+const statusBox = it => { const v = videoStatus(it); return v && h('div', { class: 'note', id: 'vstat', style: 'border-inline-start:4px solid ' + ({ ok: '#3cb371', warn: '#f0a030', bad: '#e5484d' }[v[1]] || '#888') }, h('b', {}, 'סטטוס הסרטון: ' + v[0]), v[2] && h('div', { class: 'hint' }, v[2]), (it.preview?.autofix || []).length > 0 && h('div', { class: 'hint' }, 'תוקן אוטומטית בבנייה האחרונה: ' + it.preview.autofix.join('; ') + '.')); };
 const costTxt = it => S.me?.role === 'admin' && it.data?.cost && it.data.cost.usd != null ? `עלות API: $${Number(it.data.cost.usd).toFixed(2)} (${it.data.cost.calls || 0} ריצות)` : '';
 function adoptTexts(it, d) {         // Claude worded his guidance again: the boxes now show the new wording
   const v = it.data?.ver; if (!v || !it.data?.texts) return false;
@@ -294,7 +312,6 @@ function checks() {              // early feedback only; the Mac re-checks every
   if (!on.length) return 'סמן לפחות רשת אחת לפרסום.';
   if (it.sensitive && !S.ack) return 'הקטע מסומן כרגיש - קרא את הסיבה וסמן שאתה מאשר בכל זאת.';
   if (d.nets.telegram) { const v = norm(t.telegram); if (!v) return 'כדי לאשר צריך לכתוב את הטקסט לטלגרם.'; }
-  if (d.nets.x) { const v = norm(t.x); if (!v) return 'חסר טקסט ל-X.'; if ((t.x || '').length > 280) return 'הטקסט ל-X ארוך מ-280 תווים.'; }
   if (postOn(d)) { if (!norm(t.post_he)) return 'חסר טקסט הפוסט בעברית (טיקטוק וסטורי).'; }
   return '';
 }
@@ -388,7 +405,7 @@ function itemScreen() {
       h('label', {}, 'פוסט בערבית'), paBox,
       it.source_url && h('p', { class: 'hint' }, 'שורת המקור עם הקישור מתווספת לבד לטלגרם ולפוסט. ב-X אין קישור.')),
     h('div', { class: 'card' }, h('h3', {}, 'כותרת על הסרטון'),
-      h('label', {}, 'עברית ', h('span', { class: 'hint' }, '- בדיוק שתי שורות, עד 38 תווים בכל אחת')), ta((d.head_he || []).join('\n'), v => { d.head_he = v.split('\n').map(x => x.trim()).filter(Boolean); }, { rows: 2 }),
+      h('label', {}, 'עברית ', h('span', { class: 'hint' }, '- אפשר לכתוב כרצונך, המערכת מחלקת לשתי שורות ומקצרת לבד אם צריך')), ta((d.head_he || []).join('\n'), v => { d.head_he = v.split('\n').map(x => x.trim()).filter(Boolean); }, { rows: 2 }),
       h('label', {}, 'ערבית'), ta(d.head_ar, v => d.head_ar = v.trim(), { class: 'ar', lang: 'ar', rows: 1 })),
     h('div', { class: 'card' }, h('h3', {}, 'כתוביות התרגום'), h('p', { class: 'hint' }, 'אפשר לתקן כל שורה. שורה שתוקנה מסומנת בצהוב. לחיצה על הזמן קופצת לנקודה בסרטון.'), caps.length ? caps : h('p', { class: 'meta' }, 'אין כתוביות לקטע הזה.'),
       ed && h('p', {}, h('button', { class: 'btn blue', id: 'rb', style: 'width:100%', disabled: S.busy || building || (!isDirty && it.built), onclick: rebuild }, building ? 'נבנה...' : it.built ? 'בנה מחדש עם התיקונים' : 'בנה סרטון'))),
@@ -462,7 +479,7 @@ function pkgChecks() {
   if (dirty()) return 'יש תיקוני כתוביות שעוד לא נבנו. לחץ "בנה מחדש" וצפה בסרטון.';
   if (!on.length) return 'סמן לפחות רשת אחת לפרסום.';
   if (it.sensitive && !S.ack) return 'הפריט מסומן כרגיש - קרא את הסיבה וסמן שאתה מאשר בכל זאת.';
-  if (on.includes('x')) { if (!norm(t.x)) return 'חסר טקסט ל-X.'; if ((t.x || '').length > 280) return 'הטקסט ל-X ארוך מ-280 תווים.'; }
+  if (on.includes('x')) { if (autoFixX(d, it)) setTimeout(render, 0); if (!norm(t.x)) return 'חסר טקסט ל-X ואין ממה להפיק אותו - כתוב משפט קצר בעברית.'; }
   if (it.kind === 'news_full') { if (!norm(t.yt_title)) return 'חסרה כותרת יוטיוב.'; if (t.yt_title.length > 100) return 'כותרת היוטיוב ארוכה מ-100 תווים.'; if (!norm(t.yt_desc)) return 'חסר תיאור יוטיוב.'; }
   else { if (on.some(k => k !== 'x') && !(norm(t.he) && norm(t.ar))) return 'חסר טקסט הפוסט בעברית או בערבית.'; if (on.includes('yt') && !norm(t.yt_title)) return 'חסרה כותרת ליוטיוב.'; }
   if (!d.when) return 'בחר תאריך ושעה לתזמון.';
@@ -485,7 +502,7 @@ function pkgScreen() {
   const xBox = ta(d.texts.x, v => { d.texts.x = v; setX(v); }, { rows: 3, placeholder: 'עד 280 תווים' });
   const ytT = ta(d.texts.yt_title, v => d.texts.yt_title = v, { rows: 2 }), ytD = ta(d.texts.yt_desc, v => d.texts.yt_desc = v, { rows: 8 });
   const when = h('input', { type: 'datetime-local', disabled: !ed }); if (d.when) when.value = d.when.replace(' ', 'T'); when.addEventListener('input', () => { d.when = when.value; pkgRefresh(); });
-  const netRow = k => h('label', { class: 'net', style: 'margin:0;font-weight:400' }, h('input', { type: 'checkbox', checked: !!d.nets[k], disabled: !ed, onchange: e => { d.nets[k] = e.target.checked; queueSave(); render(); } }), h('span', { class: 'nm' }, PNETS[k][0]), h('span', { class: 'fmt' }, PNETS[k][1]));
+  const netRow = k => h('label', { class: 'net', style: 'margin:0;font-weight:400' }, h('input', { type: 'checkbox', checked: !!d.nets[k], disabled: !ed, onchange: e => { d.nets[k] = e.target.checked; autoFixX(d, it); queueSave(); render(); } }), h('span', { class: 'nm' }, PNETS[k][0]), h('span', { class: 'fmt' }, PNETS[k][1]));
   const on = k => !ed || d.nets[k];
   const approve = async () => { await sendAction('approve', { rev: it.rev, ack: S.ack, playlist: it.kind === 'news_full' ? (d.texts._pl || dt.playlist?.id) : undefined, nets: Object.entries(d.nets).filter(([, v]) => v).map(([k]) => k), texts: d.texts, capt: d.caps, when: new Date(d.when).toISOString() }); };
   const rebuild = async () => { const r = await sendAction('rebuild', { rev: it.rev, capt: d.caps }); if (r?.ok) { S.pendingBuild = { id: it.id, rev: it.rev, t: Date.now() }; const n = S.items.find(i => i.id === it.id); if (n) { n.preview = { state: 'building' }; S.cur = n; } render(); startPoll(); } };
@@ -508,7 +525,7 @@ function pkgScreen() {
     dt.colour && h('p', { class: 'meta' }, 'צבע השער השבוע: ' + dt.colour),
     ed && h('div', { class: 'card' }, h('h3', {}, 'לאן לפרסם'), (dt.offered || []).map(netRow), h('label', {}, 'מועד פרסום'), when, h('p', { class: 'hint' }, 'ההצעה מראש מהפרק. שבת (שישי 16:00 עד שבת 08:00) לא מתאפשרת.')),
     it.kind !== 'news_full' && h('div', { class: 'card' }, h('h3', {}, 'טקסט הפוסט'), h('p', { class: 'hint' }, 'עברית מלאה, ואחריה תרגום מלא לערבית, באותו פוסט.'), h('label', {}, 'עברית'), heBox, h('label', {}, 'ערבית'), arBox),
-    on('x') && it.kind !== 'news_full' && h('div', { class: 'card' }, h('h3', {}, 'X'), xBox, xCount),
+    on('x') && it.kind !== 'news_full' && h('div', { class: 'card' }, h('h3', {}, 'X'), d.xAuto && h('p', { class: 'hint' }, d.xAuto + ' זה מה שיעלה - אפשר לערוך.'), xBox, xCount),
     (on('yt') || it.kind === 'news_full') && h('div', { class: 'card' }, h('h3', {}, 'יוטיוב'), h('label', {}, 'כותרת'), ytT, it.kind === 'news_full' && h('div', {}, h('label', {}, 'תיאור'), ytD, h('label', {}, 'פלייליסט'), h('select', { disabled: !ed, onchange: e => { d.texts._pl = e.target.value; queueSave(); } }, (dt.playlists || []).map(x => h('option', { value: x.id, selected: x.id === (d.texts._pl || dt.playlist?.id) }, x.name))))),
     caps.length > 0 && h('div', { class: 'card' }, h('h3', {}, 'כתוביות עברית וערבית'), h('p', { class: 'hint' }, 'תקן כל שורה בשתי השפות. שורה שתוקנה מסומנת בצהוב.'), caps,
       ed && dt.project && h('p', {}, h('button', { class: 'btn blue', id: 'rb', style: 'width:100%', disabled: S.busy || building || !dirty(), onclick: rebuild }, building ? 'נבנה...' : 'בנה מחדש עם התיקונים'))),
