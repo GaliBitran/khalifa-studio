@@ -155,7 +155,7 @@ const KIND = { translate: 'תרגום', episode_reel: 'ריל מהפרק', lectu
 const PNETS = { tt: ['טיקטוק', '9:16'], fb: ['פייסבוק', '9:16'], ig: ['אינסטגרם', '9:16'], yt: ['יוטיוב', '9:16'], li: ['לינקדאין', '9:16'], x: ['X', '9:16'] };
 const NETS = [['telegram', 'טלגרם', '1:1'], ['x', 'X', '1:1'], ['ig_story', 'סטורי באינסטגרם', '9:16'], ['fb_story', 'סטורי בפייסבוק', '9:16'], ['tiktok', 'טיקטוק', '9:16']];
 const NSTATE = { approved: ['אושר, ממתין לפרסום', 'warn'], scheduled: ['אושר, מתוזמן', 'ok'], published: ['פורסם', 'ok'], problem: ['בעיה', 'bad'], off: ['לא נבחר', 'off'], na: ['לא זמין', 'off'] };
-const stageLabel = i => i.stage === 'scheduled' && i.scheduled_at ? 'אושר, מתוזמן ל-' + fmtD(i.scheduled_at) : i.stage === 'approved' && i.scheduled_at ? 'אושר, מתוזמן ל-' + fmtD(i.scheduled_at) : STAGE[i.stage][0];
+const stageLabel = i => i.stage === 'approved' && i.data?.hold ? 'מאושר לשיגור, ממתין ללו״ז' : i.stage === 'scheduled' && i.scheduled_at ? 'אושר, מתוזמן ל-' + fmtD(i.scheduled_at) : i.stage === 'approved' && i.scheduled_at ? 'אושר, מתוזמן ל-' + fmtD(i.scheduled_at) : STAGE[i.stage][0];
 const chips = i => i.net_status ? h('div', { class: 'chips' }, (i.pipeline === 'pkg' ? Object.entries(PNETS).map(([k, v]) => [k, v[0]]) : NETS).map(([k, nm]) => { const n = i.net_status[k]; if (!n) return null; const [lb, cl] = NSTATE[n.state] || [n.state, '']; return h('span', { class: 'chip ' + cl }, nm + ' - ' + lb + (n.at && n.state !== 'off' ? ' ' + n.at : '') + (n.note ? ' (' + n.note + ')' : '')); })) : null;
 // 07.12 (Khalifa): an item he already worked on (rebuild running / correction note with Claude) leaves the "waiting for you" list and sits in "בתיקונים" until it is back
 // 07.12 (Khalifa): manual "סיימתי" - a pure personal-organising mark (stored in drafts.texts._done, never touches approval/publishing); returns to "ממתינים לך" on undo or when Claude rebuilds the item (rev changes)
@@ -579,10 +579,11 @@ function pkgChecks() {
   if (it.preview?.state === 'building') return 'הסרטון נבנה מחדש. אפשר לאשר כשהוא מוכן.';
   if (it.rework && (it.rework.state === 'queued' || it.rework.state === 'working')) return 'הפריט בטיפול לפי ההערה שלך.';
   if (dirty()) return 'יש תיקוני כתוביות שעוד לא נבנו. לחץ "בנה מחדש" וצפה בסרטון.';
-  if (!on.length) return 'סמן לפחות רשת אחת לפרסום.';
+  if (!on.length && !dt.approval_only) return 'סמן לפחות רשת אחת לפרסום.';
   if (on.includes('x')) { if (autoFixX(d, it)) setTimeout(render, 0); if (!norm(t.x)) return 'חסר טקסט ל-X ואין ממה להפיק אותו - כתוב משפט קצר בעברית.'; }
   if (it.kind === 'news_full') { if (!norm(t.yt_title)) return 'חסרה כותרת יוטיוב.'; if (t.yt_title.length > 100) return 'כותרת היוטיוב ארוכה מ-100 תווים.'; if (!norm(t.yt_desc)) return 'חסר תיאור יוטיוב.'; }
   else { if (on.some(k => k !== 'x') && !(norm(t.he) && norm(t.ar))) return 'חסר טקסט הפוסט בעברית או בערבית.'; if (on.includes('yt') && !norm(t.yt_title)) return 'חסרה כותרת ליוטיוב.'; }
+  if (dt.approval_only) return '';      // 07.12 (Gali): approval-only - no networks / time on his side, the schedule is set by Gali
   if (!d.when) return 'בחר תאריך ושעה לתזמון.';
   const p = d.when === d.whenDef ? null : slotProblem(new Date(d.when)); if (p) return p;      // unchanged proposal: the Mac falls back to a fresh slot if it went stale
   return '';
@@ -605,7 +606,7 @@ function pkgScreen() {
   const when = h('input', { type: 'datetime-local', disabled: !ed }); if (d.when) when.value = d.when.replace(' ', 'T'); when.addEventListener('input', () => { d.when = when.value; pkgRefresh(); });
   const netRow = k => h('label', { class: 'net', style: 'margin:0;font-weight:400' }, h('input', { type: 'checkbox', checked: !!d.nets[k], disabled: !ed, onchange: e => { d.nets[k] = e.target.checked; autoFixX(d, it); queueSave(); render(); } }), h('span', { class: 'nm' }, PNETS[k][0]), h('span', { class: 'fmt' }, PNETS[k][1]));
   const on = k => !ed || d.nets[k];
-  const approve = async () => { await sendAction('approve', { rev: it.rev, ack: S.ack, playlist: it.kind === 'news_full' ? (d.texts._pl || dt.playlist?.id) : undefined, nets: Object.entries(d.nets).filter(([, v]) => v).map(([k]) => k), texts: d.texts, capt: d.caps, when: new Date(d.when).toISOString(), when_suggested: d.when === d.whenDef }); };
+  const approve = async () => { await sendAction('approve', { rev: it.rev, ack: S.ack, playlist: it.kind === 'news_full' ? (d.texts._pl || dt.playlist?.id) : undefined, nets: Object.entries(d.nets).filter(([, v]) => v).map(([k]) => k), texts: d.texts, capt: d.caps, ...(dt.approval_only ? {} : { when: new Date(d.when).toISOString(), when_suggested: d.when === d.whenDef }) }); };
   const rebuild = async () => { const r = await sendAction('rebuild', { rev: it.rev, capt: d.caps }); if (r?.ok) { S.pendingBuild = { id: it.id, rev: it.rev, t: Date.now() }; const n = S.items.find(i => i.id === it.id); if (n) { n.preview = { state: 'building' }; S.cur = n; } render(); startPoll(); } };
   const reject = async () => { await sendAction('reject', { reason: document.getElementById('rejwhy').value.trim() }); };
   const qk = dt.quota_kind, qo = qk && dt.quota?.[qk], qwarn = ed && qo && qo.used > qo.limit;
@@ -624,18 +625,19 @@ function pkgScreen() {
       dt.srt_he && h('button', { class: 'btn ghost', onclick: () => dl(it.id + '.he.srt', dt.srt_he) }, 'SRT עברית'), dt.srt_ar && h('button', { class: 'btn ghost', onclick: () => dl(it.id + '.ar.srt', dt.srt_ar) }, 'SRT ערבית')),
     S.coverUrl && h('img', { src: S.coverUrl, style: 'max-width:160px;border-radius:10px;border:1px solid var(--line)' }),
     dt.colour && h('p', { class: 'meta' }, 'צבע השער השבוע: ' + dt.colour),
-    ed && h('div', { class: 'card' }, h('h3', {}, 'לאן לפרסם'), (dt.offered || []).map(netRow), h('label', {}, 'מועד פרסום'), when, h('p', { class: 'hint' }, d.whenDef && d.whenDef === d.whenSug ? whenHint(it, d) : (d.whenDef ? 'ההצעה מראש: ' + fmtL(d.whenDef) + ' (לפי תכנון הפרק).' : whenHint(it, d))), h('p', { class: 'hint' }, 'זה המועד שיתוזמן באישור. אפשר לשנות; אם לא תשנה, ההצעה היא מה שיתוזמן. שבת (שישי 16:00 עד שבת 08:00) לא מתאפשרת.')),
+    ed && dt.approval_only && h('div', { class: 'card' }, h('h3', {}, 'מה מבקשים ממך'), h('p', { class: 'hint' }, 'לבדוק את הסרטון ואת הטקסטים, לתקן ערבית (בכתוביות ובטקסט) ולסמן: מאושר לשיגור או לא מאושר. את הלו״ז קובעים בנפרד.')),
+    ed && !dt.approval_only && h('div', { class: 'card' }, h('h3', {}, 'לאן לפרסם'), (dt.offered || []).map(netRow), h('label', {}, 'מועד פרסום'), when, h('p', { class: 'hint' }, d.whenDef && d.whenDef === d.whenSug ? whenHint(it, d) : (d.whenDef ? 'ההצעה מראש: ' + fmtL(d.whenDef) + ' (לפי תכנון הפרק).' : whenHint(it, d))), h('p', { class: 'hint' }, 'זה המועד שיתוזמן באישור. אפשר לשנות; אם לא תשנה, ההצעה היא מה שיתוזמן. שבת (שישי 16:00 עד שבת 08:00) לא מתאפשרת.')),
     it.kind !== 'news_full' && h('div', { class: 'card' }, h('h3', {}, 'טקסט הפוסט'), h('p', { class: 'hint' }, 'עברית מלאה, ואחריה תרגום מלא לערבית, באותו פוסט.'), h('label', {}, 'עברית'), heBox, h('label', {}, 'ערבית'), arBox),
     on('x') && it.kind !== 'news_full' && h('div', { class: 'card' }, h('h3', {}, 'X'), d.xAuto && h('p', { class: 'hint' }, d.xAuto + ' זה מה שיעלה - אפשר לערוך.'), xBox, xCount),
     (on('yt') || it.kind === 'news_full') && h('div', { class: 'card' }, h('h3', {}, 'יוטיוב'), h('label', {}, 'כותרת'), ytT, it.kind === 'news_full' && h('div', {}, h('label', {}, 'תיאור'), ytD, h('label', {}, 'פלייליסט'), h('select', { disabled: !ed, onchange: e => { d.texts._pl = e.target.value; queueSave(); } }, (dt.playlists || []).map(x => h('option', { value: x.id, selected: x.id === (d.texts._pl || dt.playlist?.id) }, x.name))))),
     caps.length > 0 && h('div', { class: 'card' }, h('h3', {}, 'כתוביות עברית וערבית'), h('p', { class: 'hint' }, 'תקן כל שורה בשתי השפות. שורה שתוקנה מסומנת בצהוב.'), caps,
       ed && dt.project && h('p', {}, h('button', { class: 'btn blue', id: 'rb', style: 'width:100%', disabled: S.busy || building || !dirty(), onclick: rebuild }, building ? 'נבנה...' : 'בנה מחדש עם התיקונים'))),
     noteCard(it),
-    ed && h('div', { class: 'card' }, h('h3', {}, 'לא רוצה את זה? גנוז'), h('input', { type: 'text', id: 'rejwhy', placeholder: 'סיבה (לא חובה)' }), h('p', {}, h('button', { class: 'btn bad', disabled: S.busy, onclick: reject }, 'גנוז - לא לפרסם'))),
+    ed && h('div', { class: 'card' }, h('h3', {}, dt.approval_only ? 'לא מאושר לשיגור' : 'לא רוצה את זה? גנוז'), h('input', { type: 'text', id: 'rejwhy', placeholder: dt.approval_only ? 'מה לא בסדר (לא חובה)' : 'סיבה (לא חובה)' }), h('p', {}, h('button', { class: 'btn bad', disabled: S.busy, onclick: reject }, dt.approval_only ? 'לא מאושר' : 'גנוז - לא לפרסם'))),
     canEdit() && it.stage === 'rejected' && h('div', { class: 'card' }, h('h3', {}, 'הפריט בגנזך'), h('p', { class: 'meta' }, it.status_note || ''), h('button', { class: 'btn ghost', disabled: S.busy, onclick: () => sendAction('reject', { restore: true }) }, 'החזר לבדיקה')),
     canEdit() && it.stage === 'scheduled' && h('div', { class: 'card' }, h('h3', {}, 'ביטול תזמון'), h('p', { class: 'meta' }, 'מתוזמן ל-' + fmtD(it.scheduled_at)), h('button', { class: 'btn ghost', disabled: S.busy, onclick: () => sendAction('unschedule', {}) }, 'בטל תזמון והחזר אליי')),
     ed && h('div', { class: 'bar', id: 'bar' }, h('div', { class: 'in' }, h('div', { style: 'flex-basis:100%;display:flex;justify-content:space-between;gap:8px' }, h('span', { class: 'meta', id: 'why' }), h('span', { class: 'meta', id: 'saved' })),
-      h('button', { class: 'btn blue', 'data-need': '1', onclick: approve }, 'אשר ותזמן'))));
+      h('button', { class: 'btn blue', 'data-need': '1', onclick: approve }, dt.approval_only ? 'מאושר לשיגור' : 'אשר ותזמן'))));
 }
 function usersScreen() {
   const em = h('input', { type: 'email', placeholder: 'אימייל', dir: 'ltr' }), nm = h('input', { type: 'text', placeholder: 'שם' });
