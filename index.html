@@ -151,9 +151,32 @@ const NSTATE = { approved: ['אושר, ממתין לפרסום', 'warn'], schedu
 const stageLabel = i => i.stage === 'scheduled' && i.scheduled_at ? 'אושר, מתוזמן ל-' + fmtD(i.scheduled_at) : i.stage === 'approved' && i.scheduled_at ? 'אושר, מתוזמן ל-' + fmtD(i.scheduled_at) : STAGE[i.stage][0];
 const chips = i => i.net_status ? h('div', { class: 'chips' }, (i.pipeline === 'pkg' ? Object.entries(PNETS).map(([k, v]) => [k, v[0]]) : NETS).map(([k, nm]) => { const n = i.net_status[k]; if (!n) return null; const [lb, cl] = NSTATE[n.state] || [n.state, '']; return h('span', { class: 'chip ' + cl }, nm + ' - ' + lb + (n.at && n.state !== 'off' ? ' ' + n.at : '') + (n.note ? ' (' + n.note + ')' : '')); })) : null;
 // 07.12 (Khalifa): an item he already worked on (rebuild running / correction note with Claude) leaves the "waiting for you" list and sits in "בתיקונים" until it is back
+// 07.12 (Khalifa): manual "סיימתי" - a pure personal-organising mark (stored in drafts.texts._done, never touches approval/publishing); returns to "ממתינים לך" on undo or when Claude rebuilds the item (rev changes)
+S.done = {};
+const isDone = i => (i.stage === 'review' || i.stage === 'decision') && !!S.done[i.id] && S.done[i.id].rev === i.rev;
+async function setDone(it, on, fromItem) {
+  if (S.busy) return; S.busy = true; S.err = S.msg = null; render();
+  try {
+    const { data: cur } = await sb.from('drafts').select('texts').eq('item_id', it.id).maybeSingle();
+    const texts = { ...(cur?.texts || {}) }; if (on) texts._done = { rev: it.rev, at: new Date().toISOString() }; else delete texts._done;
+    const { error } = await sb.from('drafts').upsert({ item_id: it.id, texts, updated_by: S.me.user_id, updated_at: new Date().toISOString() });
+    if (error) throw error;
+    if (on) S.done[it.id] = { rev: it.rev, at: texts._done.at }; else delete S.done[it.id];
+    S.msg = on ? 'הקטע סומן כ"סיימתי" והועבר ללשונית "סיימתי". הוא לא אושר ולא יפורסם.' : 'הקטע חזר ל"ממתינים לך".';
+    if (on && fromItem) { S.view = 'list'; }
+  } catch (e) { S.err = 'הסימון לא נשמר: ' + (e.message || e); }
+  S.busy = false; render();
+}
+const doneBtn = (it, cls = 'btn ghost') => canEdit() && (it.stage === 'review' || it.stage === 'decision') ? h('button', { class: cls, style: 'padding:8px 12px;font-size:.85rem', disabled: S.busy, onclick: e => { e.stopPropagation(); setDone(it, !isDone(it), S.view === 'item'); } }, isDone(it) ? 'החזר ל"ממתינים לך"' : 'סיימתי') : null;
+function doneBox(it) {
+  if (!it || !canEdit() || !(it.stage === 'review' || it.stage === 'decision')) return null;
+  return h('div', { class: 'note', style: 'display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:8px 0' },
+    h('span', { style: 'flex:1;min-width:200px' }, isDone(it) ? 'סימנת שסיימת לעבוד על הקטע הזה. הוא בלשונית "סיימתי", לא מאושר ולא מתפרסם.' : 'סיימת לעבוד על הקטע ולא מאשר עכשיו? "סיימתי" מעביר אותו הצידה. זה רק סימון, לא אישור ולא פרסום, ואפשר להחזיר.'),
+    doneBtn(it, isDone(it) ? 'btn ghost' : 'btn blue'));
+}
 const inFix = i => i.stage === 'rework' || (i.stage === 'review' && i.preview?.state === 'building');
-const TABS = [['review', 'ממתינים לך', ['review', 'decision']], ['fix', 'בתיקונים', ['rework']], ['way', 'בדרך', ['approved', 'building', 'scheduled']], ['done', 'פורסמו', ['published']], ['other', 'תקועים ונגנזו', ['rejected', 'problem']]];
-const tabItems = (t, items) => items.filter(i => t[0] === 'fix' ? inFix(i) : t[0] === 'review' ? (t[2].includes(i.stage) && !inFix(i)) : t[2].includes(i.stage));
+const TABS = [['review', 'ממתינים לך', ['review', 'decision']], ['mine', 'סיימתי', ['review', 'decision']], ['fix', 'בתיקונים', ['rework']], ['way', 'בדרך', ['approved', 'building', 'scheduled']], ['done', 'פורסמו', ['published']], ['other', 'תקועים ונגנזו', ['rejected', 'problem']]];
+const tabItems = (t, items) => items.filter(i => t[0] === 'fix' ? inFix(i) : t[0] === 'mine' ? (isDone(i) && !inFix(i)) : t[0] === 'review' ? (t[2].includes(i.stage) && !inFix(i) && !isDone(i)) : t[2].includes(i.stage));
 
 function slotProblem(d) {            // same rules the Mac enforces; this is only early feedback
   const st = S.settings || {}, { wd, hour } = ilParts(d), sh = st.shabbat || {};
@@ -168,9 +191,11 @@ function slotProblem(d) {            // same rules the Mac enforces; this is onl
 
 // ---------- data ----------
 async function loadAll() {
-  const [{ data: items, error }, { data: st }] = await Promise.all([
+  const [{ data: items, error }, { data: st }, { data: dr }] = await Promise.all([
     sb.from('items').select('*').order('received_at', { ascending: false }).limit(300),
-    sb.from('settings').select('*').eq('id', 1).maybeSingle()]);
+    sb.from('settings').select('*').eq('id', 1).maybeSingle(),
+    sb.from('drafts').select('item_id,texts')]);
+  S.done = {}; for (const r of dr || []) { const x = r.texts && r.texts._done; if (x) S.done[r.item_id] = x; }
   if (error) { S.err = 'טעינת הקטעים נכשלה: ' + error.message; return; }
   S.plan = (items || []).find(i => i.id === '_plan')?.data || null; S.fin = (items || []).find(i => i.id === '_finance')?.data || null;
   S.items = (items || []).filter(i => !String(i.id).startsWith('_')); S.settings = st;
@@ -178,7 +203,8 @@ async function loadAll() {
   if (pb) { const n = S.items.find(i => i.id === pb.id); if (!n || n.rev !== pb.rev || n.preview?.state === 'failed' || Date.now() - pb.t > 25 * 60e3) S.pendingBuild = null; else if (n.preview?.state !== 'building') n.preview = { state: 'building' }; }
   if (S.cur) { const n = S.items.find(i => i.id === S.cur.id); if (n) S.cur = n; }
 }
-async function openItem(id) {
+async function openItem(id) { await openItem0(id); if (S.draft?.texts) delete S.draft.texts._done; }
+async function openItem0(id) {
   S.cur = S.items.find(i => i.id === id); S.view = 'item'; S.msg = S.err = null; S.videoUrl = null;
   const it = S.cur; S.ack = false; S.noteText = '';
   if (it.pipeline === 'pkg' || it.stage === 'decision' || (it.stage === 'problem' && it.question)) {
@@ -248,7 +274,7 @@ async function syncDraft() {      // the Mac rebuilt the video: new captions/hea
 async function saveDraft() {
   if (!canEdit() || !S.cur || S.cur.stage !== 'review') return;
   const d = S.draft; d.texts._nets = d.nets;
-  const { error } = await sb.from('drafts').upsert({ item_id: S.cur.id, head_he: d.head_he, head_ar: d.head_ar, caps: d.caps, texts: d.texts, base_rev: S.cur.rev, updated_by: S.me.user_id, updated_at: new Date().toISOString() });
+  const { error } = await sb.from('drafts').upsert({ item_id: S.cur.id, head_he: d.head_he, head_ar: d.head_ar, caps: d.caps, texts: S.done[S.cur.id] ? { ...d.texts, _done: S.done[S.cur.id] } : d.texts, base_rev: S.cur.rev, updated_by: S.me.user_id, updated_at: new Date().toISOString() });
   const s = document.getElementById('saved'); if (s) s.textContent = error ? 'השמירה נכשלה: ' + error.message : 'נשמר';
 }
 async function sendAction(type, payload, item_id = S.cur?.id) {
@@ -318,11 +344,12 @@ function listScreen() {
   if (S.tab === 'way') list.sort((a, b) => new Date(a.scheduled_at || 8.64e15) - new Date(b.scheduled_at || 8.64e15));
   return h('div', { class: 'wrap' },
     S.settings?.publishing_paused && h('div', { class: 'banner' }, S.settings.publishing_paused),
-    h('div', { class: 'tabs' }, TABS.map(t => h('button', { class: t[0] === S.tab ? 'sel' : '', onclick: () => { S.tab = t[0]; render(); } }, `${t[1]} (${tabItems(t, S.items).length})`))),
+    h('div', { class: 'tabs' }, TABS.map(t => h('button', { class: t[0] === S.tab ? 'sel' : '', onclick: () => { S.tab = t[0]; S.msg = null; render(); } }, `${t[1]} (${tabItems(t, S.items).length})`))),
     quotaBar(),
     S.err && h('div', { class: 'err' }, S.err),
-    !list.length && h('p', { class: 'meta' }, S.tab === 'review' ? 'אין קטעים שמחכים לך כרגע.' : S.tab === 'fix' ? 'אין קטעים בתיקונים. קטע שנשלח לבנייה מחדש או להערה מופיע כאן, וחוזר אליך ל"ממתינים לך" כשהוא מוכן.' : 'אין כאן קטעים.'),
-    list.map(i => h('button', { class: 'card item', onclick: () => openItem(i.id) },
+    !list.length && h('p', { class: 'meta' }, S.tab === 'review' ? 'אין קטעים שמחכים לך כרגע.' : S.tab === 'mine' ? 'אין קטעים שסימנת "סיימתי". כפתור "סיימתי" בכל קטע מעביר אותו לכאן, ואפשר להחזיר.' : S.tab === 'fix' ? 'אין קטעים בתיקונים. קטע שנשלח לבנייה מחדש או להערה מופיע כאן, וחוזר אליך ל"ממתינים לך" כשהוא מוכן.' : 'אין כאן קטעים.'),
+    S.msg && h('div', { class: 'okmsg' }, S.msg),
+    list.map(i => h('div', {}, h('button', { class: 'card item', style: 'width:100%;margin-bottom:4px', onclick: () => openItem(i.id) },
       h('div', { class: 't' }, h('span', { class: 'kind' }, KIND[i.kind] || i.kind), i.is_test && h('span', { class: 'kind' }, 'בדיקה'), i.title || i.id, h('span', { class: 'pill ' + STAGE[i.stage][1] }, stageLabel(i)), i.sensitive && h('span', { class: 'pill bad' }, 'רגיש')),
       h('div', { class: 'meta' }, i.id, ' · התקבל ', fmtD(i.received_at), i.scheduled_at && i.stage !== 'published' ? ' · מתוזמן ל-' + fmtD(i.scheduled_at) : '', i.published_at ? ' · פורסם ' + fmtD(i.published_at) : ''),
       (() => { const v = i.stage === 'review' && i.pipeline !== 'pkg' ? videoStatus(i) : null; return v && h('div', { class: 'meta' }, 'סטטוס: ' + v[0]); })(),
@@ -330,7 +357,7 @@ function listScreen() {
       chips(i),
       i.stage === 'review' && i.preview?.fresh && h('div', { class: 'meta' }, 'תוקן ונבנה מחדש - בדוק ואשר'),
       inFix(i) && h('div', { class: 'meta' }, i.stage === 'rework' ? 'Claude מטפל בהערה שלך, יחזור אליך כשיסיים.' : 'הסרטון נבנה מחדש עם התיקונים שלך, יחזור אליך כשיסיים.'),
-      i.status_note && h('div', { class: 'meta' }, i.status_note))));
+      i.status_note && h('div', { class: 'meta' }, i.status_note)), doneBtn(i) && h('div', { style: 'margin:0 0 10px' }, doneBtn(i)))));
 }
 const postOn = d => ['ig_story', 'fb_story', 'tiktok'].some(k => d.nets[k]);
 function checks() {              // early feedback only; the Mac re-checks everything
@@ -401,7 +428,7 @@ function itemScreen() {
   const reject = async () => { const why = document.getElementById('rejwhy').value.trim(); await sendAction('reject', { reason: why }); };
   const isDirty = needBuild();
   return h('div', { class: 'wrap' },
-    h('button', { class: 'back', onclick: async () => { clearTimeout(saveT); clearInterval(pollT); await saveDraft(); S.view = 'list'; S.msg = S.err = null; await loadAll(); render(); } }, '→ חזרה לרשימה'),
+    h('button', { class: 'back', onclick: async () => { clearTimeout(saveT); clearInterval(pollT); await saveDraft(); S.view = 'list'; S.msg = S.err = null; await loadAll(); render(); } }, '→ חזרה לרשימה'), doneBox(S.cur),
     S.settings?.publishing_paused && h('div', { class: 'banner' }, S.settings.publishing_paused),
     h('h2', {}, it.title || it.id), h('div', { class: 'meta' }, it.id, ' · התקבל ', fmtD(it.received_at), h('span', { class: 'pill ' + STAGE[it.stage][1] }, stageLabel(it)), costTxt(it) && h('span', { class: 'kind', title: 'סכום הקריאות ל-API על המפתח של ח׳ליפה: תרגום, ניסוח ובנייה מחדש' }, costTxt(it))),
     chips(it), statusBox(it), factBox(it),
@@ -492,7 +519,7 @@ function requestScreen() {
 function decisionScreen() {
   const it = S.cur, q = it.question || {}, sel = { key: null }, txt = h('textarea', { rows: 3, placeholder: 'או כתוב תשובה משלך' });
   const go = async () => { if (!sel.key && !txt.value.trim()) { S.err = 'בחר אפשרות או כתוב תשובה.'; return render(); } const a = await sendAction('decide', { choice: sel.key, text: txt.value.trim() }); if (a?.ok) { S.view = 'list'; render(); } };
-  return h('div', { class: 'wrap' }, h('button', { class: 'back', onclick: () => { S.view = 'list'; S.msg = S.err = null; render(); } }, '→ חזרה לרשימה'),
+  return h('div', { class: 'wrap' }, h('button', { class: 'back', onclick: () => { S.view = 'list'; S.msg = S.err = null; render(); } }, '→ חזרה לרשימה'), doneBox(S.cur),
     h('h2', {}, it.title || it.id), h('div', { class: 'meta' }, it.id, h('span', { class: 'pill bad' }, it.stage === 'problem' ? 'תקוע - ממתין לטיפול' : 'צריך את ההחלטה שלך')),
     S.err && h('div', { class: 'err' }, S.err), S.msg && h('div', { class: 'okmsg' }, S.msg),
     it.source_url && h('p', { class: 'meta' }, h('a', { href: it.source_url, target: '_blank', rel: 'noopener' }, 'פתיחת המקור')),
@@ -538,7 +565,7 @@ function pkgScreen() {
   const reject = async () => { await sendAction('reject', { reason: document.getElementById('rejwhy').value.trim() }); };
   const qk = dt.quota_kind, qo = qk && dt.quota?.[qk], qwarn = ed && qo && qo.used > qo.limit;
   return h('div', { class: 'wrap' },
-    h('button', { class: 'back', onclick: async () => { clearTimeout(saveT); clearInterval(pollT); await saveDraft(); S.view = 'list'; S.msg = S.err = null; await loadAll(); render(); } }, '→ חזרה לרשימה'),
+    h('button', { class: 'back', onclick: async () => { clearTimeout(saveT); clearInterval(pollT); await saveDraft(); S.view = 'list'; S.msg = S.err = null; await loadAll(); render(); } }, '→ חזרה לרשימה'), doneBox(S.cur),
     h('h2', {}, it.title || it.id), h('div', { class: 'meta' }, h('span', { class: 'kind' }, KIND[it.kind]), it.is_test && h('span', { class: 'kind' }, 'בדיקה'), it.id, h('span', { class: 'pill ' + STAGE[it.stage][1] }, stageLabel(it))),
     chips(it),
     qwarn && h('div', { class: 'warnq' }, `אזהרה: המכסה החודשית (${qk === 'full' ? 'כתבות מלאות' : 'קטעי חדשות'}) ${qo.used}/${qo.limit} - זו חריגה. אפשר לאשר בכל זאת, ההחלטה שלך.`),
