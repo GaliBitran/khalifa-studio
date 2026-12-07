@@ -68,6 +68,9 @@ textarea:focus,input:focus{outline:2px solid var(--blue);border-color:var(--blue
 .spin{display:inline-block;width:14px;height:14px;border:2px solid var(--blue);border-top-color:transparent;border-radius:50%;animation:sp 1s linear infinite;vertical-align:-2px;margin-inline-end:6px}
 @keyframes sp{to{transform:rotate(360deg)}}
 .quota{display:flex;gap:10px;flex-wrap:wrap;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin:10px 0;font-size:14px}
+.man-row .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.row select,.row input[type=date]{padding:6px;border:1px solid var(--line);border-radius:8px}
+.wk-wrap{overflow:auto}.wk{border-collapse:collapse;width:100%;font-size:12px;min-width:760px}.wk th,.wk td{border:1px solid var(--line);vertical-align:top;padding:2px 4px}.wk td{height:26px;min-width:90px}.wk .hr{background:#f4efe2;white-space:nowrap}.wk .shab{background:#eee9da}
+.wk-it{border-radius:6px;padding:1px 5px;margin:1px 0;background:#eee9da;cursor:pointer;font-size:11px}.wk-it.ok{background:#dff3e8}.wk-it.warn{background:#fdecd2}.wk-it.bad{background:#fbe1de}.wk-it.off{opacity:.6}
 .quota b{font-weight:700}.quota .over{color:var(--warn);font-weight:700}
 .sens{background:#fff1ee;border:2px solid #e8a79d;border-radius:12px;padding:12px;margin:12px 0}
 .sens h3{color:var(--bad);font-size:17px;margin-bottom:6px}.sens ul{margin:6px 0;padding-inline-start:20px}
@@ -108,7 +111,7 @@ const sb = createClient(SB_URL, SB_KEY);
 const app = document.getElementById('app');
 const TZ = 'Asia/Jerusalem';
 const S = { me: null, settings: null, items: [], tab: 'review', view: 'list', cur: null, draft: null, msg: null, err: null, busy: false, recover: /type=(recovery|invite)/.test(location.hash),
-  th: new URLSearchParams(location.hash.slice(1)).get('th'), deep: (location.hash.match(/^#\/item\/([^?&#\/]+)/) || [])[1] ? decodeURIComponent(location.hash.match(/^#\/item\/([^?&#\/]+)/)[1]) : '' };
+  th: new URLSearchParams(location.hash.slice(1)).get('th'), deep: /^#\/manage/.test(location.hash) ? '@manage' : (location.hash.match(/^#\/item\/([^?&#\/]+)/) || [])[1] ? decodeURIComponent(location.hash.match(/^#\/item\/([^?&#\/]+)/)[1]) : '' };
 
 // ---------- helpers ----------
 function h(tag, attrs = {}, ...kids) {
@@ -149,6 +152,38 @@ function whenHint(it, d) {
 }
 const fmtD = iso => iso ? new Date(iso).toLocaleString('he-IL', { timeZone: TZ, day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
 const ilParts = d => { const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: TZ, weekday: 'short', hour: '2-digit', hour12: false }).formatToParts(d).map(x => [x.type, x.value])); return { wd: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].indexOf(p.weekday), hour: +p.hour % 24 }; };
+
+// 07.12 (Gali): Khalifa sees the suggested time read-only and may raise a (non-blocking) flag; Gali sets all scheduling in the management board
+const sugNets = (it, d) => it.pipeline === 'pkg' ? (it.data?.offered || []).map(k => PNETS[k]?.[0]).filter(Boolean) : NETS.filter(n => d.nets?.[n[0]]).map(n => n[1]);
+function sugLine(it, d) {
+  const sg = S.sug?.[it.id], at = d.whenDef || sg?.at, nets = sugNets(it, d).join(', ');
+  const w = at ? fmtL(at).replace(' ב-', ' ') : (sg && !sg.at && !sg.none ? 'מיד (סקופ)' : null);
+  return w ? `מועד מוצע: ${w}${nets ? ' - ' + nets : ''}` : null;
+}
+async function setWhenFlag(it, d, note) {
+  const { data: cur } = await sb.from('drafts').select('texts').eq('item_id', it.id).maybeSingle();
+  const texts = { ...(cur?.texts || d.texts || {}) };
+  if (note) texts._whenflag = { note, at: new Date().toISOString(), by: S.me.email }; else delete texts._whenflag;
+  const q = cur ? sb.from('drafts').update({ texts, updated_by: S.me.user_id, updated_at: new Date().toISOString() }).eq('item_id', it.id)
+                : sb.from('drafts').insert({ item_id: it.id, texts, base_rev: it.rev, updated_by: S.me.user_id });
+  const { error } = await q;
+  if (error) { S.err = 'שמירת הדגל נכשלה: ' + error.message; render(); return; }
+  if (note) { d.texts._whenflag = texts._whenflag; S.flags[it.id] = texts._whenflag; } else { delete d.texts._whenflag; delete S.flags[it.id]; }
+  S.flagOpen = null; S.msg = note ? 'הדגל נשלח לגלי. אפשר להמשיך לאשר כרגיל.' : 'הדגל הוסר.'; render();
+}
+function flagNote(d) { const f = d?.texts?._whenflag; return f ? h('div', { class: 'err' }, 'דגל מח׳ליפה על המועד: ' + f.note) : null; }
+function whenCard(it, d) {
+  const line = sugLine(it, d); if (!line) return null;
+  const fl = d.texts._whenflag;
+  return h('div', { class: 'card' }, h('h3', {}, 'מועד הפרסום'), h('p', { style: 'font-weight:700' }, line),
+    h('p', { class: 'hint' }, 'את התזמון קובעת גלי. אם יש לך השגה על המועד, אפשר להקפיץ דגל - זה לא מעכב את האישור.'),
+    fl && h('div', { class: 'okmsg' }, 'הדגל שלך פעיל: ' + fl.note),
+    S.flagOpen === it.id ? h('div', {}, (() => { const t = h('textarea', { rows: 2, placeholder: 'מה ההשגה על המועד?' }); t.value = S.flagText || fl?.note || ''; t.addEventListener('input', () => { S.flagText = t.value; }); return t; })(),
+      h('button', { class: 'btn', style: 'margin-inline-end:8px', onclick: () => { const n = (S.flagText || '').trim(); if (!n) { S.err = 'כתוב בקצרה מה ההשגה.'; return render(); } setWhenFlag(it, d, n); } }, 'שלח לגלי'),
+      h('button', { class: 'btn ghost', onclick: () => { S.flagOpen = null; render(); } }, 'ביטול'))
+    : h('div', {}, h('button', { class: 'btn ghost', onclick: () => { S.flagOpen = it.id; S.flagText = fl?.note || ''; render(); } }, fl ? 'עדכן הערה על המועד' : 'יש לי הערה על המועד'),
+      fl && h('button', { class: 'btn ghost', style: 'margin-inline-start:8px', onclick: () => setWhenFlag(it, d, '') }, 'הסר דגל')));
+}
 const isAdm = () => S.me?.role === 'admin';      // 07.12 (Gali): the proposed publishing time is shown to Gali (admin) only; Khalifa sees no date fields
 const canEdit = () => S.me && (S.me.role === 'admin' || S.me.role === 'editor');
 const STAGE = { review: ['ממתין לך', ''], approved: ['אושר, בדרך לפרסום', 'ok'], building: ['אושר, הסרטון נבנה', 'warn'], scheduled: ['מתוזמן', 'ok'], published: ['פורסם', 'ok'], rejected: ['נגנז', 'bad'], problem: ['דורש טיפול', 'bad'], rework: ['Claude מטפל בהערה', 'warn'], decision: ['צריך את ההחלטה שלך', 'bad'] };
@@ -205,10 +240,10 @@ async function loadAll() {
     sb.from('items').select('*').order('received_at', { ascending: false }).limit(300),
     sb.from('settings').select('*').eq('id', 1).maybeSingle(),
     sb.from('drafts').select('item_id,texts')]);
-  S.done = {}; for (const r of dr || []) { const x = r.texts && r.texts._done; if (x) S.done[r.item_id] = x; }
+  S.done = {}; S.flags = {}; for (const r of dr || []) { const x = r.texts && r.texts._done; if (x) S.done[r.item_id] = x; const f = r.texts && r.texts._whenflag; if (f) S.flags[r.item_id] = f; }
   if (error) { S.err = 'טעינת הקטעים נכשלה: ' + error.message; return; }
   S.plan = (items || []).find(i => i.id === '_plan')?.data || null; S.fin = (items || []).find(i => i.id === '_finance')?.data || null;
-  S.sug = (items || []).find(i => i.id === '_suggest')?.data || {};
+  S.sug = (items || []).find(i => i.id === '_suggest')?.data || {}; S.man = (items || []).find(i => i.id === '_manage')?.data || null;
   S.items = (items || []).filter(i => !String(i.id).startsWith('_')); S.settings = st;
   const pb = S.pendingBuild;       // the Mac syncs the 'building' state about a minute after the click: keep showing it until the video really changed
   if (pb) { const n = S.items.find(i => i.id === pb.id); if (!n || n.rev !== pb.rev || n.preview?.state === 'failed' || Date.now() - pb.t > 25 * 60e3) S.pendingBuild = null; else if (n.preview?.state !== 'building') n.preview = { state: 'building' }; }
@@ -221,13 +256,16 @@ const itemUrl = id => location.origin + location.pathname + '#/item/' + encodeUR
 const hashItem = () => { const m = location.hash.match(/^#\/item\/([^?&#\/]+)/); return m ? decodeURIComponent(m[1]) : ''; };
 function urlSync() {              // called from render(): keep the address bar in step with the open item (moving between items updates it)
   if (!S.me || S.th || S.recover) return;
-  const cur = hashItem();
-  if (S.view === 'item' && S.cur) { if (cur !== S.cur.id) history.pushState(null, '', location.pathname + location.search + '#/item/' + encodeURIComponent(S.cur.id)); }
+  const cur = hashItem(), onMan = /^#\/manage/.test(location.hash);
+  if (S.view === 'manage') { if (!onMan) history.pushState(null, '', location.pathname + location.search + '#/manage'); }
+  else if (onMan && !S.deepPending && !S.deep) history.replaceState(null, '', location.pathname + location.search);
+  else if (S.view === 'item' && S.cur) { if (cur !== S.cur.id) history.pushState(null, '', location.pathname + location.search + '#/item/' + encodeURIComponent(S.cur.id)); }
   else if (cur && !S.deepPending && !S.deep) history.replaceState(null, '', location.pathname + location.search);
 }
 async function openByLink(id) {
   S.deepPending = true;
   try {
+    if (id === '@manage') { S.view = isAdm() ? 'manage' : 'list'; await loadAll(); render(); return true; }
     if (!S.items.find(i => i.id === id)) { await loadAll(); }
     if (S.items.find(i => i.id === id)) { await openItem(id); return true; }
     S.view = 'list'; S.err = 'הקטע ' + id + ' לא נמצא במערכת (אולי נמחק, או שעוד לא נרשם).'; history.replaceState(null, '', location.pathname + location.search); render(); return false;
@@ -236,6 +274,8 @@ async function openByLink(id) {
 window.addEventListener('popstate', async () => {         // back / forward / pasted link
   if (!S.me) return;
   const id = hashItem();
+  if (/^#\/manage/.test(location.hash)) { if (isAdm()) { clearTimeout(saveT); clearInterval(pollT); if (S.view === 'item') await saveDraft(); S.view = 'manage'; await loadAll(); render(); } return; }
+  if (S.view === 'manage') { S.view = 'list'; render(); return; }
   if (id) { if (!S.cur || S.view !== 'item' || S.cur.id !== id) { clearTimeout(saveT); clearInterval(pollT); if (S.view === 'item') await saveDraft(); await openByLink(id); } }
   else if (S.view === 'item') { clearTimeout(saveT); clearInterval(pollT); await saveDraft(); S.view = 'list'; S.msg = S.err = null; await loadAll(); render(); }
 });
@@ -270,7 +310,7 @@ async function openItem0(id) {
     caps: (!stale && d?.caps) || (it.caps || []).map(c => ({ ...c })),
     texts: { telegram: '', x: '', post_he: '', post_ar: '', ...((d && d.texts) || {}) } };
   adoptTexts(it, S.draft);
-  S.draft.when = isAdm() ? (S.sug?.[id]?.at || '') : ''; S.draft.whenDef = S.draft.when; S.draft.whenSug = S.draft.when;      // 07.12 (Gali): proposed publishing time, pre-filled
+  S.draft.when = S.sug?.[id]?.at || ''; S.draft.whenDef = S.draft.when; S.draft.whenSug = S.draft.when;      // 07.12 (Gali): proposed publishing time, pre-filled
   S.draft.nets = Object.assign(Object.fromEntries(NETS.map(n => [n[0], true])), S.draft.texts._nets || {}); Object.keys(S.cur?.net_status || {}).forEach(k => { if (S.cur.net_status[k]?.state === 'na') S.draft.nets[k] = false; });
   if (it.video_path) { const { data: u } = await sb.storage.from('media').createSignedUrl(it.video_path, 3600); S.videoUrl = u?.signedUrl || null; }
   render(); window.scrollTo(0, 0); startPoll();
@@ -375,6 +415,7 @@ function header() {
     h('div', { class: 'row' }, h('h1', {}, 'סטודיו ח׳ליפה'),
       canEdit() && h('button', { onclick: () => { S.view = 'request'; S.msg = S.err = null; render(); } }, '+ בקשה חדשה'),
       h('button', { onclick: () => { S.view = S.view === 'timeline' ? 'list' : 'timeline'; S.msg = S.err = null; render(); } }, S.view === 'timeline' ? 'קטעים' : 'ציר זמן'),
+      isAdm() && h('button', { onclick: async () => { S.view = S.view === 'manage' ? 'list' : 'manage'; S.msg = S.err = null; if (S.view === 'manage') await loadAll(); render(); } }, S.view === 'manage' ? 'קטעים' : 'ניהול תזמון'),
       S.me?.role === 'admin' && h('button', { onclick: () => { S.view = S.view === 'finance' ? 'list' : 'finance'; S.msg = S.err = null; render(); } }, S.view === 'finance' ? 'קטעים' : 'כספים'),
       S.me?.role === 'admin' && h('button', { onclick: () => { S.view = S.view === 'users' ? 'list' : 'users'; S.msg = S.err = null; render(); } }, S.view === 'users' ? 'קטעים' : 'משתמשים'),
       h('button', { onclick: async () => { await sb.auth.signOut(); location.reload(); } }, 'יציאה')),
@@ -491,9 +532,10 @@ function itemScreen() {
     ed && h('p', { class: 'hint' }, 'אפשר לאשר את ההצעה כמו שהיא, בלי לשנות כלום. אם רוצים לשנות: מה שנכתב בתיבות הטקסט הוא הנחיה לקלוד - לחץ "בנה מחדש עם התיקונים", קלוד ינסח לפי ההנחיה, תראה את התוצאה כאן ואז תאשר. '),
     ed && pickCard(it),
     ed && h('div', { class: 'card' }, h('h3', {}, 'לאן לפרסם'), h('p', { class: 'hint' }, 'סמן את הרשתות שהקטע יעלה אליהן. רשת שלא סומנה לא תקבל כלום.'), NETS.map(netRow)),
-    ed && isAdm() && h('div', { class: 'card' }, h('h3', {}, 'מועד פרסום (מוצג לגלי בלבד)'), h('p', { class: 'hint' }, whenHint(it, d)), when,
+    ed && isAdm() && h('div', { class: 'card' }, h('h3', {}, 'מועד פרסום (מוצג לגלי בלבד)'), h('p', { class: 'hint' }, whenHint(it, d)), flagNote(d), when,
       h('p', { class: 'hint' }, 'זה המועד שיתוזמן באישור, לכל הרשתות שסומנו. אפשר לשנות; אם לא תשנה, ההצעה היא מה שיתוזמן.'),
       d.whenSug && h('button', { class: 'btn ghost', id: 'whenreset', style: 'padding:6px 12px;font-size:.85rem;' + (d.when === d.whenSug ? 'display:none' : ''), onclick: () => { d.when = d.whenSug; when.value = d.when.replace(' ', 'T'); document.getElementById('whenreset').style.display = 'none'; } }, 'חזרה להצעה')),
+    ed && !isAdm() && whenCard(it, d),
     (ed ? d.nets.telegram : true) && h('div', { class: 'card' }, h('h3', {}, 'טלגרם (ריבוע 1:1)'),
       sg.telegram && h('div', {}, h('label', {}, 'ההצעה של קלוד ', h('span', { class: 'hint' }, '- נקודת פתיחה בלבד')), h('div', { class: 'suggest' }, sg.telegram), copyBtn(tgBox, 'telegram')),
       h('label', {}, 'ההנחיה שלך לקלוד ', h('span', { class: 'hint' }, '- לא חייב להיות מנוסח סופית. קלוד מנסח לפי זה, ואתה רואה את הנוסח לפני האישור')), tgBox,
@@ -627,7 +669,8 @@ function pkgScreen() {
     S.coverUrl && h('img', { src: S.coverUrl, style: 'max-width:160px;border-radius:10px;border:1px solid var(--line)' }),
     dt.colour && h('p', { class: 'meta' }, 'צבע השער השבוע: ' + dt.colour),
     ed && dt.approval_only && h('div', { class: 'card' }, h('h3', {}, 'מה מבקשים ממך'), h('p', { class: 'hint' }, 'לבדוק את הסרטון ואת הטקסטים, לתקן ערבית (בכתוביות ובטקסט) ולסמן: מאושר לשיגור או לא מאושר. את הלו״ז קובעים בנפרד.')),
-    ed && !dt.approval_only && h('div', { class: 'card' }, h('h3', {}, 'לאן לפרסם'), (dt.offered || []).map(netRow), ...(isAdm() ? [h('label', {}, 'מועד פרסום'), when, h('p', { class: 'hint' }, d.whenDef && d.whenDef === d.whenSug ? whenHint(it, d) : (d.whenDef ? 'ההצעה מראש: ' + fmtL(d.whenDef) + ' (לפי תכנון הפרק).' : whenHint(it, d))), h('p', { class: 'hint' }, 'זה המועד שיתוזמן באישור. אפשר לשנות; אם לא תשנה, ההצעה היא מה שיתוזמן. שבת (שישי 16:00 עד שבת 08:00) לא מתאפשרת.')] : [])),
+    ed && !isAdm() && whenCard(it, d),
+    ed && !dt.approval_only && h('div', { class: 'card' }, h('h3', {}, 'לאן לפרסם'), (dt.offered || []).map(netRow), ...(isAdm() ? [flagNote(d), h('label', {}, 'מועד פרסום'), when, h('p', { class: 'hint' }, d.whenDef && d.whenDef === d.whenSug ? whenHint(it, d) : (d.whenDef ? 'ההצעה מראש: ' + fmtL(d.whenDef) + ' (לפי תכנון הפרק).' : whenHint(it, d))), h('p', { class: 'hint' }, 'זה המועד שיתוזמן באישור. אפשר לשנות; אם לא תשנה, ההצעה היא מה שיתוזמן. שבת (שישי 16:00 עד שבת 08:00) לא מתאפשרת.')] : [])),
     it.kind !== 'news_full' && h('div', { class: 'card' }, h('h3', {}, 'טקסט הפוסט'), h('p', { class: 'hint' }, 'עברית מלאה, ואחריה תרגום מלא לערבית, באותו פוסט.'), h('label', {}, 'עברית'), heBox, h('label', {}, 'ערבית'), arBox),
     on('x') && it.kind !== 'news_full' && h('div', { class: 'card' }, h('h3', {}, 'X'), d.xAuto && h('p', { class: 'hint' }, d.xAuto + ' זה מה שיעלה - אפשר לערוך.'), xBox, xCount),
     (on('yt') || it.kind === 'news_full') && h('div', { class: 'card' }, h('h3', {}, 'יוטיוב'), h('label', {}, 'כותרת'), ytT, it.kind === 'news_full' && h('div', {}, h('label', {}, 'תיאור'), ytD, h('label', {}, 'פלייליסט'), h('select', { disabled: !ed, onchange: e => { d.texts._pl = e.target.value; queueSave(); } }, (dt.playlists || []).map(x => h('option', { value: x.id, selected: x.id === (d.texts._pl || dt.playlist?.id) }, x.name))))),
@@ -670,6 +713,71 @@ function slotChip(e) {
   if (it) cls.push('w-' + (it.weight || 'neutral')); if (e.state === 'published') cls.push('pub'); if (e.state === 'past' && !it) cls.push('past');
   const lbl = it ? it.title : e.kind === 'marketing' ? 'שיווקי' : e.kind === 'breaking' ? 'מתפרצות' : e.state === 'past' ? '' : 'פנוי';
   return h('div', { class: cls.join(' '), title: it ? `${it.id} · ${it.title} · ${WLAB[it.weight] || ''}${it.series ? ' · סדרה ' + it.series : ''}${e.state === 'published' ? ' · פורסם' : ''}` : lbl }, h('b', {}, e.t), h('i', {}, (e.state === 'published' ? '✓ ' : '') + lbl), it?.series && h('i', { class: 'ser' }, '◆ ' + it.series));
+}
+
+// ---------- 07.12 (Gali): management board - what goes out, on which channel, when (admin only) ----------
+const CH = { telegram: 'טלגרם', x: 'X', ig_story: 'סטורי', fb_story: 'סטורי', tiktok: 'טיקטוק', tt: 'טיקטוק', fb: 'פייסבוק', ig: 'אינסטגרם', yt: 'יוטיוב', li: 'לינקדאין' };
+const CHANNELS = ['טלגרם', 'X', 'אינסטגרם', 'פייסבוק', 'סטורי', 'טיקטוק', 'יוטיוב', 'לינקדאין'];
+const MST = { wait: ['ממתין לח׳ליפה', ''], hold: ['מאושר, ממתין לתזמון', 'warn'], sched: ['מתוזמן', 'ok'], pub: ['פורסם', 'ok'], fail: ['נכשל / דורש טיפול', 'bad'], flag: ['דגל על המועד', 'bad'] };
+const ilStr = iso => { if (!iso) return ''; const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(new Date(iso)).map(x => [x.type, x.value])); return `${p.year}-${p.month}-${p.day} ${p.hour === '24' ? '00' : p.hour}:${p.minute}`; };
+function manRows() {
+  return S.items.filter(i => i.stage !== 'rejected' && !i.is_test).map(it => {
+    const st = it.stage === 'published' ? 'pub' : it.stage === 'problem' ? 'fail' : (it.stage === 'approved' && it.data?.hold) ? 'hold' : ['approved', 'building', 'scheduled'].includes(it.stage) ? 'sched' : 'wait';
+    const sug = S.sug?.[it.id]?.at || '';
+    const at = st === 'pub' ? ilStr(it.published_at) : (it.scheduled_at ? ilStr(it.scheduled_at) : (st === 'wait' || st === 'hold' ? sug : ''));
+    const keys = it.net_status ? Object.entries(it.net_status).filter(([, n]) => n && n.state !== 'off' && n.state !== 'na').map(([k]) => k) : (it.pipeline === 'pkg' ? (it.data?.offered || []) : ['telegram', 'x', 'ig_story', 'fb_story', 'tiktok']);
+    const chs = [...new Set(keys.map(k => CH[k]).filter(Boolean))];
+    return { it, st, at, sug, chs, flag: S.flags?.[it.id], canRelease: st === 'hold', canTime: st === 'hold' || (st === 'sched' && it.pipeline !== 'pkg' && at > ilStr(new Date().toISOString())) };
+  });
+}
+async function manSend(items) {
+  const a = await sendAction('reschedule', { manage: true, items }, items[0].id);
+  if (a) { await loadAll(); S.mf.sel = {}; render(); }
+}
+function manageScreen() {
+  const M = S.mf || (S.mf = { ch: '', st: '', from: '', to: '', mode: 'list', wk: 0, sel: {}, tm: {} });
+  const all = manRows(), nowS = ilStr(new Date().toISOString());
+  const cnt = k => all.filter(r => k === 'flag' ? !!r.flag : r.st === k).length;
+  let rows = all.filter(r => (!M.ch || r.chs.includes(M.ch)) && (!M.st || (M.st === 'flag' ? !!r.flag : r.st === M.st)) && (!M.from || (r.at && r.at.slice(0, 10) >= M.from)) && (!M.to || (r.at && r.at.slice(0, 10) <= M.to)));
+  rows.sort((a, b) => (a.at || '9999').localeCompare(b.at || '9999'));
+  const alerts = [...(S.man?.alerts || []).map(a => a.msg), ...all.filter(r => r.st === 'sched' && r.at && r.at < ilStr(new Date(Date.now() - 30 * 60e3).toISOString()) && r.it.stage !== 'published').map(r => `"${r.it.title || r.it.id}" היה אמור לצאת ב-${fmtL(r.at)} ועדיין לא פורסם`),
+    ...all.filter(r => r.st === 'fail').map(r => `"${r.it.title || r.it.id}" - ${r.it.status_note || 'דורש טיפול'}`)];
+  const sel = Object.keys(M.sel).filter(k => M.sel[k]);
+  const sel1 = (k, v) => h('select', { onchange: e => { M[k] = e.target.value; render(); } }, h('option', { value: '' }, v), ...(k === 'ch' ? CHANNELS.map(c => h('option', { value: c, selected: M.ch === c }, c)) : Object.entries(MST).map(([c, x]) => h('option', { value: c, selected: M.st === c }, x[0]))));
+  const rowEl = r => {
+    const tin = h('input', { type: 'datetime-local' }); tin.value = (M.tm[r.it.id] || r.at || '').replace(' ', 'T'); tin.addEventListener('input', () => { M.tm[r.it.id] = tin.value.replace('T', ' '); });
+    return h('div', { class: 'card man-row' },
+      h('div', { class: 'row' }, r.canRelease && h('input', { type: 'checkbox', checked: !!M.sel[r.it.id], onchange: e => { M.sel[r.it.id] = e.target.checked; render(); } }),
+        h('b', { style: 'cursor:pointer', onclick: () => openItem(r.it.id) }, r.it.title || r.it.id), h('span', { class: 'pill ' + MST[r.st][1] }, MST[r.st][0]), r.it.sensitive && h('span', { class: 'pill bad' }, 'רגיש'), r.flag && h('span', { class: 'pill bad' }, 'דגל על המועד')),
+      h('div', { class: 'meta' }, r.it.id, ' · ', r.at ? (r.st === 'pub' ? 'פורסם ' : r.st === 'sched' ? 'מתוזמן ל-' : 'מוצע: ') + fmtL(r.at) : 'אין מועד (סקופ / טרם נקבע)', ' · ', r.chs.join(', ') || 'אין רשתות'),
+      r.flag && h('div', { class: 'err' }, 'דגל מח׳ליפה: ' + r.flag.note),
+      r.canTime && h('div', { class: 'row', style: 'margin-top:6px' }, tin,
+        r.canRelease && h('button', { class: 'btn', disabled: S.busy, onclick: () => manSend([{ id: r.it.id, when: '' }]) }, 'תזמן לפי המוצע'),
+        h('button', { class: 'btn ghost', disabled: S.busy, onclick: () => { const w = M.tm[r.it.id] || r.at; if (!w) { S.err = 'בחרי תאריך ושעה.'; return render(); } manSend([{ id: r.it.id, when: w }]); } }, r.canRelease ? 'תזמן לשעה שבחרתי' : 'עדכן שעה')),
+      h('div', { class: 'meta' }, h('a', { href: itemUrl(r.it.id), onclick: e => { e.preventDefault(); openItem(r.it.id); } }, 'פתח את הקטע'), ' · ', h('a', { href: itemUrl(r.it.id) }, 'קישור ישיר')));
+  };
+  const ouG = (() => { const m = new Map(); for (const x of S.man?.oneup || []) { const k = x.at + '|' + (x.video || x.text); const g = m.get(k) || { at: x.at, nm: x.video || x.text, n: 0 }; g.n++; m.set(k, g); } return [...m.values()].filter(g => (!M.from || g.at.slice(0, 10) >= M.from) && (!M.to || g.at.slice(0, 10) <= M.to)); })();
+  const weekGrid = () => {
+    const base = new Date(); base.setHours(12, 0, 0, 0); base.setDate(base.getDate() - base.getDay() + M.wk * 7);
+    const days = [...Array(7)].map((_, i) => { const d = new Date(base); d.setDate(d.getDate() + i); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; });
+    const hrs = [...Array(16)].map((_, i) => i + 7);
+    const cell = (day, hr) => { const hh = String(hr).padStart(2, '0'); return [...rows.filter(r => r.at && r.at.slice(0, 10) === day && r.at.slice(11, 13) === hh).map(r => h('div', { class: 'wk-it ' + MST[r.st][1], title: (r.it.title || r.it.id) + ' - ' + r.chs.join(', '), onclick: () => openItem(r.it.id) }, r.at.slice(11) + ' ' + (r.it.title || r.it.id).slice(0, 18))),
+      ...ouG.filter(g => g.at.slice(0, 10) === day && g.at.slice(11, 13) === hh).map(g => h('div', { class: 'wk-it off', title: 'OneUp: ' + g.nm }, 'OneUp ' + g.at.slice(11) + ' ' + g.nm.slice(0, 12)))]; };
+    return h('div', {}, h('div', { class: 'row' }, h('button', { class: 'btn ghost', onclick: () => { M.wk--; render(); } }, 'שבוע קודם'), h('b', {}, `${days[0].slice(8)}.${days[0].slice(5, 7)} - ${days[6].slice(8)}.${days[6].slice(5, 7)}`), h('button', { class: 'btn ghost', onclick: () => { M.wk++; render(); } }, 'שבוע הבא'), h('button', { class: 'btn ghost', onclick: () => { M.wk = 0; render(); } }, 'השבוע')),
+      h('div', { class: 'wk-wrap' }, h('table', { class: 'wk' }, h('thead', {}, h('tr', {}, h('th', {}, ''), ...days.map((d, i) => h('th', {}, `${DAYS_HE[i]} ${d.slice(8)}.${d.slice(5, 7)}`)))),
+        h('tbody', {}, hrs.map(hr => h('tr', {}, h('td', { class: 'hr' }, String(hr).padStart(2, '0') + ':00'), ...days.map((d, i) => { const shab = (i === 5 && hr >= 16) || (i === 6 && hr < 8); return h('td', { class: shab ? 'shab' : '' }, ...cell(d, hr)); })))))));
+  };
+  return h('div', { class: 'wrap' },
+    h('h2', {}, 'ניהול תזמון - מה עולה, לאן, ומתי'), quotaBar(),
+    S.err && h('div', { class: 'err' }, S.err), S.msg && h('div', { class: 'okmsg' }, S.msg),
+    h('div', { class: 'tabs' }, Object.entries(MST).map(([k, v]) => h('button', { class: M.st === k ? 'sel' : '', onclick: () => { M.st = M.st === k ? '' : k; render(); } }, `${v[0]} (${cnt(k)})`))),
+    alerts.length > 0 && h('div', { class: 'card sens' }, h('h3', {}, `⚠ התראות (${alerts.length})`), h('ul', {}, alerts.map(a => h('li', {}, a)))),
+    h('div', { class: 'row' }, sel1('ch', 'כל הערוצים'), sel1('st', 'כל המצבים'), h('label', { class: 'meta' }, 'מתאריך ', h('input', { type: 'date', value: M.from, onchange: e => { M.from = e.target.value; render(); } })), h('label', { class: 'meta' }, 'עד ', h('input', { type: 'date', value: M.to, onchange: e => { M.to = e.target.value; render(); } })),
+      h('button', { class: 'btn ghost', onclick: () => { M.mode = M.mode === 'list' ? 'week' : 'list'; render(); } }, M.mode === 'list' ? 'תצוגת שבוע' : 'תצוגת רשימה'), h('button', { class: 'btn ghost', onclick: async () => { await loadAll(); render(); } }, 'רענון')),
+    sel.length > 0 && h('div', { class: 'card' }, h('button', { class: 'btn', disabled: S.busy, onclick: () => manSend(sel.map(id => ({ id, when: '' }))) }, `תזמן לפי המוצע את ${sel.length} המסומנים`), h('span', { class: 'meta' }, ' רק קטעים שח׳ליפה אישר. כל הבדיקות (שבת, שעות, מרווח, טקסטים) רצות כרגיל.')),
+    M.mode === 'week' ? weekGrid() : [!rows.length && h('p', { class: 'meta' }, 'אין קטעים שמתאימים לסינון.'), rows.map(rowEl),
+      h('div', { class: 'card' }, h('h3', {}, `מתוזמן ב-OneUp (${ouG.length} מועדים${S.man?.generated ? ', נבדק ' + S.man.generated.slice(11, 16) : ''})`), ouG.length ? h('ul', {}, ouG.slice(0, 60).map(g => h('li', {}, `${fmtL(g.at)} - ${g.nm} (${g.n} חשבונות)`))) : h('p', { class: 'meta' }, 'אין נתון.'))],
+    h('p', { class: 'meta' }, 'שעה אחת לכל קטע (לכל הרשתות שלו). שינוי שעה לכל רשת בנפרד עדיין לא נתמך בצינור.'));
 }
 function timelineScreen() {
   const P = S.plan; if (!P) return h('div', { class: 'wrap' }, h('p', { class: 'meta' }, 'תוכנית התזמון עדיין לא נטענה. המחשב המבצע מעדכן אותה כל דקה.'));
@@ -736,7 +844,7 @@ function render() {
   else if (S.recover && S.session) body = passwordScreen();
   else if (!S.session) body = loginScreen();
   else if (!S.me) body = h('div', { class: 'center' }, h('h1', {}, 'אין הרשאה'), h('p', {}, 'החשבון הזה לא מורשה לאתר. פנו לגלי.'), h('button', { class: 'btn ghost', onclick: async () => { await sb.auth.signOut(); location.reload(); } }, 'יציאה'));
-  else body = [header(), S.view === 'item' && S.cur ? itemScreen() : S.view === 'timeline' ? timelineScreen() : S.view === 'finance' && S.me?.role === 'admin' ? financeScreen() : S.view === 'users' ? usersScreen() : S.view === 'request' ? requestScreen() : listScreen()];
+  else body = [header(), S.view === 'item' && S.cur ? itemScreen() : S.view === 'manage' && isAdm() ? manageScreen() : S.view === 'timeline' ? timelineScreen() : S.view === 'finance' && S.me?.role === 'admin' ? financeScreen() : S.view === 'users' ? usersScreen() : S.view === 'request' ? requestScreen() : listScreen()];
   app.replaceChildren(...[body].flat());
   if (S.view === 'item' && S.cur && S.cur.stage !== 'decision') refreshBar();
   urlSync();
