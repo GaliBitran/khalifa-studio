@@ -462,13 +462,13 @@ function sensBox(it) {
 function reworkBox(it) {
   const r = it.rework; if (!r) return null;
   if (r.state === 'queued' || r.state === 'working') return h('div', { class: 'build' }, h('span', { class: 'spin' }), 'הערה בטיפול: "' + r.note + '". הקטע יחזור אליך לבדיקה.');
-  return h('div', {}, r.note && h('div', { class: 'meta' }, 'ההערה שלך: ' + r.note), h('div', { class: r.ok === false ? 'err' : 'reply' }, (r.ok === false ? 'לא בוצע: ' : 'בוצע: ') + (r.reply || '')));
+  return h('div', {}, r.note && h('div', { class: 'meta' }, 'ההערה שלך: ' + r.note), h('div', { class: r.ok === false ? 'err' : 'reply' }, (r.ok === false ? 'לא בוצע: ' : 'בוצע: ') + (r.reply || '') + (it.stage === 'review' ? ' - הקטע עדיין לא אושר: בדוק ולחץ "אשר" כדי שיעלה.' : '')));
 }
 function noteCard(it) {
   if (!canEdit() || it.stage !== 'review') return null;
   const box = h('textarea', { rows: 3, placeholder: 'למשל: תחתוך מ-0:12, או: תחליף את הכותרת' }); box.value = S.noteText || ''; box.addEventListener('input', () => S.noteText = box.value);
-  return h('div', { class: 'card' }, h('h3', {}, 'הערה ל-Claude'), h('p', { class: 'hint' }, 'כתוב מה לשנות. הקטע יעבור לטיפול ויחזור אליך לבדיקה לפני שמשהו מתפרסם.'), box,
-    h('p', {}, h('button', { class: 'btn blue', disabled: S.busy, onclick: async () => { const t = box.value.trim(); if (t.length < 3) { S.err = 'כתוב את ההערה.'; return render(); } const r = await sendAction('note', { text: t }); if (r?.ok) { S.noteText = ''; S.view = 'list'; S.tab = 'way'; render(); } } }, 'שלח ל-Claude')));
+  return h('div', { class: 'card' }, h('h3', {}, 'הערה לתיקון (זה לא אישור)'), h('p', { class: 'hint' }, 'כתוב מה לשנות. שליחת הערה לא מאשרת את הקטע: הוא יעבור לטיפול, יחזור אליך לבדיקה, ולא יפורסם עד שתלחץ "אשר". אם הקטע בסדר כמו שהוא - אל תכתוב הערה, פשוט לחץ "אשר" למעלה.'), box,
+    h('p', {}, h('button', { class: 'btn blue', disabled: S.busy, onclick: async () => { const t = box.value.trim(); if (t.length < 3) { S.err = 'כתוב את ההערה.'; return render(); } if (/מאושר|לאשר|תאשר|אשרתי|לפרסום|לפרסם|תפרסם|תתזמן/.test(t) && !confirm('נראה שהתכוונת לאשר.\n\n"שלח הערה" לא מאשר את הקטע - הוא יחזור אליך לבדיקה ולא יפורסם.\n\nOK = לשלוח בכל זאת כהערה לתיקון.\nביטול = לחזור, ולאשר בכפתור "אשר".')) return; const r = await sendAction('note', { text: t }); if (r?.ok) { S.noteText = ''; S.view = 'list'; S.tab = 'way'; render(); } } }, 'שלח הערה (לא מאשר)')));
 }
 function requestScreen() {
   const st = S.reqForm = S.reqForm || { type: 'translate', link: '', note: '' };
