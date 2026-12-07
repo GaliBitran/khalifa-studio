@@ -992,7 +992,8 @@ function calAlerts(E) {
   for (let i = 1; i < tg.length; i++) if (minOf(tg[i].at) - minOf(tg[i - 1].at) < 12) out.push({ k: 'g:' + tg[i].id, t: `פחות מ-12 דק׳ בין "${tg[i - 1].title.slice(0, 22)}" ל-"${tg[i].title.slice(0, 22)}" (${fmtL(tg[i].at)})` });
   for (const e of E) if (e.kind === 'archive' && e.at >= now) for (const o of E) if (o.kind === 'episode_reel' && o.at && o.at.slice(0, 13) === e.at.slice(0, 13)) out.push({ k: 'a:' + e.id, t: `ארכיון וריל פרק באותה שעה (${fmtL(e.at)})` });
   for (let i = 1; i <= 3; i++) { const d = new Date(); d.setDate(d.getDate() + i); const ds = ymd(d); if (d.getDay() === 6) continue; if (!E.some(e => e.at && e.at.slice(0, 10) === ds && e.kind !== 'fixed' && e.state !== 'tent')) out.push({ k: 'h:' + ds, t: `ביום ${DAYS_HE[d.getDay()]} ${ds.slice(8)}.${ds.slice(5, 7)} אין אף פריט תוכן מתוזמן` }); }
-  for (const e of E) if (e.state === 'tent' && e.it && Date.now() - new Date(e.it.received_at) > 24 * 3600e3) out.push({ k: 'w:' + e.id, t: `"${e.title}" ממתין לאישור של ח׳ליפה יותר מ-24 שעות` });
+  const old = E.filter(e => e.state === 'tent' && e.it && Date.now() - new Date(e.it.received_at) > 24 * 3600e3);
+  if (old.length) out.push({ k: 'w:' + old.length, t: `${old.length} פריטים ממתינים לאישור של ח׳ליפה יותר מ-24 שעות (הישן: ${old.sort((a, b) => new Date(a.it.received_at) - new Date(b.it.received_at))[0].title.slice(0, 30)})` });
   const eps = E.filter(e => e.kind === 'episode_reel' && e.at && e.at >= today && e.at < ymd(new Date(Date.now() + 7 * 864e5)) && e.state !== 'tent');
   if (eps.length && eps.length < 3) out.push({ k: 'e:' + eps.length, t: `ריל פרק: מתוזמנים ${eps.length} מתוך 3 לשבוע הקרוב` });
   const mo = today.slice(0, 7), full = E.filter(e => e.kind === 'news_full' && e.at && e.at.slice(0, 7) === mo && ['sched', 'pub', 'ext'].includes(e.state)).length, lim = S.cal?.rules?.limits || { full: 6, clip: 10 };
