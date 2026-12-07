@@ -216,6 +216,35 @@ nav.menu::-webkit-scrollbar{display:none}
   .wrap{padding:4px 10px 130px}
 }
 
+/* schedule board */
+.cnts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:6px 0 10px}
+.cnt{border:2px solid var(--ink);background:#fff;border-radius:12px;padding:6px 10px;border-inline-start:8px solid var(--kc);box-shadow:2px 2px 0 var(--ink)}
+.cnt .cl{display:flex;gap:5px;align-items:center;font-size:12px;font-weight:700;color:var(--ink2)}
+.cnt b{display:block;font-family:"Suez One",Heebo,serif;font-weight:400;font-size:24px;line-height:1.1}.cnt small{font-size:11px;color:var(--ink2)}
+.cal-grid{display:grid;grid-template-columns:230px 1fr;gap:12px;align-items:start}
+.cal-side{border:2px solid var(--ink);background:#fffdf3;border-radius:12px;padding:10px;position:sticky;top:178px;max-height:70vh;overflow:auto}
+.cal-side h4{font-size:15px;display:flex;gap:6px;align-items:center;margin-bottom:6px}
+.cw{border:2px solid var(--ink);border-radius:12px;background:#fff;max-height:68vh;overflow:auto}
+.cwk{border-collapse:collapse;width:100%;min-width:900px;table-layout:fixed;font-size:12px}
+.cwk th{position:sticky;top:0;background:var(--yel);z-index:2;border:1px solid var(--ink);padding:5px;font-size:13px}.cwk th.today{background:var(--ink);color:#fff}
+.cwk td{border:1px solid #d8cca9;vertical-align:top;height:40px;padding:1px;transition:background .1s}
+.cwk td.hr{width:46px;text-align:center;font-weight:700;color:var(--ink2);background:#faf3dc;position:sticky;inset-inline-start:0}
+.cwk td.today{background:#fffbe6}.cwk td.shab{background:repeating-linear-gradient(45deg,#e7e2d0,#e7e2d0 6px,#efeadb 6px,#efeadb 12px)}
+.cwk td.ok{background:#d7f3df;outline:2px dashed var(--grn);outline-offset:-2px}.cwk td.no{background:#fbd9d4;outline:2px dashed #d92d20;outline-offset:-2px;cursor:not-allowed}
+.cb{display:flex;align-items:center;gap:3px;border:1.5px solid var(--ink);background:var(--kc);color:var(--kf,#fff);border-radius:7px;padding:1px 5px;margin:1px 0;font-size:11px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cb[draggable=true]{cursor:grab}.cb.sel{outline:3px solid var(--ink);outline-offset:1px}.cb.hv{box-shadow:inset 0 0 0 2px #fff,0 0 0 2px var(--ink)}
+.cb.tent{background:#fff;color:var(--ink);border:2px dashed var(--kc);opacity:.85}.cb.tent .ic{color:var(--kc)}
+.cb.plan{background:repeating-linear-gradient(135deg,var(--kc),var(--kc) 6px,color-mix(in srgb,var(--kc) 70%,#fff) 6px,color-mix(in srgb,var(--kc) 70%,#fff) 12px);border-style:dashed}
+.cb.pub{opacity:.55}.cb.fail{background:#fff;color:#d92d20;border-color:#d92d20}
+.cdr{margin-top:10px;border-inline-start:10px solid var(--kc)}
+.cal-al{margin:4px 0;padding-inline-start:18px}.cal-al li{margin:3px 0;font-size:14px}.cal-al li.bad{color:#b42318;font-weight:700}
+.lnk{background:none;border:none;text-decoration:underline;cursor:pointer;color:var(--ink2);font-size:12px}
+.lgd{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+.cmo{width:100%;border-collapse:collapse;table-layout:fixed;background:#fff;border:2px solid var(--ink)}.cmo th{background:var(--yel);border:1px solid var(--ink);padding:4px}
+.cmo td{border:1px solid #d8cca9;height:78px;vertical-align:top;padding:3px;cursor:pointer}.cmo td.out{opacity:.4}.cmo td.shab{background:#eee9da}.cmo .dn{font-weight:700;font-size:13px}
+.cmo .dots{display:flex;gap:3px;flex-wrap:wrap;margin-top:4px}.dot2{min-width:20px;height:20px;border-radius:10px;border:1.5px solid var(--ink);color:#fff;font-size:11px;font-weight:700;text-align:center;line-height:17px;padding:0 4px}
+.flip{transform:scaleX(-1)}
+@media(max-width:900px){.cal-grid{grid-template-columns:1fr}.cal-side{position:static;max-height:none}}
 </style>
 </head>
 <body>
@@ -902,7 +931,171 @@ function manageScreen() {
       h('div', { class: 'card' }, h('h3', {}, `מתוזמן ב-OneUp (${ouG.length} מועדים${S.man?.generated ? ', נבדק ' + S.man.generated.slice(11, 16) : ''})`), ouG.length ? h('ul', {}, ouG.slice(0, 60).map(g => h('li', {}, `${fmtL(g.at)} - ${g.nm} (${g.n} חשבונות)`))) : h('p', { class: 'meta' }, 'אין נתון.'))],
     h('p', { class: 'meta' }, 'שעה אחת לכל קטע (לכל הרשתות שלו). שינוי שעה לכל רשת בנפרד עדיין לא נתמך בצינור.'));
 }
-function calScreen() { return timelineScreen(); }
+// ===== 07.12 (Gali, UX_SPEC_0712 stages 3-5): unified schedule board (admin). Drag = PLAN (cal_state on the Mac); "תזמן סופית" = existing release path with every gate. =====
+S.cs = S.cs || { wk: 0, mode: 'week', sel: null, drag: null, day: '' };
+let ACK = {}; try { ACK = JSON.parse(localStorage.getItem('khs_ack') || '{}'); } catch (e) { }
+const pad2 = n => String(n).padStart(2, '0');
+const ymd = d => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+const ilNow = () => ilStr(new Date().toISOString());
+const dowOf = s => new Date(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10)).getDay();      // 0=Sun..6=Sat
+const minOf = s => Math.round(new Date(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10), +s.slice(11, 13), +s.slice(14, 16)).getTime() / 60000);
+const hasTg = e => ['translate', 'archive', 'fixed'].includes(e.kind) || (e.nets || []).some(n => /telegram|טלגרם/.test(n));
+function guessKind(g) {
+  const t = g.title || '', n = g.nets || [];
+  if (/ארכיון/.test(t)) return 'archive'; if (/^כתבה מלאה/.test(t) || (n.length === 1 && n[0] === 'youtube')) return 'news_full';
+  if (n.includes('telegram')) return 'translate'; return n.length >= 5 ? 'episode_reel' : 'translate';
+}
+function calBuild() {
+  const A = S.cal?.assign || {}, now = ilNow(), E = [];
+  for (const r of manRows()) {
+    const it = r.it, st = r.st === 'pub' ? 'pub' : r.st === 'sched' ? 'sched' : r.st === 'hold' ? 'plan' : r.st === 'fail' ? 'fail' : 'tent';
+    let at = st === 'pub' ? r.at : st === 'sched' ? r.at : (A[it.id]?.at || ''); if (st === 'fail') at = r.at || '';
+    E.push({ id: it.id, title: it.title || it.id, kind: it.kind, at, state: st, it, nets: r.chs, sug: S.sug?.[it.id]?.at || '', assigned: !!A[it.id],
+      movable: st === 'plan' || st === 'tent' || (st === 'sched' && it.pipeline !== 'pkg' && at > now), approved: st === 'plan' });
+  }
+  const near = (a, b) => a && b && Math.abs(minOf(a) - minOf(b)) <= 3;
+  for (const g of S.man?.gantt || []) {
+    if (E.some(e => near(e.at, g.at))) continue;
+    E.push({ id: 'g:' + g.at + g.title, title: g.title, kind: guessKind(g), at: g.at, state: g.status === 'published' ? 'pub' : 'ext', nets: g.nets || [], ext: true, movable: false });
+  }
+  for (const f of S.cal?.fixed || []) E.push({ id: f.id, title: f.title, kind: 'fixed', at: f.at, state: 'fixed', nets: f.nets, ext: true, movable: false });
+  S.calEnt = E; return E;
+}
+function calCheck(id, at, E) {
+  const st = S.settings || {}, a = st.hours_start ?? 7, b = st.hours_end ?? 22; if (!at) return 'אין מועד.';
+  const d = dowOf(at), hr = +at.slice(11, 13), mn = +at.slice(14, 16);
+  if (minOf(at) < minOf(ilNow()) + 5) return 'הזמן כבר עבר.';
+  if (hr < a || hr >= b) return `הערוץ פעיל רק ${pad2(a)}:00-${pad2(b)}:00.`;
+  if ((d === 5 && hr >= 16) || (d === 6 && hr < 8)) return 'שבת: אין פרסום משישי 16:00 עד שבת 08:00.';
+  if (d === 4 && ((hr === 8 && mn >= 45) || (hr === 9 && mn <= 30))) return 'חמישי 08:45-09:30 שמור לניוזלטר.';
+  const me = E.find(e => e.id === id) || { kind: 'translate' };
+  if (hasTg(me)) for (const e of E) if (e.id !== id && e.at && hasTg(e) && e.state !== 'tent' && Math.abs(minOf(e.at) - minOf(at)) < 12) return `פחות מ-12 דק׳ מ-${e.title.slice(0, 24)} (${e.at.slice(11)}).`;
+  return '';
+}
+function slotIn(id, day, hr, E) {
+  let first = '';
+  for (const m of [0, 12, 24, 36, 48]) { const at = `${day} ${pad2(hr)}:${pad2(m)}`, why = calCheck(id, at, E); if (!why) return { at }; first = first || why; }
+  return { why: first };
+}
+async function calPlan(id, at) {
+  const e = (S.calEnt || []).find(x => x.id === id); if (!e) return;
+  const why = calCheck(id, at, S.calEnt || []); if (why) { S.err = id + ': ' + why; S.msg = null; return render(); }
+  if (e.state === 'sched') { S.cs.sel = id; return manSend([{ id, when: at }]); }        // queue item already scheduled: the existing time-change path
+  (S.cal = S.cal || {}).assign = { ...(S.cal.assign || {}), [id]: { at } }; S.cs.sel = id; render();
+  await sendAction('reschedule', { manage: true, cal: 'plan', items: [{ id, when: at }] }, e.it ? id : null);
+}
+async function calUnplan(id) { if (S.cal?.assign) delete S.cal.assign[id]; render(); await sendAction('reschedule', { manage: true, cal: 'unplan', items: [{ id }] }, id); }
+function calAlerts(E) {
+  const out = [], now = ilNow(), today = now.slice(0, 10);
+  for (const e of E) if (e.state === 'fail') out.push({ k: 'f:' + e.id, t: `"${e.title}" - ${e.it?.status_note || 'דורש טיפול'}`, bad: 1 });
+  const tg = E.filter(e => e.at && e.at >= now && hasTg(e) && ['sched', 'ext', 'fixed', 'plan'].includes(e.state)).sort((a, b) => a.at.localeCompare(b.at));
+  for (let i = 1; i < tg.length; i++) if (minOf(tg[i].at) - minOf(tg[i - 1].at) < 12) out.push({ k: 'g:' + tg[i].id, t: `פחות מ-12 דק׳ בין "${tg[i - 1].title.slice(0, 22)}" ל-"${tg[i].title.slice(0, 22)}" (${fmtL(tg[i].at)})` });
+  for (const e of E) if (e.kind === 'archive' && e.at >= now) for (const o of E) if (o.kind === 'episode_reel' && o.at && o.at.slice(0, 13) === e.at.slice(0, 13)) out.push({ k: 'a:' + e.id, t: `ארכיון וריל פרק באותה שעה (${fmtL(e.at)})` });
+  for (let i = 1; i <= 3; i++) { const d = new Date(); d.setDate(d.getDate() + i); const ds = ymd(d); if (d.getDay() === 6) continue; if (!E.some(e => e.at && e.at.slice(0, 10) === ds && e.kind !== 'fixed' && e.state !== 'tent')) out.push({ k: 'h:' + ds, t: `ביום ${DAYS_HE[d.getDay()]} ${ds.slice(8)}.${ds.slice(5, 7)} אין אף פריט תוכן מתוזמן` }); }
+  for (const e of E) if (e.state === 'tent' && e.it && Date.now() - new Date(e.it.received_at) > 24 * 3600e3) out.push({ k: 'w:' + e.id, t: `"${e.title}" ממתין לאישור של ח׳ליפה יותר מ-24 שעות` });
+  const eps = E.filter(e => e.kind === 'episode_reel' && e.at && e.at >= today && e.at < ymd(new Date(Date.now() + 7 * 864e5)) && e.state !== 'tent');
+  if (eps.length && eps.length < 3) out.push({ k: 'e:' + eps.length, t: `ריל פרק: מתוזמנים ${eps.length} מתוך 3 לשבוע הקרוב` });
+  const mo = today.slice(0, 7), full = E.filter(e => e.kind === 'news_full' && e.at && e.at.slice(0, 7) === mo && ['sched', 'pub', 'ext'].includes(e.state)).length, lim = S.cal?.rules?.limits || { full: 6, clip: 10 };
+  if (full > lim.full) out.push({ k: 'q:full' + full, t: `מכסת כתבות מלאות החודש: ${full}/${lim.full} (אזהרה בלבד)` });
+  return out.filter(x => !ACK[x.k]);
+}
+function calCounters(E) {
+  const today = ilNow().slice(0, 10), wk = ymd(new Date(Date.now() + 7 * 864e5)), mo = today.slice(0, 7);
+  const eps = E.filter(e => e.kind === 'episode_reel' && e.at >= today && e.at < wk && e.state !== 'tent').length;
+  const arch = E.filter(e => e.kind === 'archive' && e.at >= today && e.state !== 'pub').sort((a, b) => a.at.localeCompare(b.at))[0];
+  const cnt = (k, lim) => { const n = E.filter(e => e.kind === k && e.at && e.at.slice(0, 7) === mo && ['sched', 'pub', 'ext'].includes(e.state)).length; return `${n}/${lim}`; };
+  const lim = S.cal?.rules?.limits || { full: 6, clip: 10 };
+  const box = (kk, lb, v, sub) => h('div', { class: 'cnt', style: `--kc:${kindOf(kk).c}` }, h('span', { class: 'cl' }, ic(kindOf(kk).ic, 14), lb), h('b', {}, v), sub ? h('small', {}, sub) : null);
+  return h('div', { class: 'cnts' }, box('episode_reel', 'ריל פרק - 7 ימים', `${eps}/3`, eps < 3 ? 'חסרים' : 'מלא'), box('archive', 'מהארכיון הבא', arch ? arch.at.slice(8, 10) + '.' + arch.at.slice(5, 7) : '-', arch ? arch.title.slice(0, 26) : 'אין'),
+    box('news_full', 'כתבות מלאות החודש', cnt('news_full', lim.full)), box('news_clip', 'קטעי חדשות החודש', cnt('news_clip', lim.clip)),
+    box('translate', 'ממתינים לשיבוץ', String(E.filter(e => !e.at && e.state === 'plan').length), 'מאושרים'), box('fixed', 'ממתינים לאישור', String(E.filter(e => e.state === 'tent').length), 'של ח׳ליפה'));
+}
+function calChip(e) {
+  const k = kindOf(e.kind), cls = 'cb ' + e.state + (S.cs.sel === e.id ? ' sel' : '') + (e.it?.data?.weight === 'heavy' || e.it?.weight === 'heavy' ? ' hv' : '');
+  const c = h('div', { class: cls, draggable: e.movable ? 'true' : null, style: `--kc:${k.c};--kf:${k.fg || '#fff'}`, title: `${e.title}\n${e.at ? fmtL(e.at) : 'אין מועד'}${e.state === 'tent' ? '\nזמני - ממתין לאישור של ח׳ליפה' : ''}${e.movable ? '' : '\nלא ניתן לגרירה'}`,
+    onclick: ev => { ev.stopPropagation(); S.cs.sel = S.cs.sel === e.id ? null : e.id; render(); } },
+    ic(k.ic, 12), h('b', {}, e.at ? e.at.slice(11) : ''), ' ', e.title.slice(0, 20), e.state === 'pub' ? ' ✓' : '', !e.movable && !['pub', 'fixed'].includes(e.state) ? ic('lock', 11) : null);
+  if (e.movable) {
+    c.addEventListener('dragstart', ev => { S.cs.drag = e.id; ev.dataTransfer.setData('text/plain', e.id); ev.dataTransfer.effectAllowed = 'move'; setTimeout(() => calMarkCells(e.id), 0); });
+    c.addEventListener('dragend', () => { S.cs.drag = null; document.querySelectorAll('td[data-d]').forEach(t => { t.classList.remove('ok', 'no'); t.title = ''; }); });
+  }
+  return c;
+}
+function calMarkCells(id) {
+  const E = S.calEnt || [];
+  document.querySelectorAll('td[data-d]').forEach(t => { const r = slotIn(id, t.dataset.d, +t.dataset.h, E); t.classList.toggle('ok', !r.why); t.classList.toggle('no', !!r.why); t.title = r.why || 'שחרור כאן = תכנון ל-' + r.at.slice(11); });
+}
+function calDrawer(E) {
+  const e = E.find(x => x.id === S.cs.sel); if (!e) return null;
+  const k = kindOf(e.kind), a = S.cal?.assign?.[e.id], tin = h('input', { type: 'datetime-local' }); tin.value = (e.at || e.sug || '').replace(' ', 'T');
+  const stLb = { pub: 'פורסם', sched: 'מתוזמן', plan: 'מאושר - מתוכנן/ממתין לשיבוץ', tent: 'ממתין לאישור של ח׳ליפה - שריון זמני', ext: 'מתוזמן (מחוץ לסטודיו)', fixed: 'קבוע', fail: 'דורש טיפול' }[e.state];
+  const set = async () => { const v = tin.value.replace('T', ' '); if (!v) { S.err = 'בחרי תאריך ושעה.'; return render(); } await calPlan(e.id, v); };
+  return h('div', { class: 'card cdr', style: `--kc:${k.c};--kf:${k.fg || '#fff'}` },
+    h('div', { class: 'rc-top' }, kindBadge(e.kind), h('span', { class: 'pill ' + (e.state === 'tent' ? '' : e.state === 'fail' ? 'bad' : 'ok') }, stLb), e.it && h('span', { class: 'idtag' }, e.id), h('button', { class: 'btn ghost', style: 'margin-inline-start:auto;padding:2px 10px', onclick: () => { S.cs.sel = null; render(); } }, ic('x', 14))),
+    h('h3', {}, e.title), h('div', { class: 'meta' }, e.at ? fmtL(e.at) : 'עדיין אין מועד', e.sug && !e.at ? ' · מוצע: ' + fmtL(e.sug) : '', e.nets?.length ? ' · ' + e.nets.join(', ') : ''),
+    e.it && chips(e.it),
+    e.movable && h('div', { class: 'row', style: 'margin-top:8px' }, tin, h('button', { class: 'btn blue', disabled: S.busy, onclick: set }, e.state === 'sched' ? 'עדכן שעה' : 'שמור תכנון'), a && h('button', { class: 'btn ghost', disabled: S.busy, onclick: () => calUnplan(e.id) }, 'הסר תכנון')),
+    e.state === 'plan' && e.at && h('div', { style: 'margin-top:8px' }, h('button', { class: 'btn ok', disabled: S.busy, onclick: () => manSend([{ id: e.id, when: e.at }]) }, ic('send', 16), ' תזמן סופית ל-OneUp'), h('span', { class: 'meta' }, ' כל הבדיקות (אישור, טקסטים, שבת, שעות, מרווח) רצות כרגיל.')),
+    e.state === 'tent' && h('div', { class: 'meta' }, 'שריון זמני בלבד. לא יוצא בלי אישור של ח׳ליפה - השער הקיים חוסם.'),
+    !e.movable && e.state !== 'pub' && e.state !== 'fixed' && e.state !== 'fail' && h('div', { class: 'meta' }, 'כבר נדחף ל-OneUp: שינוי דרך "בטל תזמון" במסך הקטע.'),
+    e.it && h('div', { style: 'margin-top:8px' }, h('button', { class: 'btn ghost', onclick: () => openItem(e.id) }, 'פתח את הקטע'), ' ', h('a', { href: itemUrl(e.id) }, 'קישור ישיר')));
+}
+function calRules() {
+  const R = S.cal?.rules; if (!R) return null; const DW = ['שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת', 'ראשון'];
+  return h('details', { class: 'card arch-d' }, h('summary', {}, 'כללי המערכת (קריאה בלבד - נאכפים בקוד)'), h('div', { class: 'bd' },
+    h('ul', {}, h('li', {}, `ערוץ פעיל ${pad2(R.hours[0])}:00-${pad2(R.hours[1])}:00, מרווח ${R.gap_min} דק׳ בין פוסטי טלגרם, סלוט כל ${R.step_min} דק׳.`), h('li', {}, 'שבת: אין פרסום משישי 16:00 עד שבת 08:00.'),
+      ...(R.editions || []).map(e => h('li', {}, `${e.name}: ${e.start}${e.end ? '-' + e.end : ''} (${(e.days || []).map(d => DW[d]).join(', ')})`)), h('li', {}, 'ניוזלטר קבוע: חמישי 09:00 (08:45-09:30 חסום).'),
+      h('li', {}, `מכסות חודשיות (אזהרה בלבד): כתבות מלאות ${R.limits.full}, קטעי חדשות ${R.limits.clip}.`), h('li', {}, 'סדרה F: ימי שלישי, עד 2 ביום. ריל נגזר לא באותו יום של האב ולא לפניו.'),
+      h('li', {}, 'דחיפה אוטומטית ל-OneUp מהלוח: ', h('b', {}, S.cal.autopush ? 'פעילה' : 'כבויה'), ' (נדלקת רק באישור של גלי: calendar_autopush ב-site/config.json).'))));
+}
+function calWeek(E) {
+  const C = S.cs, base = new Date(); base.setHours(12, 0, 0, 0); base.setDate(base.getDate() - base.getDay() + C.wk * 7);
+  const days = [...Array(7)].map((_, i) => { const d = new Date(base); d.setDate(d.getDate() + i); return ymd(d); }), hrs = [...Array(16)].map((_, i) => i + 7), today = ilNow().slice(0, 10);
+  const shown = E.filter(e => e.at && kindOk(e));
+  const td = (day, hr, i) => {
+    const shab = (i === 5 && hr >= 16) || (i === 6 && hr < 8), items = shown.filter(e => e.at.slice(0, 10) === day && +e.at.slice(11, 13) === hr).sort((a, b) => a.at.localeCompare(b.at));
+    const c = h('td', { class: (shab ? 'shab ' : '') + (day === today ? 'today' : ''), 'data-d': shab ? null : day, 'data-h': hr }, items.map(calChip));
+    if (!shab) { c.addEventListener('dragover', ev => { ev.preventDefault(); }); c.addEventListener('drop', ev => { ev.preventDefault(); const id = S.cs.drag || ev.dataTransfer.getData('text/plain'); const r = slotIn(id, day, hr, S.calEnt || []); if (r.why) { S.err = r.why; S.msg = null; render(); } else calPlan(id, r.at); }); }
+    return c;
+  };
+  return h('div', { class: 'wk-wrap cw' }, h('table', { class: 'cwk' }, h('thead', {}, h('tr', {}, h('th', {}, ''), days.map((d, i) => h('th', { class: d === today ? 'today' : '' }, `${DAYS_HE[i]} ${d.slice(8)}.${d.slice(5, 7)}`)))),
+    h('tbody', {}, hrs.map(hr => h('tr', {}, h('td', { class: 'hr' }, pad2(hr) + ':00'), days.map((d, i) => td(d, hr, i)))))));
+}
+function calMonth(E) {
+  const C = S.cs, b = new Date(); b.setDate(1); b.setMonth(b.getMonth() + C.wk); const first = new Date(b), mo = `${first.getFullYear()}-${pad2(first.getMonth() + 1)}`, start = new Date(first); start.setDate(1 - first.getDay());
+  const cells = [...Array(42)].map((_, i) => { const d = new Date(start); d.setDate(d.getDate() + i); return d; });
+  return h('table', { class: 'cmo' }, h('thead', {}, h('tr', {}, DAYS_HE.map(d => h('th', {}, d)))), h('tbody', {}, [0, 1, 2, 3, 4, 5].map(r => h('tr', {}, cells.slice(r * 7, r * 7 + 7).map(d => {
+    const ds = ymd(d), es = E.filter(e => e.at && e.at.slice(0, 10) === ds && kindOk(e)), by = {}; for (const e of es) by[e.kind] = (by[e.kind] || 0) + 1;
+    return h('td', { class: (ds.slice(0, 7) !== mo ? 'out ' : '') + (d.getDay() === 6 ? 'shab' : ''), onclick: () => { const t = new Date(); t.setHours(12, 0, 0, 0); S.cs.wk = Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate() - d.getDay(), 12) - new Date(t.getFullYear(), t.getMonth(), t.getDate() - t.getDay(), 12)) / (7 * 864e5)); S.cs.mode = 'week'; render(); } },
+      h('div', { class: 'dn' }, d.getDate()), h('div', { class: 'dots' }, Object.entries(by).map(([k, n]) => h('span', { class: 'dot2', style: `background:${kindOf(k).c}`, title: kindOf(k).lb }, n))));
+  })))));
+}
+function calScreen() {
+  const C = S.cs, E = calBuild(), al = calAlerts(E), unp = E.filter(e => !e.at && e.state === 'plan' && kindOk(e)), tent = E.filter(e => !e.at && e.state === 'tent' && kindOk(e));
+  const sugAll = async () => {
+    const items = [...unp, ...tent].filter(e => e.sug).map(e => ({ id: e.id, when: e.sug })); if (!items.length) { S.err = 'אין הצעות זמינות.'; return render(); }
+    (S.cal = S.cal || {}).assign = { ...(S.cal.assign || {}), ...Object.fromEntries(items.map(x => [x.id, { at: x.when }])) }; render();
+    await sendAction('reschedule', { manage: true, cal: 'plan', items }, items[0].id);
+  };
+  const placed = E.filter(e => e.state === 'plan' && e.at && e.assigned);
+  const commitAll = () => manSend(placed.map(e => ({ id: e.id, when: e.at })));
+  const pend = e => h('div', { style: 'margin-bottom:5px' }, calChip({ ...e, at: '' })), lab = (C.mode === 'month' ? (() => { const b = new Date(); b.setDate(1); b.setMonth(b.getMonth() + C.wk); return `${MON[b.getMonth()]} ${b.getFullYear()}`; })() : (() => { const b = new Date(); b.setDate(b.getDate() - b.getDay() + C.wk * 7); const e2 = new Date(b); e2.setDate(e2.getDate() + 6); return `${pad2(b.getDate())}.${pad2(b.getMonth() + 1)} - ${pad2(e2.getDate())}.${pad2(e2.getMonth() + 1)}`; })());
+  return h('div', { class: 'wrap' }, pageTitle('cal', 'כל מה שיוצא, במקום אחד. גרירה = תכנון. "תזמן סופית" = שליחה ל-OneUp דרך כל הבדיקות.'),
+    S.err && h('div', { class: 'err' }, S.err), S.msg && h('div', { class: 'okmsg' }, S.msg), calCounters(E),
+    al.length > 0 && h('div', { class: 'card sens' }, h('h3', {}, ic('alert', 18), ` התראות (${al.length})`), h('ul', { class: 'cal-al' }, al.map(a => h('li', { class: a.bad ? 'bad' : '' }, a.t, ' ', h('button', { class: 'lnk', onclick: () => { ACK[a.k] = 1; try { localStorage.setItem('khs_ack', JSON.stringify(ACK)); } catch (e) { } render(); } }, 'אני יודעת'))))),
+    h('div', { class: 'ctl' }, h('button', { class: 'btn ghost', onclick: () => { C.wk--; render(); } }, ic('chev', 14, 'flip'), ' קודם'), h('b', { style: 'min-width:120px;text-align:center' }, lab), h('button', { class: 'btn ghost', onclick: () => { C.wk++; render(); } }, 'הבא ', ic('chev', 14)), h('button', { class: 'btn ghost', onclick: () => { C.wk = 0; render(); } }, 'היום'),
+      h('div', { class: 'tabs', style: 'margin:0' }, [['week', 'שבוע'], ['month', 'חודש']].map(([k, lb]) => h('button', { class: C.mode === k ? 'sel' : '', onclick: () => { C.mode = k; C.wk = 0; render(); } }, lb))),
+      h('button', { class: 'btn ghost', disabled: S.busy, onclick: sugAll }, ic('bolt', 14), ' הצע שיבוץ לכל הממתינים'), placed.length > 0 && h('button', { class: 'btn ok', disabled: S.busy, onclick: commitAll }, `תזמן סופית את ${placed.length} המתוכננים`),
+      h('button', { class: 'btn ghost', onclick: async () => { await loadAll(); render(); } }, ic('refresh', 14))),
+    h('div', { class: 'cal-grid' },
+      h('aside', { class: 'cal-side' }, h('h4', {}, ic('hourglass', 16), ` ממתינים לשיבוץ (${unp.length})`), unp.length ? unp.map(pend) : h('div', { class: 'meta' }, 'אין. מאושר ללא מועד יופיע כאן.'),
+        h('h4', { style: 'margin-top:12px' }, ic('inbox', 16), ` ממתינים לאישור (${tent.length})`), tent.length ? tent.map(pend) : h('div', { class: 'meta' }, 'אין.'),
+        h('div', { class: 'meta', style: 'margin-top:8px' }, 'אפשר לגרור מכאן ללוח. לפריט שלא אושר זה שריון זמני בלבד.')),
+      h('div', {}, C.mode === 'month' ? calMonth(E) : calWeek(E), calDrawer(E))),
+    h('div', { class: 'lgd' }, KINDS.map(x => h('span', { class: 'kb', style: `--kc:${x.c};--kf:${x.fg || '#fff'}` }, ic(x.ic, 12), x.lb)), h('span', { class: 'cb tent', style: '--kc:#777;position:static' }, 'זמני'), h('span', { class: 'cb plan', style: '--kc:#777;position:static' }, 'מתוכנן'), h('span', { class: 'cb sched', style: '--kc:#777;position:static' }, 'מתוזמן')),
+    calRules(), h('p', { class: 'meta' }, S.cal?.generated ? 'לוח עודכן ' + fmtD(S.cal.generated) : ''));
+}
+
 function timelineScreen() {
   const P = S.plan; if (!P) return h('div', { class: 'wrap' }, h('p', { class: 'meta' }, 'תוכנית התזמון עדיין לא נטענה. המחשב המבצע מעדכן אותה כל דקה.'));
   const c = P.capacity, r = P.review;
@@ -1084,7 +1277,7 @@ function setKf(k) {
 function kindCounts() {
   const v = S.view; let arr = null;
   if (v === 'list') arr = bucketAll(S.ktab); else if (v === 'attn') arr = bucketAll('attn'); else if (v === 'manage') arr = manRows().map(r => r.it);
-  else if (v === 'cal' && S.cal) arr = (S.cal.entries || []).map(e => ({ kind: e.kind }));
+  else if (v === 'cal') arr = (S.calEnt || []).filter(e => e.at);
   if (!arr) return {}; const o = {}; for (const i of arr) o[i.kind] = (o[i.kind] || 0) + 1; return o;
 }
 function chipBar() {
@@ -1313,7 +1506,7 @@ async function boot() {
   render();
 }
 sb.auth.onAuthStateChange((ev, session) => { if (ev === 'PASSWORD_RECOVERY') S.recover = true; if (ev === 'SIGNED_IN' && !S.session && !S.th) { S.session = session; setTimeout(boot, 0); } });
-setInterval(async () => { if (S.me && S.view === 'list' && !S.busy && !(document.activeElement && document.activeElement.tagName === 'INPUT')) { await loadAll(); render(); } }, 30000);
+setInterval(async () => { if (S.me && ['list', 'cal', 'attn'].includes(S.view) && !S.busy && !S.cs?.drag && !(document.activeElement && document.activeElement.tagName === 'SELECT') && !(document.activeElement && document.activeElement.tagName === 'INPUT')) { await loadAll(); render(); } }, 30000);
 if (/error(_code|_description)?=/.test(H0)) { S.err = /signup|not.allowed|access_denied|user.not.found/i.test(decodeURIComponent(H0)) ? 'החשבון הזה לא מורשה לאתר. נכנסים רק עם חשבון Google שהוגדר מראש.' : /state/i.test(decodeURIComponent(H0)) ? 'עבר יותר מדי זמן מאז שנפתח דף הכניסה. לחצו שוב על כניסה עם Google.' : 'הכניסה נכשלה. נסו שוב, ואם זה חוזר פנו לגלי.'; history.replaceState(null, '', location.pathname); }
 boot();
 </script>
