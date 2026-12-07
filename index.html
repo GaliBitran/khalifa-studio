@@ -574,7 +574,8 @@ function quotaBar() {
   const one = (nm, o, key) => h('span', {}, nm + ' ', h('b', { class: o.used > o.limit ? 'over' : '' }, `${o.used}/${o.limit}`));
   const over = (q.over || []).map(k => k === 'full' ? 'כתבות מלאות' : 'קטעי חדשות');
   return h('div', { class: 'quota' }, h('span', { class: 'meta' }, 'מכסה חודשית:'), one('כתבות מלאות', q.full), one('קטעי חדשות', q.clip),
-    over.length > 0 && h('span', { class: 'over' }, 'חריגה: ' + over.join(', ') + ' (רק אזהרה - ההחלטה שלך)'));
+    ...(q.over || []).map(k => h('span', { class: 'pill bad', style: 'font-weight:700;font-size:14px' }, 'מעל המכסה (' + (k === 'full' ? q.full.used + '/' + q.full.limit : q.clip.used + '/' + q.clip.limit) + ')' + (k === 'full' ? ' - כתבות מלאות' : ' - קטעי חדשות'))),
+    over.length > 0 && h('span', { class: 'meta' }, 'סימון בלבד - לא חוסם ולא מזיז שום פריט.'));
 }
 function sensBox(it) {            // 07.12 (Gali): a visible mark + the reasons only. No checkbox, no separate approval, never blocks the ordinary approve.
   const s = it.sensitive; if (!s) return null;
