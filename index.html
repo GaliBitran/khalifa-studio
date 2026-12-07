@@ -149,6 +149,7 @@ function whenHint(it, d) {
 }
 const fmtD = iso => iso ? new Date(iso).toLocaleString('he-IL', { timeZone: TZ, day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
 const ilParts = d => { const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: TZ, weekday: 'short', hour: '2-digit', hour12: false }).formatToParts(d).map(x => [x.type, x.value])); return { wd: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].indexOf(p.weekday), hour: +p.hour % 24 }; };
+const isAdm = () => S.me?.role === 'admin';      // 07.12 (Gali): the proposed publishing time is shown to Gali (admin) only; Khalifa sees no date fields
 const canEdit = () => S.me && (S.me.role === 'admin' || S.me.role === 'editor');
 const STAGE = { review: ['ממתין לך', ''], approved: ['אושר, בדרך לפרסום', 'ok'], building: ['אושר, הסרטון נבנה', 'warn'], scheduled: ['מתוזמן', 'ok'], published: ['פורסם', 'ok'], rejected: ['נגנז', 'bad'], problem: ['דורש טיפול', 'bad'], rework: ['Claude מטפל בהערה', 'warn'], decision: ['צריך את ההחלטה שלך', 'bad'] };
 const KIND = { translate: 'תרגום', episode_reel: 'ריל מהפרק', lecture_reel: 'ריל מההרצאה', news_clip: 'קטע חדשות', news_full: 'כתבה מלאה ליוטיוב' };
@@ -269,7 +270,7 @@ async function openItem0(id) {
     caps: (!stale && d?.caps) || (it.caps || []).map(c => ({ ...c })),
     texts: { telegram: '', x: '', post_he: '', post_ar: '', ...((d && d.texts) || {}) } };
   adoptTexts(it, S.draft);
-  S.draft.when = S.sug?.[id]?.at || ''; S.draft.whenDef = S.draft.when; S.draft.whenSug = S.draft.when;      // 07.12 (Gali): proposed publishing time, pre-filled
+  S.draft.when = isAdm() ? (S.sug?.[id]?.at || '') : ''; S.draft.whenDef = S.draft.when; S.draft.whenSug = S.draft.when;      // 07.12 (Gali): proposed publishing time, pre-filled
   S.draft.nets = Object.assign(Object.fromEntries(NETS.map(n => [n[0], true])), S.draft.texts._nets || {}); Object.keys(S.cur?.net_status || {}).forEach(k => { if (S.cur.net_status[k]?.state === 'na') S.draft.nets[k] = false; });
   if (it.video_path) { const { data: u } = await sb.storage.from('media').createSignedUrl(it.video_path, 3600); S.videoUrl = u?.signedUrl || null; }
   render(); window.scrollTo(0, 0); startPoll();
@@ -490,7 +491,7 @@ function itemScreen() {
     ed && h('p', { class: 'hint' }, 'אפשר לאשר את ההצעה כמו שהיא, בלי לשנות כלום. אם רוצים לשנות: מה שנכתב בתיבות הטקסט הוא הנחיה לקלוד - לחץ "בנה מחדש עם התיקונים", קלוד ינסח לפי ההנחיה, תראה את התוצאה כאן ואז תאשר. '),
     ed && pickCard(it),
     ed && h('div', { class: 'card' }, h('h3', {}, 'לאן לפרסם'), h('p', { class: 'hint' }, 'סמן את הרשתות שהקטע יעלה אליהן. רשת שלא סומנה לא תקבל כלום.'), NETS.map(netRow)),
-    ed && h('div', { class: 'card' }, h('h3', {}, 'מועד פרסום'), h('p', { class: 'hint' }, whenHint(it, d)), when,
+    ed && isAdm() && h('div', { class: 'card' }, h('h3', {}, 'מועד פרסום (מוצג לגלי בלבד)'), h('p', { class: 'hint' }, whenHint(it, d)), when,
       h('p', { class: 'hint' }, 'זה המועד שיתוזמן באישור, לכל הרשתות שסומנו. אפשר לשנות; אם לא תשנה, ההצעה היא מה שיתוזמן.'),
       d.whenSug && h('button', { class: 'btn ghost', id: 'whenreset', style: 'padding:6px 12px;font-size:.85rem;' + (d.when === d.whenSug ? 'display:none' : ''), onclick: () => { d.when = d.whenSug; when.value = d.when.replace(' ', 'T'); document.getElementById('whenreset').style.display = 'none'; } }, 'חזרה להצעה')),
     (ed ? d.nets.telegram : true) && h('div', { class: 'card' }, h('h3', {}, 'טלגרם (ריבוע 1:1)'),
@@ -626,7 +627,7 @@ function pkgScreen() {
     S.coverUrl && h('img', { src: S.coverUrl, style: 'max-width:160px;border-radius:10px;border:1px solid var(--line)' }),
     dt.colour && h('p', { class: 'meta' }, 'צבע השער השבוע: ' + dt.colour),
     ed && dt.approval_only && h('div', { class: 'card' }, h('h3', {}, 'מה מבקשים ממך'), h('p', { class: 'hint' }, 'לבדוק את הסרטון ואת הטקסטים, לתקן ערבית (בכתוביות ובטקסט) ולסמן: מאושר לשיגור או לא מאושר. את הלו״ז קובעים בנפרד.')),
-    ed && !dt.approval_only && h('div', { class: 'card' }, h('h3', {}, 'לאן לפרסם'), (dt.offered || []).map(netRow), h('label', {}, 'מועד פרסום'), when, h('p', { class: 'hint' }, d.whenDef && d.whenDef === d.whenSug ? whenHint(it, d) : (d.whenDef ? 'ההצעה מראש: ' + fmtL(d.whenDef) + ' (לפי תכנון הפרק).' : whenHint(it, d))), h('p', { class: 'hint' }, 'זה המועד שיתוזמן באישור. אפשר לשנות; אם לא תשנה, ההצעה היא מה שיתוזמן. שבת (שישי 16:00 עד שבת 08:00) לא מתאפשרת.')),
+    ed && !dt.approval_only && h('div', { class: 'card' }, h('h3', {}, 'לאן לפרסם'), (dt.offered || []).map(netRow), ...(isAdm() ? [h('label', {}, 'מועד פרסום'), when, h('p', { class: 'hint' }, d.whenDef && d.whenDef === d.whenSug ? whenHint(it, d) : (d.whenDef ? 'ההצעה מראש: ' + fmtL(d.whenDef) + ' (לפי תכנון הפרק).' : whenHint(it, d))), h('p', { class: 'hint' }, 'זה המועד שיתוזמן באישור. אפשר לשנות; אם לא תשנה, ההצעה היא מה שיתוזמן. שבת (שישי 16:00 עד שבת 08:00) לא מתאפשרת.')] : [])),
     it.kind !== 'news_full' && h('div', { class: 'card' }, h('h3', {}, 'טקסט הפוסט'), h('p', { class: 'hint' }, 'עברית מלאה, ואחריה תרגום מלא לערבית, באותו פוסט.'), h('label', {}, 'עברית'), heBox, h('label', {}, 'ערבית'), arBox),
     on('x') && it.kind !== 'news_full' && h('div', { class: 'card' }, h('h3', {}, 'X'), d.xAuto && h('p', { class: 'hint' }, d.xAuto + ' זה מה שיעלה - אפשר לערוך.'), xBox, xCount),
     (on('yt') || it.kind === 'news_full') && h('div', { class: 'card' }, h('h3', {}, 'יוטיוב'), h('label', {}, 'כותרת'), ytT, it.kind === 'news_full' && h('div', {}, h('label', {}, 'תיאור'), ytD, h('label', {}, 'פלייליסט'), h('select', { disabled: !ed, onchange: e => { d.texts._pl = e.target.value; queueSave(); } }, (dt.playlists || []).map(x => h('option', { value: x.id, selected: x.id === (d.texts._pl || dt.playlist?.id) }, x.name))))),
