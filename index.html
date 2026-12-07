@@ -451,7 +451,7 @@ const isAdm = () => S.me?.role === 'admin';      // 07.12 (Gali): the proposed p
 const canEdit = () => S.me && (S.me.role === 'admin' || S.me.role === 'editor');      // may open a new request (both)
 const STAGE = { review: ['ממתין לך', ''], approved: ['אושר, בדרך לפרסום', 'ok'], building: ['אושר, הסרטון נבנה', 'warn'], scheduled: ['מתוזמן', 'ok'], published: ['פורסם', 'ok'], rejected: ['נגנז', 'bad'], problem: ['דורש טיפול', 'bad'], rework: ['Claude מטפל בהערה', 'warn'], decision: ['צריך את ההחלטה שלך', 'bad'] };
 const KIND = { translate: 'תרגום', episode_reel: 'ריל מהפרק', lecture_reel: 'ריל מההרצאה', news_clip: 'קטע חדשות', news_full: 'כתבה מלאה ליוטיוב' };
-const PNETS = { tt: ['טיקטוק', '9:16'], fb: ['פייסבוק', '9:16'], ig: ['אינסטגרם', '9:16'], yt: ['יוטיוב', '9:16'], li: ['לינקדאין', '9:16'], x: ['X', '9:16'] };
+const PNETS = { tt: ['טיקטוק', '9:16'], fb: ['פייסבוק', '9:16'], ig: ['אינסטגרם', '9:16'], yt: ['יוטיוב', '9:16'], x: ['X', '9:16'] };
 const NETS = [['telegram', 'טלגרם', '1:1'], ['x', 'X', '1:1'], ['ig_story', 'סטורי באינסטגרם', '9:16'], ['fb_story', 'סטורי בפייסבוק', '9:16'], ['tiktok', 'טיקטוק', '9:16']];
 const NSTATE = { approved: ['אושר, ממתין לפרסום', 'warn'], scheduled: ['אושר, מתוזמן', 'ok'], published: ['פורסם', 'ok'], problem: ['בעיה', 'bad'], off: ['לא נבחר', 'off'], na: ['לא זמין', 'off'] };
 const stageLabel = i => i.stage === 'approved' && i.data?.hold ? 'מאושר לשיגור, ממתין ללו״ז' : i.stage === 'scheduled' && i.scheduled_at ? 'אושר, מתוזמן ל-' + fmtD(i.scheduled_at) : i.stage === 'approved' && i.scheduled_at ? 'אושר, מתוזמן ל-' + fmtD(i.scheduled_at) : STAGE[i.stage][0];
@@ -989,8 +989,8 @@ function slotChip(e) {
 }
 
 // ---------- 07.12 (Gali): management board - what goes out, on which channel, when (admin only) ----------
-const CH = { telegram: 'טלגרם', x: 'X', ig_story: 'סטורי', fb_story: 'סטורי', tiktok: 'טיקטוק', tt: 'טיקטוק', fb: 'פייסבוק', ig: 'אינסטגרם', yt: 'יוטיוב', li: 'לינקדאין' };
-const CHANNELS = ['טלגרם', 'X', 'אינסטגרם', 'פייסבוק', 'סטורי', 'טיקטוק', 'יוטיוב', 'לינקדאין'];
+const CH = { telegram: 'טלגרם', x: 'X', ig_story: 'סטורי', fb_story: 'סטורי', tiktok: 'טיקטוק', tt: 'טיקטוק', fb: 'פייסבוק', ig: 'אינסטגרם', yt: 'יוטיוב' };
+const CHANNELS = ['טלגרם', 'X', 'אינסטגרם', 'פייסבוק', 'סטורי', 'טיקטוק', 'יוטיוב'];
 const MST = { wait: ['ממתין לח׳ליפה', ''], hold: ['מאושר, ממתין לתזמון', 'warn'], sched: ['מתוזמן', 'ok'], pub: ['פורסם', 'ok'], fail: ['נכשל / דורש טיפול', 'bad'], flag: ['דגל על המועד', 'bad'] };
 const ilStr = iso => { if (!iso) return ''; const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(new Date(iso)).map(x => [x.type, x.value])); return `${p.year}-${p.month}-${p.day} ${p.hour === '24' ? '00' : p.hour}:${p.minute}`; };
 function manRows() {
@@ -1061,6 +1061,7 @@ const ymd = d => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate(
 const ilNow = () => ilStr(new Date().toISOString());
 const dowOf = s => new Date(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10)).getDay();      // 0=Sun..6=Sat
 const minOf = s => Math.round(new Date(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10), +s.slice(11, 13), +s.slice(14, 16)).getTime() / 60000);
+const isReelE = e => ['episode_reel', 'lecture_reel', 'news_clip', 'archive'].includes(e.kind);      // 07.12 (Gali): two reels on one day need >= 3 hours between them (Telegram/stories keep the 12-minute rule)
 const hasTg = e => ['translate', 'archive', 'fixed'].includes(e.kind) || (e.nets || []).some(n => /telegram|טלגרם/.test(n));
 function guessKind(g) {
   const t = g.title || '', n = g.nets || [];
@@ -1095,8 +1096,10 @@ function calCheck(id, at, E) {
   if (d === 4 && ((hr === 8 && mn >= 45) || (hr === 9 && mn <= 30))) return 'חמישי 08:45-09:30 שמור לניוזלטר.';
   const me = E.find(e => e.id === id) || { kind: 'translate' };
   if (hasTg(me)) for (const e of E) if (e.id !== id && e.at && hasTg(e) && e.state !== 'tent' && Math.abs(minOf(e.at) - minOf(at)) < 12) return `פחות מ-12 דק׳ מ-${e.title.slice(0, 24)} (${e.at.slice(11)}).`;
+  if (isReelE(me)) for (const e of E) if (e.id !== id && e.at && isReelE(e) && e.state !== 'tent' && !(e.nets || []).some(n => /story/i.test(n)) && Math.abs(minOf(e.at) - minOf(at)) < 180) return `בין שני רילסים צריך לפחות 3 שעות: "${e.title.slice(0, 24)}" ב-${e.at.slice(8, 10)}.${e.at.slice(5, 7)} ${e.at.slice(11)}. אפשר מ-${hmPlus(e.at, 180)} או עד ${hmPlus(e.at, -180)}.`;
   return '';
 }
+const hmPlus = (s, m) => { const t = minOf(s) + m, d = new Date(t * 60000); return `${pad2(d.getHours())}:${pad2(d.getMinutes())}`; };
 function slotIn(id, day, hr, E) {
   let first = '';
   for (const m of [0, 12, 24, 36, 48]) { const at = `${day} ${pad2(hr)}:${pad2(m)}`, why = calCheck(id, at, E); if (!why) return { at }; first = first || why; }
@@ -1116,6 +1119,8 @@ function calAlerts(E) {
   for (const e of E) if (e.state === 'fail') out.push({ k: 'f:' + e.id, t: `"${e.title}" - ${e.it?.status_note || 'דורש טיפול'}`, bad: 1 });
   const tg = E.filter(e => e.at && e.at >= now && hasTg(e) && ['sched', 'ext', 'fixed', 'plan'].includes(e.state)).sort((a, b) => a.at.localeCompare(b.at));
   for (let i = 1; i < tg.length; i++) if (minOf(tg[i].at) - minOf(tg[i - 1].at) < 12) out.push({ k: 'g:' + tg[i].id, t: `פחות מ-12 דק׳ בין "${tg[i - 1].title.slice(0, 22)}" ל-"${tg[i].title.slice(0, 22)}" (${fmtL(tg[i].at)})` });
+  const rl = E.filter(e => e.at && e.at >= now && isReelE(e) && ['sched', 'ext', 'fixed', 'plan'].includes(e.state)).sort((a, b) => a.at.localeCompare(b.at));
+  for (let i = 0; i < rl.length; i++) for (let j = i + 1; j < rl.length && rl[j].at.slice(0, 10) === rl[i].at.slice(0, 10); j++) if (minOf(rl[j].at) - minOf(rl[i].at) < 180) out.push({ k: 'rg:' + rl[i].id + rl[j].id, t: `פחות מ-3 שעות בין שני רילסים: "${rl[i].title.slice(0, 22)}" (${rl[i].at.slice(11)}) ו-"${rl[j].title.slice(0, 22)}" (${rl[j].at.slice(11)}) ב-${rl[j].at.slice(8, 10)}.${rl[j].at.slice(5, 7)}`, bad: 1 });
   for (const e of E) if (e.kind === 'archive' && e.at >= now) for (const o of E) if (o.kind === 'episode_reel' && o.at && o.at.slice(0, 13) === e.at.slice(0, 13)) out.push({ k: 'a:' + e.id, t: `ארכיון וריל פרק באותה שעה (${fmtL(e.at)})` });
   for (let i = 1; i <= 3; i++) { const d = new Date(); d.setDate(d.getDate() + i); const ds = ymd(d); if (d.getDay() === 6) continue; if (!E.some(e => e.at && e.at.slice(0, 10) === ds && e.kind !== 'fixed' && e.state !== 'tent')) out.push({ k: 'h:' + ds, t: `ביום ${DAYS_HE[d.getDay()]} ${ds.slice(8)}.${ds.slice(5, 7)} אין אף פריט תוכן מתוזמן` }); }
   const old = E.filter(e => e.state === 'tent' && e.it && Date.now() - new Date(e.it.received_at) > 24 * 3600e3);
@@ -1170,7 +1175,7 @@ function calDrawer(E) {
 function calRules() {
   const R = S.cal?.rules; if (!R) return null; const DW = ['שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת', 'ראשון'];
   return h('details', { class: 'card arch-d' }, h('summary', {}, 'כללי המערכת (קריאה בלבד - נאכפים בקוד)'), h('div', { class: 'bd' },
-    h('ul', {}, h('li', {}, `ערוץ פעיל ${pad2(R.hours[0])}:00-${pad2(R.hours[1])}:00, מרווח ${R.gap_min} דק׳ בין פוסטי טלגרם, סלוט כל ${R.step_min} דק׳.`), h('li', {}, 'שבת: אין פרסום משישי 16:00 עד שבת 08:00.'),
+    h('ul', {}, h('li', {}, `ערוץ פעיל ${pad2(R.hours[0])}:00-${pad2(R.hours[1])}:00, מרווח ${R.gap_min} דק׳ בין פוסטי טלגרם, סלוט כל ${R.step_min} דק׳.`), h('li', {}, 'שבת: אין פרסום משישי 16:00 עד שבת 08:00.'), h('li', {}, `בין שני רילסים באותו יום (פוסטי פיד/ריל ב-OneUp, כולל מהארכיון): לפחות ${R.reel_gap_h || 3} שעות, למשל 17:30 ו-20:30. לא חל על טלגרם וסטורי.`),
       ...(R.editions || []).map(e => h('li', {}, `${e.name}: ${e.start}${e.end ? '-' + e.end : ''} (${(e.days || []).map(d => DW[d]).join(', ')})`)), h('li', {}, 'ניוזלטר קבוע: חמישי 09:00 (08:45-09:30 חסום).'),
       h('li', {}, `מכסות חודשיות (אזהרה בלבד): כתבות מלאות ${R.limits.full}, קטעי חדשות ${R.limits.clip}.`), h('li', {}, 'סדרה F: ימי שלישי, עד 2 ביום. ריל נגזר לא באותו יום של האב ולא לפניו.'),
       h('li', {}, 'דחיפה אוטומטית ל-OneUp מהלוח: ', h('b', {}, S.cal.autopush ? 'פעילה' : 'כבויה'), ' (נדלקת רק באישור של גלי: calendar_autopush ב-site/config.json).'))));
