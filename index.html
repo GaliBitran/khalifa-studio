@@ -214,12 +214,12 @@ async function sendAction(type, payload, item_id = S.cur?.id) {
   const { data, error } = await sb.from('actions').insert({ item_id, type, payload, user_email: S.me.email }).select().single();
   if (error) { S.busy = false; S.err = 'הפעולה לא נשלחה: ' + error.message; render(); return null; }
   S.msg = 'נשלח. מחכה לאישור מהמחשב שמבצע...'; render();
-  for (let i = 0; i < 60; i++) {                      // the Mac polls every minute
+  for (let i = 0; i < 150; i++) {                     // the Mac polls every minute (07.12: wait up to 10 min, was 4)
     await new Promise(r => setTimeout(r, 4000));
     const { data: a } = await sb.from('actions').select('done_at,ok,result').eq('id', data.id).single();
     if (a?.done_at) { S.busy = false; await loadAll(); if (a.ok) { S.msg = a.result || 'בוצע.'; S.err = null; } else { S.err = a.result || 'הפעולה נכשלה.'; S.msg = null; } render(); return a; }
   }
-  S.busy = false; S.msg = 'הפעולה נרשמה ותתבצע כשהמחשב המבצע יתחבר. אפשר לסגור את הדף.'; await loadAll(); render(); return null;
+  S.busy = false; S.msg = 'הפעולה נרשמה ועדיין לא בוצעה (המחשב המבצע עסוק). אל תלחץ שוב - היא תתבצע לבד. בדוק את הסטטוס בעוד כמה דקות.'; await loadAll(); render(); return null;
 }
 
 // ---------- screens ----------
