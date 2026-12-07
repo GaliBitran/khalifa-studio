@@ -5,11 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <link rel="icon" type="image/png" href="favicon.png">
-<meta name="theme-color" content="#FFD21F">
+<meta name="theme-color" content="#1f2a44">
 <title>סטודיו ח׳ליפה</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;900&family=Suez+One&family=Noto+Naskh+Arabic:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;900&family=Frank+Ruhl+Libre:wght@500;700;900&family=Noto+Naskh+Arabic:wght@400;600&display=swap" rel="stylesheet">
 <style>
 :root{--ink:#14171c;--ink2:#4b5563;--paper:#f5f1e8;--card:#fffdf8;--line:#ded7c6;--blue:#1677c7;--blue-soft:#e3f1fc;--ok:#1d7a4f;--warn:#b45309;--bad:#b3261e;--changed:#fff3c4;--r:14px}
 *{box-sizing:border-box}
@@ -245,6 +245,122 @@ nav.menu::-webkit-scrollbar{display:none}
 .cmo .dots{display:flex;gap:3px;flex-wrap:wrap;margin-top:4px}.dot2{min-width:20px;height:20px;border-radius:10px;border:1.5px solid var(--ink);color:#fff;font-size:11px;font-weight:700;text-align:center;line-height:17px;padding:0 4px}
 .flip{transform:scaleX(-1)}
 @media(max-width:900px){.cal-grid{grid-template-columns:1fr}.cal-side{position:static;max-height:none}}
+/* ===== 07.12 refined layer (Gali: "קצת מכוער" -> calm, professional, premium). Ivory paper, ink navy, antique-gold hairlines, soft depth. Fixed menu colours / content-type colours unchanged. ===== */
+:root{--ink:#1b2130;--ink2:#5d6575;--paper:#f6f3ec;--card:#fffefb;--line:#e6e0d2;--line2:#d9d1bd;--navy:#1f2a44;--gold:#a8832e;--gold-soft:#f4edda;--yel:#e9c46a;--blue:#1f2a44;--blue-soft:#eef1f7;--grn:#1f6b4a;--bad:#b3261e;--r:14px;--sh:0 1px 2px rgba(27,33,48,.05),0 10px 28px -14px rgba(27,33,48,.18);--sh2:0 2px 4px rgba(27,33,48,.06),0 16px 36px -14px rgba(27,33,48,.26);--serif:"Frank Ruhl Libre","Suez One",Georgia,serif}
+html,body{background:var(--paper);background-image:radial-gradient(1200px 520px at 85% -120px,rgba(168,131,46,.10),transparent 70%),radial-gradient(900px 420px at 0% 0,rgba(31,42,68,.05),transparent 70%);background-attachment:fixed;color:var(--ink);font-family:Heebo,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+h1,h2,h3,.brand b,.empty b,.cnt b,.kh-strip b{font-family:var(--serif);font-weight:700;letter-spacing:-.005em}
+h3{font-size:1.12rem}
+.card{border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh);background:var(--card)}
+.card.sens,.card.note{box-shadow:var(--sh)}
+textarea,input[type=text],input[type=email],input[type=password],input[type=datetime-local],input[type=date],select{border:1px solid var(--line2);border-radius:10px;background:#fff}
+textarea:focus,input:focus,select:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 3px rgba(168,131,46,.18)}
+.btn{border:1px solid var(--navy);border-radius:11px;box-shadow:0 1px 2px rgba(27,33,48,.12);background:var(--navy);color:#fff;font-weight:600;transition:background .15s,box-shadow .15s,transform .1s}
+.btn:hover:not(:disabled){transform:none;background:#2b3858;box-shadow:0 4px 12px -4px rgba(31,42,68,.4)}
+.btn:active:not(:disabled){transform:translateY(1px);box-shadow:none}
+.btn.blue{background:var(--gold);border-color:var(--gold);color:#fff}.btn.blue:hover:not(:disabled){background:#946f22}
+.btn.ok{background:var(--grn);border-color:var(--grn);color:#fff}.btn.ok:hover:not(:disabled){background:#185a3d}
+.btn.ghost{background:#fff;color:var(--ink);border:1px solid var(--line2);box-shadow:none}.btn.ghost:hover:not(:disabled){background:#f7f3e8;border-color:var(--gold)}
+.btn.bad{background:#fff;color:var(--bad);border:1px solid #e3b5b0;box-shadow:none}.btn.bad:hover:not(:disabled){background:#fdf0ee}
+.bar{border-top:1px solid var(--line2);background:rgba(255,254,251,.94);backdrop-filter:blur(10px);box-shadow:0 -10px 30px -18px rgba(27,33,48,.3)}
+.back{color:var(--navy);text-decoration:none;font-weight:600}.back:hover{color:var(--gold)}
+.pill{border:1px solid color-mix(in srgb,currentColor 35%,transparent);background:#fff;font-weight:500}
+.pill.ok{background:#e8f4ed}.pill.warn{background:#fcf1de}.pill.bad{background:#fcebe9}
+.tabs button{border:1px solid var(--line2);background:#fff}.tabs button.sel{background:var(--navy);color:#fff;border-color:var(--navy);box-shadow:none}
+.quota{border:1px solid var(--line);background:#fff;border-radius:12px}
+.kind{background:#f0ebdd}
+.banner{border-radius:12px}
+.center .logo-big{border:1px solid var(--line2);border-radius:18px;box-shadow:var(--sh2)}
+.center h1{font-size:34px}
+/* header + fixed menu */
+.top2{background:rgba(255,254,251,.9);backdrop-filter:saturate(1.3) blur(14px);border-bottom:1px solid var(--line);box-shadow:0 8px 24px -20px rgba(27,33,48,.5)}
+.top2::after{content:"";position:absolute;inset-inline:0;bottom:-1px;height:2px;background:linear-gradient(90deg,transparent,var(--gold) 20%,var(--gold) 80%,transparent);opacity:.55;pointer-events:none}
+.brand img{border:1px solid var(--line2);border-radius:12px;box-shadow:0 2px 8px -2px rgba(27,33,48,.25)}
+.brand b{font-size:24px;color:var(--navy)}
+.brand small{letter-spacing:.14em;color:var(--gold);font-weight:600;font-size:11px}
+.hbtn{border:1px solid var(--line2);box-shadow:none;background:#fff;font-weight:600;color:var(--ink)}
+.hbtn:hover{transform:none;box-shadow:none;background:#f7f3e8;border-color:var(--gold)}
+.hbtn.plus{background:var(--navy);border-color:var(--navy);color:#fff}.hbtn.plus:hover{background:#2b3858}
+.hbtn.on{background:var(--gold);border-color:var(--gold);color:#fff}
+.hbtn.pv{background:var(--gold-soft);border-color:#e1d3ab}.hbtn.pv.on{background:var(--gold);color:#fff}
+.hbtn.quiet{border-color:transparent;background:transparent;color:var(--ink2)}
+.wdot i{border:0;width:9px;height:9px;box-shadow:0 0 0 3px rgba(61,220,132,.18)}.wdot i:not(.on){box-shadow:0 0 0 3px rgba(255,107,94,.2)}
+.who{font-size:12px;font-weight:600;border-radius:999px;padding:4px 12px;border:1px solid transparent;white-space:nowrap}
+.who.gali{background:#f3e9f0;color:#7a3b69;border-color:#e4cfdd}.who.kh{background:#e4f2ee;color:#1b6b59;border-color:#c3e0d7}
+nav.menu{gap:14px;padding:2px 0 10px;align-items:stretch}
+.mg{display:flex;flex-direction:column;gap:5px;min-width:0}
+.mg-kh{flex:3 1 0}.mg-gali{flex:5 1 0}
+.mgl{display:flex;align-items:center;gap:8px;font-size:11.5px;font-weight:600;color:var(--ink2);letter-spacing:.04em}
+.mgl i{flex:none;width:7px;height:7px;border-radius:50%;background:var(--gc,#1b6b59)}.mg-gali .mgl{--gc:#7a3b69}
+.mgl::after{content:"";flex:1;height:1px;background:var(--line)}
+.mgi{display:flex;gap:4px}
+.mi{flex:1 1 0;min-width:70px;max-width:none;border:1px solid transparent;border-radius:12px;padding:6px 4px 7px;gap:5px;background:transparent;transition:background .15s,border-color .15s}
+.mi .mt{width:40px;height:36px;border-radius:11px;background:color-mix(in srgb,var(--mc) 13%,#fff);color:var(--mc);border:1px solid color-mix(in srgb,var(--mc) 28%,transparent);box-shadow:none}
+.mi .ml{font-weight:600;font-size:12.5px;color:var(--ink2)}
+.mi:hover{background:#f4efe3}
+.mi.on{background:#fff;border-color:var(--line2);box-shadow:0 6px 16px -10px rgba(27,33,48,.45)}
+.mi.on .mt{background:var(--mc);color:#fff;border-color:var(--mc)}
+.mi.on .ml{color:var(--ink)}
+.mi.on::after{content:"";position:absolute;inset-inline:22%;bottom:-1px;height:3px;border-radius:3px;background:var(--mc)}
+.mi .bdg{background:var(--navy);color:#fff;border:2px solid #fffefb;top:-7px;inset-inline-start:-7px;min-width:19px;height:19px;line-height:15px;font-size:11px;font-weight:700}
+.mi.sep{margin-inline-start:0}.mi.sep::before{display:none}
+.kbar{gap:6px;padding:0 0 10px}
+.kbar .lbl{color:var(--ink2);font-weight:600}
+.kc{border:1px solid var(--line2);background:#fff;font-weight:600;padding:3px 11px 3px 9px;color:var(--ink)}
+.kc:hover{background:#f7f3e8}
+.kc.on{background:color-mix(in srgb,var(--kc,var(--navy)) 12%,#fff);color:var(--ink);border-color:var(--kc,var(--navy));box-shadow:inset 0 0 0 1px var(--kc,var(--navy))}
+.kc.on .ic{color:var(--kc,var(--navy))}
+.kc i{background:var(--navy);color:#fff}.kc.on i{background:var(--kc,var(--navy));color:var(--kf,#fff)}
+.kc.all.on{background:var(--navy);color:#fff;border-color:var(--navy);box-shadow:none}.kc.all.on .ic{color:#fff}.kc.all.on i{background:#fff;color:var(--navy)}
+.kb{background:color-mix(in srgb,var(--kc) 14%,#fff);color:color-mix(in srgb,var(--kc) 78%,#000);border:1px solid color-mix(in srgb,var(--kc) 38%,transparent);font-weight:600}
+/* page title + responsibility */
+.ptw{margin:20px 0 12px}
+.pt{margin:0}
+.pt .ptic{width:46px;height:46px;border-radius:13px;background:color-mix(in srgb,var(--mc) 13%,#fff);color:var(--mc);border:1px solid color-mix(in srgb,var(--mc) 30%,transparent);box-shadow:none}
+.pt .ptt{flex:1;min-width:0}
+.pt h2{font-size:30px;line-height:1.1;color:var(--navy)}
+.own{display:inline-flex;align-items:center;gap:7px;font-size:12.5px;font-weight:700;border-radius:999px;padding:5px 13px;white-space:nowrap;border:1px solid transparent;flex:none}
+.own i{width:7px;height:7px;border-radius:50%;background:currentColor}
+.own.kh{background:#e4f2ee;color:#1b6b59;border-color:#c3e0d7}.own.gali{background:#f3e9f0;color:#7a3b69;border-color:#e4cfdd}
+.robn{display:flex;align-items:flex-start;gap:9px;margin:10px 0 2px;padding:9px 13px;border-radius:11px;background:#f1efe8;border:1px dashed var(--line2);color:var(--ink2);font-size:13.5px;line-height:1.5}
+.robn .ic{margin-top:2px;color:var(--gold)}
+.mem{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.empty{border:1px dashed var(--line2);background:rgba(255,254,251,.7);border-radius:var(--r)}
+.empty .ic{color:var(--mc,var(--gold))}
+.empty b{color:var(--navy)}
+/* rows */
+.rc{border-inline-start:4px solid var(--kc,var(--navy));border-radius:var(--r);transition:box-shadow .15s,transform .15s}
+.rc:hover{box-shadow:var(--sh2)}
+.rc-main:hover{background:#fbf8ef}
+.rc .t{font-weight:600;font-size:17.5px;color:var(--ink)}
+.rc-go{color:var(--line2)}.rc-main:hover .rc-go{color:var(--gold)}
+.idtag{background:#f0ebdd}
+.kh-th{border:1px solid var(--line2);border-radius:10px;box-shadow:0 2px 8px -3px rgba(27,33,48,.3)}
+.kh-strip{border:1px solid #bddfcd;background:#eef7f1;box-shadow:none;border-radius:var(--r)}
+.arch-d summary{color:var(--gold)}
+/* schedule board */
+.cnt{border:1px solid var(--line);border-inline-start:4px solid var(--kc);box-shadow:var(--sh);background:#fff;border-radius:12px}
+.cnt b{color:var(--navy)}
+.cal-side{border:1px solid var(--line);background:#fff;border-radius:var(--r);box-shadow:var(--sh)}
+.cw{border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh);background:#fff}
+.cwk th{background:#f4efe1;color:var(--navy);border:1px solid var(--line);font-weight:600}.cwk th.today{background:var(--navy);color:#fff}
+.cwk td{border:1px solid #eee8d9}
+.cwk td.hr{background:#faf7ef;color:var(--ink2);font-weight:500}
+.cwk td.today{background:#fdfaf0}
+.cb{border:1px solid color-mix(in srgb,var(--kc) 60%,#000);border-radius:7px;font-weight:500}
+.cb.sel{outline:2px solid var(--navy)}
+.cb.tent{border:1.5px dashed var(--kc);background:#fff;color:var(--ink)}
+.cmo{border:1px solid var(--line);border-radius:12px;overflow:hidden}.cmo th{background:#f4efe1;border:1px solid var(--line);color:var(--navy)}.cmo td{border:1px solid #eee8d9}
+.dot2{border:0}
+.sens{background:#fdf3f1;border:1px solid #ecc2bb;border-radius:12px}
+.scoop{background:#fbf4de;border:1px solid #ead7a0;border-radius:12px}.scoop.warn{background:#fdf3f1;border-color:#ecc2bb}
+.cdr{border-inline-start:4px solid var(--kc)}
+.tl-day.today{border:1px solid var(--gold);box-shadow:0 0 0 2px rgba(168,131,46,.2)}
+.sl{border-radius:8px}
+@media(max-width:900px){.mgl{font-size:10.5px}}
+@media(max-width:640px){nav.menu{gap:8px}.mg-kh,.mg-gali{flex:none}.mi{min-width:62px}.mi .ml{font-size:11px}.pt h2{font-size:23px}.pt{flex-wrap:wrap}.own{font-size:11.5px;padding:4px 10px}.who{display:none}.mgl{font-size:10px}}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.wrap>*{animation:rise .35s ease both}.wrap>*:nth-child(2){animation-delay:.04s}.wrap>*:nth-child(3){animation-delay:.08s}.wrap>*:nth-child(n+4){animation-delay:.12s}
+@media(prefers-reduced-motion:reduce){.wrap>*{animation:none}}
 </style>
 </head>
 <body>
@@ -332,7 +448,7 @@ function whenCard(it, d) {
       fl && h('button', { class: 'btn ghost', style: 'margin-inline-start:8px', onclick: () => setWhenFlag(it, d, '') }, 'הסר דגל')));
 }
 const isAdm = () => S.me?.role === 'admin';      // 07.12 (Gali): the proposed publishing time is shown to Gali (admin) only; Khalifa sees no date fields
-const canEdit = () => S.me && (S.me.role === 'admin' || S.me.role === 'editor');
+const canEdit = () => S.me && (S.me.role === 'admin' || S.me.role === 'editor');      // may open a new request (both)
 const STAGE = { review: ['ממתין לך', ''], approved: ['אושר, בדרך לפרסום', 'ok'], building: ['אושר, הסרטון נבנה', 'warn'], scheduled: ['מתוזמן', 'ok'], published: ['פורסם', 'ok'], rejected: ['נגנז', 'bad'], problem: ['דורש טיפול', 'bad'], rework: ['Claude מטפל בהערה', 'warn'], decision: ['צריך את ההחלטה שלך', 'bad'] };
 const KIND = { translate: 'תרגום', episode_reel: 'ריל מהפרק', lecture_reel: 'ריל מההרצאה', news_clip: 'קטע חדשות', news_full: 'כתבה מלאה ליוטיוב' };
 const PNETS = { tt: ['טיקטוק', '9:16'], fb: ['פייסבוק', '9:16'], ig: ['אינסטגרם', '9:16'], yt: ['יוטיוב', '9:16'], li: ['לינקדאין', '9:16'], x: ['X', '9:16'] };
@@ -359,9 +475,9 @@ async function setDone(it, on, fromItem) {
   } catch (e) { S.err = 'הסימון לא נשמר: ' + (e.message || e); }
   S.busy = false; render();
 }
-const doneBtn = (it, cls = 'btn ghost') => SHOW_DONE && canEdit() && (it.stage === 'review' || it.stage === 'decision') ? h('button', { class: cls, style: 'padding:8px 12px;font-size:.85rem', disabled: S.busy, onclick: e => { e.stopPropagation(); setDone(it, !isDone(it), S.view === 'item'); } }, isDone(it) ? 'החזר ל"ממתינים לך"' : 'סיימתי') : null;
+const doneBtn = (it, cls = 'btn ghost') => SHOW_DONE && canAct(it) && (it.stage === 'review' || it.stage === 'decision') ? h('button', { class: cls, style: 'padding:8px 12px;font-size:.85rem', disabled: S.busy, onclick: e => { e.stopPropagation(); setDone(it, !isDone(it), S.view === 'item'); } }, isDone(it) ? 'החזר ל"ממתינים לך"' : 'סיימתי') : null;
 function doneBox(it) {
-  if (!SHOW_DONE || !it || !canEdit() || !(it.stage === 'review' || it.stage === 'decision')) return null;
+  if (!SHOW_DONE || !it || !canAct(it) || !(it.stage === 'review' || it.stage === 'decision')) return null;
   return h('div', { class: 'note', style: 'display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:8px 0' },
     h('span', { style: 'flex:1;min-width:200px' }, isDone(it) ? 'סימנת שסיימת לעבוד על הקטע הזה. הוא בלשונית "סיימתי", לא מאושר ולא מתפרסם.' : 'סיימת לעבוד על הקטע ולא מאשר עכשיו? "סיימתי" מעביר אותו הצידה. זה רק סימון, לא אישור ולא פרסום, ואפשר להחזיר.'),
     doneBtn(it, isDone(it) ? 'btn ghost' : 'btn blue'));
@@ -391,7 +507,7 @@ async function loadAll() {
   if (error) { S.err = 'טעינת הקטעים נכשלה: ' + error.message; return; }
   S.plan = (items || []).find(i => i.id === '_plan')?.data || null; S.fin = (items || []).find(i => i.id === '_finance')?.data || null;
   S.sug = (items || []).find(i => i.id === '_suggest')?.data || {}; S.man = (items || []).find(i => i.id === '_manage')?.data || null;
-  S.cal = (items || []).find(i => i.id === '_cal')?.data || null;
+  S.cal = (items || []).find(i => i.id === '_cal')?.data || null; S.mem = (items || []).find(i => i.id === '_members')?.data?.members || null;
   S.items = (items || []).filter(i => !String(i.id).startsWith('_')); S.settings = st;
   const pb = S.pendingBuild;       // the Mac syncs the 'building' state about a minute after the click: keep showing it until the video really changed
   if (pb) { const n = S.items.find(i => i.id === pb.id); if (!n || n.rev !== pb.rev || n.preview?.state === 'failed' || Date.now() - pb.t > 25 * 60e3) S.pendingBuild = null; else if (n.preview?.state !== 'building') n.preview = { state: 'building' }; }
@@ -413,7 +529,7 @@ function urlSync() {              // called from render(): keep the address bar 
 async function openByLink(id) {
   S.deepPending = true;
   try {
-    if (id === '@manage') { S.view = isAdm() ? 'manage' : 'list'; await loadAll(); render(); return true; }
+    if (id === '@manage') { S.view = 'manage'; await loadAll(); render(); return true; }
     if (!S.items.find(i => i.id === id)) { await loadAll(); }
     if (S.items.find(i => i.id === id)) { await openItem(id); return true; }
     S.view = 'list'; S.err = 'הקטע ' + id + ' לא נמצא במערכת (אולי נמחק, או שעוד לא נרשם).'; history.replaceState(null, '', location.pathname + location.search); render(); return false;
@@ -422,7 +538,7 @@ async function openByLink(id) {
 window.addEventListener('popstate', async () => {         // back / forward / pasted link
   if (!S.me) return;
   const id = hashItem();
-  if (/^#\/manage/.test(location.hash)) { if (isAdm()) { clearTimeout(saveT); clearInterval(pollT); if (S.view === 'item') await saveDraft(); S.view = 'manage'; await loadAll(); render(); } return; }
+  if (/^#\/manage/.test(location.hash)) { if (S.me) { clearTimeout(saveT); clearInterval(pollT); if (S.view === 'item') await saveDraft(); S.view = 'manage'; await loadAll(); render(); } return; }
   if (S.view === 'manage') { S.view = 'list'; render(); return; }
   if (id) { if (!S.cur || S.view !== 'item' || S.cur.id !== id) { clearTimeout(saveT); clearInterval(pollT); if (S.view === 'item') await saveDraft(); await openByLink(id); } }
   else if (S.view === 'item') { clearTimeout(saveT); clearInterval(pollT); await saveDraft(); S.view = 'list'; S.msg = S.err = null; await loadAll(); render(); }
@@ -506,12 +622,15 @@ async function syncDraft() {      // the Mac rebuilt the video: new captions/hea
   return true;
 }
 async function saveDraft() {
-  if (!canEdit() || !S.cur || S.cur.stage !== 'review') return;
+  if (!S.cur || !canAct(S.cur) || S.khPreview || S.cur.stage !== 'review') return;
   const d = S.draft; d.texts._nets = d.nets;
   const { error } = await sb.from('drafts').upsert({ item_id: S.cur.id, head_he: d.head_he, head_ar: d.head_ar, caps: d.caps, texts: S.done[S.cur.id] ? { ...d.texts, _done: S.done[S.cur.id] } : d.texts, base_rev: S.cur.rev, updated_by: S.me.user_id, updated_at: new Date().toISOString() });
   const s = document.getElementById('saved'); if (s) s.textContent = error ? 'השמירה נכשלה: ' + error.message : 'נשמר';
 }
+const SCHED_ACT = ['reschedule', 'unschedule', 'login_link'];
 async function sendAction(type, payload, item_id = S.cur?.id) {
+  if (S.khPreview && type !== 'request') { S.err = 'זו תצוגת ח׳ליפה - לצפייה בלבד. אי אפשר לבצע פעולות בשמו.'; S.msg = null; render(); return null; }
+  if (SCHED_ACT.includes(type) && !(type === 'reschedule' && payload?.weight && !payload?.when && !payload?.manage) && !ownsSched()) { S.err = 'התזמון והלו״ז באחריות גלי.'; S.msg = null; render(); return null; }
   S.busy = true; S.err = S.msg = null; render();
   clearTimeout(saveT); if (type === 'approve' || type === 'rebuild') await saveDraft();
   const { data, error } = await sb.from('actions').insert({ item_id, type, payload, user_email: S.me.email }).select().single();
@@ -740,7 +859,7 @@ function reworkBox(it) {
   return h('div', {}, r.note && h('div', { class: 'meta' }, 'ההערה שלך: ' + r.note), h('div', { class: r.ok === false ? 'err' : 'reply' }, (r.ok === false ? 'לא בוצע: ' : 'בוצע: ') + (r.reply || '') + (it.stage === 'review' ? ' - הקטע עדיין לא אושר: בדוק ולחץ "אשר" כדי שיעלה.' : '')));
 }
 function noteCard(it) {
-  if (!canEdit() || it.stage !== 'review') return null;
+  if (!canAct(it) || it.stage !== 'review') return null;
   const box = h('textarea', { rows: 3, placeholder: 'למשל: תחתוך מ-0:12, או: תחליף את הכותרת' }); box.value = S.noteText || ''; box.addEventListener('input', () => S.noteText = box.value);
   return h('div', { class: 'card' }, h('h3', {}, 'הערה לתיקון (זה לא אישור)'), h('p', { class: 'hint' }, 'כתוב מה לשנות. שליחת הערה לא מאשרת את הקטע: הוא יעבור לטיפול, יחזור אליך לבדיקה, ולא יפורסם עד שתלחץ "אשר". אם הקטע בסדר כמו שהוא - אל תכתוב הערה, פשוט לחץ "אשר" למעלה.'), box,
     h('p', {}, h('button', { class: 'btn blue', disabled: S.busy, onclick: async () => { const t = box.value.trim(); if (t.length < 3) { S.err = 'כתוב את ההערה.'; return render(); } if (/מאושר|לאשר|תאשר|אשרתי|לפרסום|לפרסם|תפרסם|תתזמן/.test(t) && !confirm('נראה שהתכוונת לאשר.\n\n"שלח הערה" לא מאשר את הקטע - הוא יחזור אליך לבדיקה ולא יפורסם.\n\nOK = לשלוח בכל זאת כהערה לתיקון.\nביטול = לחזור, ולאשר בכפתור "אשר".')) return; const r = await sendAction('note', { text: t }); if (r?.ok) { S.noteText = ''; S.view = 'list'; S.tab = 'fix'; S.ktab = 'fix'; render(); } } }, 'שלח הערה (לא מאשר)')));
@@ -766,7 +885,7 @@ function decisionScreen() {
     it.source_url && h('p', { class: 'meta' }, h('a', { href: it.source_url, target: '_blank', rel: 'noopener' }, 'פתיחת המקור')),
     h('div', { class: 'card' }, h('div', { style: 'white-space:pre-wrap' }, q.text || ''),
       (q.options || []).map(o => h('label', { class: 'opt' }, h('input', { type: 'radio', name: 'dq', onchange: () => sel.key = o.key }), h('span', {}, o.label))), (q.options || []).length ? txt : null,
-      canEdit() && (q.options || []).length > 0 && h('p', {}, h('button', { class: 'btn blue', style: 'width:100%', disabled: S.busy, onclick: go }, 'שלח את ההחלטה'))));
+      canAct(S.cur) && (q.options || []).length > 0 && h('p', {}, h('button', { class: 'btn blue', style: 'width:100%', disabled: S.busy, onclick: go }, 'שלח את ההחלטה'))));
 }
 function dl(name, text) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + text], { type: 'text/plain;charset=utf-8' })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
 function pkgChecks() {
@@ -837,17 +956,19 @@ function pkgScreen() {
 }
 function usersScreen() {
   const em = h('input', { type: 'email', placeholder: 'אימייל', dir: 'ltr' }), nm = h('input', { type: 'text', placeholder: 'שם' });
-  const role = h('select', {}, h('option', { value: 'editor' }, 'עורך - מתקן, מאשר ומתזמן'), h('option', { value: 'viewer' }, 'צופה בלבד'), h('option', { value: 'admin' }, 'מנהל'));
+  const role = h('select', {}, h('option', { value: 'editor' }, 'עורך - מאשר ומתקן ערבית (ח׳ליפה)'), h('option', { value: 'viewer' }, 'צופה בלבד'), h('option', { value: 'admin' }, 'מנהלת - לו״ז, תזמון ומשתמשים (גלי)'));
   const box = h('div');
   const go = async () => {
     if (!/.+@.+\..+/.test(em.value.trim())) { S.err = 'אימייל לא תקין.'; return render(); }
     const a = await sendAction('login_link', { email: em.value.trim().toLowerCase(), name: nm.value.trim(), role: role.value }, null);
     if (a?.ok) { S.msg = 'קישור כניסה חד-פעמי, תקף ל-24 שעות. שולחים אותו למשתמש, והוא בוחר סיסמה בעצמו:'; S.link = a.result; render(); }
   };
-  sb.from('members').select('*').order('created_at').then(({ data }) => { box.replaceChildren(...(data || []).map(m => h('div', { class: 'card' }, h('b', {}, m.name || m.email), h('span', { class: 'pill' }, { admin: 'מנהל', editor: 'עורך', viewer: 'צופה' }[m.role]), h('div', { class: 'meta', dir: 'ltr' }, m.email)))); });
-  return h('div', { class: 'wrap' }, h('h2', { style: 'margin-top:16px' }, 'משתמשים והרשאות'), S.err && h('div', { class: 'err' }, S.err),
+  const ROLE_LB = { admin: 'מנהלת - אחראית על הלו״ז', editor: 'עורך - אחראי על האישורים', viewer: 'צופה' };
+  const paintMem = data => { box.replaceChildren(...(data || []).map(m => h('div', { class: 'card mem' }, h('div', {}, h('b', {}, m.name || m.email), h('div', { class: 'meta', dir: 'ltr' }, m.email)), h('span', { class: 'pill' }, ROLE_LB[m.role] || m.role)))); };
+  if (ownsSched()) sb.from('members').select('*').order('created_at').then(({ data }) => paintMem(data)); else paintMem(S.mem || []);
+  return h('div', { class: 'wrap' }, pageTitle('users', 'מי מחובר לסטודיו ומה האחריות שלו'), S.err && h('div', { class: 'err' }, S.err),
     S.msg && h('div', { class: 'okmsg' }, S.msg), S.link && S.msg && h('div', { class: 'linkbox' }, S.link), box,
-    h('div', { class: 'card' }, h('h3', {}, 'משתמש חדש או קישור כניסה חדש'), h('label', {}, 'אימייל'), em, h('label', {}, 'שם'), nm, h('label', {}, 'הרשאה'), role,
+    ownsSched() && h('div', { class: 'card' }, h('h3', {}, 'משתמש חדש או קישור כניסה חדש'), h('label', {}, 'אימייל'), em, h('label', {}, 'שם'), nm, h('label', {}, 'הרשאה'), role,
       h('p', {}, h('button', { class: 'btn', disabled: S.busy, onclick: go }, 'צור קישור כניסה'))));
 }
 const WLAB = { light: 'קליל', neutral: 'ניטרלי', heavy: 'כבד' }, WSRC = { model: 'הצעת קלוד', auto: 'הערכה אוטומטית', site: 'נקבע על ידך' };
@@ -879,10 +1000,11 @@ function manRows() {
     const at = st === 'pub' ? ilStr(it.published_at) : (it.scheduled_at ? ilStr(it.scheduled_at) : (st === 'wait' || st === 'hold' ? sug : ''));
     const keys = it.net_status ? Object.entries(it.net_status).filter(([, n]) => n && n.state !== 'off' && n.state !== 'na').map(([k]) => k) : (it.pipeline === 'pkg' ? (it.data?.offered || []) : ['telegram', 'x', 'ig_story', 'fb_story', 'tiktok']);
     const chs = [...new Set(keys.map(k => CH[k]).filter(Boolean))];
-    return { it, st, at, sug, chs, flag: S.flags?.[it.id], canRelease: st === 'hold', canTime: st === 'hold' || (st === 'sched' && it.pipeline !== 'pkg' && at > ilStr(new Date().toISOString())) };
+    return { it, st, at, sug, chs, flag: S.flags?.[it.id], canRelease: ownsSched() && st === 'hold', canTime: ownsSched() && (st === 'hold' || (st === 'sched' && it.pipeline !== 'pkg' && at > ilStr(new Date().toISOString()))) };
   });
 }
 async function manSend(items) {
+  if (!ownsSched()) return;
   const a = await sendAction('reschedule', { manage: true, items }, items[0].id);
   if (a) { await loadAll(); S.mf.sel = {}; render(); }
 }
@@ -920,7 +1042,7 @@ function manageScreen() {
         h('tbody', {}, hrs.map(hr => h('tr', {}, h('td', { class: 'hr' }, String(hr).padStart(2, '0') + ':00'), ...days.map((d, i) => { const shab = (i === 5 && hr >= 16) || (i === 6 && hr < 8); return h('td', { class: shab ? 'shab' : '' }, ...cell(d, hr)); })))))));
   };
   return h('div', { class: 'wrap' },
-    h('h2', {}, 'ניהול תזמון - מה עולה, לאן, ומתי'), quotaBar(),
+    pageTitle('sched', 'מה עולה, לאן, ומתי'), quotaBar(),
     S.err && h('div', { class: 'err' }, S.err), S.msg && h('div', { class: 'okmsg' }, S.msg),
     h('div', { class: 'tabs' }, Object.entries(MST).map(([k, v]) => h('button', { class: M.st === k ? 'sel' : '', onclick: () => { M.st = M.st === k ? '' : k; render(); } }, `${v[0]} (${cnt(k)})`))),
     alerts.length > 0 && h('div', { class: 'card sens' }, h('h3', {}, `⚠ התראות (${alerts.length})`), h('ul', {}, alerts.map(a => h('li', {}, a)))),
@@ -951,14 +1073,17 @@ function calBuild() {
     const it = r.it, st = r.st === 'pub' ? 'pub' : r.st === 'sched' ? 'sched' : r.st === 'hold' ? 'plan' : r.st === 'fail' ? 'fail' : 'tent';
     let at = st === 'pub' ? r.at : st === 'sched' ? r.at : (A[it.id]?.at || ''); if (st === 'fail') at = r.at || '';
     E.push({ id: it.id, title: it.title || it.id, kind: it.kind, at, state: st, it, nets: r.chs, sug: S.sug?.[it.id]?.at || '', assigned: !!A[it.id],
-      movable: st === 'plan' || st === 'tent' || (st === 'sched' && it.pipeline !== 'pkg' && at > now), approved: st === 'plan' });
+      movable: ownsSched() && (st === 'plan' || st === 'tent' || (st === 'sched' && it.pipeline !== 'pkg' && at > now)), approved: st === 'plan' });
   }
   const near = (a, b) => a && b && Math.abs(minOf(a) - minOf(b)) <= 3;
   for (const g of S.man?.gantt || []) {
     if (E.some(e => near(e.at, g.at))) continue;
     E.push({ id: 'g:' + g.at + g.title, title: g.title, kind: guessKind(g), at: g.at, state: g.status === 'published' ? 'pub' : 'ext', nets: g.nets || [], ext: true, movable: false });
   }
-  for (const f of S.cal?.fixed || []) E.push({ id: f.id, title: f.title, kind: 'fixed', at: f.at, state: 'fixed', nets: f.nets, ext: true, movable: false });
+  for (const f of S.cal?.fixed || []) E.push({ id: f.id, title: f.title, kind: f.kind || 'fixed', at: f.at, state: 'fixed', nets: f.nets, ext: true, movable: false });
+  const grp = {};      // OneUp posts the gantt does not know (one chip per time+video, not per account)
+  for (const o of (S.man?.oneup || []).filter(o => o.at > now)) { if (E.some(e => e.at && Math.abs(minOf(e.at) - minOf(o.at)) <= 10)) continue; const k = o.at + '|' + (o.video || o.text); (grp[k] = grp[k] || { at: o.at, text: o.text, n: 0 }).n++; }
+  for (const g of Object.values(grp)) E.push({ id: 'o:' + g.at + g.text, title: g.text.split('~~~')[0].replace(/^מהארכיון\s*[:·]?\s*/, 'מהארכיון: ').slice(0, 40) || 'OneUp', kind: /ארכיון/.test(g.text) ? 'archive' : g.n >= 5 ? 'episode_reel' : 'translate', at: g.at, state: 'ext', nets: [g.n + ' חשבונות OneUp'], ext: true, movable: false });
   S.calEnt = E; return E;
 }
 function calCheck(id, at, E) {
@@ -978,13 +1103,14 @@ function slotIn(id, day, hr, E) {
   return { why: first };
 }
 async function calPlan(id, at) {
+  if (!ownsSched()) return;
   const e = (S.calEnt || []).find(x => x.id === id); if (!e) return;
   const why = calCheck(id, at, S.calEnt || []); if (why) { S.err = id + ': ' + why; S.msg = null; return render(); }
   if (e.state === 'sched') { S.cs.sel = id; return manSend([{ id, when: at }]); }        // queue item already scheduled: the existing time-change path
   (S.cal = S.cal || {}).assign = { ...(S.cal.assign || {}), [id]: { at } }; S.cs.sel = id; render();
   await sendAction('reschedule', { manage: true, cal: 'plan', items: [{ id, when: at }] }, e.it ? id : null);
 }
-async function calUnplan(id) { if (S.cal?.assign) delete S.cal.assign[id]; render(); await sendAction('reschedule', { manage: true, cal: 'unplan', items: [{ id }] }, id); }
+async function calUnplan(id) { if (!ownsSched()) return; if (S.cal?.assign) delete S.cal.assign[id]; render(); await sendAction('reschedule', { manage: true, cal: 'unplan', items: [{ id }] }, id); }
 function calAlerts(E) {
   const out = [], now = ilNow(), today = now.slice(0, 10);
   for (const e of E) if (e.state === 'fail') out.push({ k: 'f:' + e.id, t: `"${e.title}" - ${e.it?.status_note || 'דורש טיפול'}`, bad: 1 });
@@ -1015,7 +1141,7 @@ function calChip(e) {
   const k = kindOf(e.kind), cls = 'cb ' + e.state + (S.cs.sel === e.id ? ' sel' : '') + (e.it?.data?.weight === 'heavy' || e.it?.weight === 'heavy' ? ' hv' : '');
   const c = h('div', { class: cls, draggable: e.movable ? 'true' : null, style: `--kc:${k.c};--kf:${k.fg || '#fff'}`, title: `${e.title}\n${e.at ? fmtL(e.at) : 'אין מועד'}${e.state === 'tent' ? '\nזמני - ממתין לאישור של ח׳ליפה' : ''}${e.movable ? '' : '\nלא ניתן לגרירה'}`,
     onclick: ev => { ev.stopPropagation(); S.cs.sel = S.cs.sel === e.id ? null : e.id; render(); } },
-    ic(k.ic, 12), h('b', {}, e.at ? e.at.slice(11) : ''), ' ', e.title.slice(0, 20), e.state === 'pub' ? ' ✓' : '', !e.movable && !['pub', 'fixed'].includes(e.state) ? ic('lock', 11) : null);
+    ic(k.ic, 12), h('b', {}, e.at ? e.at.slice(11) : ''), ' ', e.title.slice(0, 20), e.state === 'pub' ? ' ✓' : '', ownsSched() && !e.movable && !['pub', 'fixed'].includes(e.state) ? ic('lock', 11) : null);
   if (e.movable) {
     c.addEventListener('dragstart', ev => { S.cs.drag = e.id; ev.dataTransfer.setData('text/plain', e.id); ev.dataTransfer.effectAllowed = 'move'; setTimeout(() => calMarkCells(e.id), 0); });
     c.addEventListener('dragend', () => { S.cs.drag = null; document.querySelectorAll('td[data-d]').forEach(t => { t.classList.remove('ok', 'no'); t.title = ''; }); });
@@ -1036,9 +1162,9 @@ function calDrawer(E) {
     h('h3', {}, e.title), h('div', { class: 'meta' }, e.at ? fmtL(e.at) : 'עדיין אין מועד', e.sug && !e.at ? ' · מוצע: ' + fmtL(e.sug) : '', e.nets?.length ? ' · ' + e.nets.join(', ') : ''),
     e.it && chips(e.it),
     e.movable && h('div', { class: 'row', style: 'margin-top:8px' }, tin, h('button', { class: 'btn blue', disabled: S.busy, onclick: set }, e.state === 'sched' ? 'עדכן שעה' : 'שמור תכנון'), a && h('button', { class: 'btn ghost', disabled: S.busy, onclick: () => calUnplan(e.id) }, 'הסר תכנון')),
-    e.state === 'plan' && e.at && h('div', { style: 'margin-top:8px' }, h('button', { class: 'btn ok', disabled: S.busy, onclick: () => manSend([{ id: e.id, when: e.at }]) }, ic('send', 16), ' תזמן סופית ל-OneUp'), h('span', { class: 'meta' }, ' כל הבדיקות (אישור, טקסטים, שבת, שעות, מרווח) רצות כרגיל.')),
+    ownsSched() && e.state === 'plan' && e.at && h('div', { style: 'margin-top:8px' }, h('button', { class: 'btn ok', disabled: S.busy, onclick: () => manSend([{ id: e.id, when: e.at }]) }, ic('send', 16), ' תזמן סופית ל-OneUp'), h('span', { class: 'meta' }, ' כל הבדיקות (אישור, טקסטים, שבת, שעות, מרווח) רצות כרגיל.')),
     e.state === 'tent' && h('div', { class: 'meta' }, 'שריון זמני בלבד. לא יוצא בלי אישור של ח׳ליפה - השער הקיים חוסם.'),
-    !e.movable && e.state !== 'pub' && e.state !== 'fixed' && e.state !== 'fail' && h('div', { class: 'meta' }, 'כבר נדחף ל-OneUp: שינוי דרך "בטל תזמון" במסך הקטע.'),
+    ownsSched() && !e.movable && e.state !== 'pub' && e.state !== 'fixed' && e.state !== 'fail' && h('div', { class: 'meta' }, 'כבר נדחף ל-OneUp: שינוי דרך "בטל תזמון" במסך הקטע.'),
     e.it && h('div', { style: 'margin-top:8px' }, h('button', { class: 'btn ghost', onclick: () => openItem(e.id) }, 'פתח את הקטע'), ' ', h('a', { href: itemUrl(e.id) }, 'קישור ישיר')));
 }
 function calRules() {
@@ -1081,17 +1207,17 @@ function calScreen() {
   const placed = E.filter(e => e.state === 'plan' && e.at && e.assigned);
   const commitAll = () => manSend(placed.map(e => ({ id: e.id, when: e.at })));
   const pend = e => h('div', { style: 'margin-bottom:5px' }, calChip({ ...e, at: '' })), lab = (C.mode === 'month' ? (() => { const b = new Date(); b.setDate(1); b.setMonth(b.getMonth() + C.wk); return `${MON[b.getMonth()]} ${b.getFullYear()}`; })() : (() => { const b = new Date(); b.setDate(b.getDate() - b.getDay() + C.wk * 7); const e2 = new Date(b); e2.setDate(e2.getDate() + 6); return `${pad2(b.getDate())}.${pad2(b.getMonth() + 1)} - ${pad2(e2.getDate())}.${pad2(e2.getMonth() + 1)}`; })());
-  return h('div', { class: 'wrap' }, pageTitle('cal', 'כל מה שיוצא, במקום אחד. גרירה = תכנון. "תזמן סופית" = שליחה ל-OneUp דרך כל הבדיקות.'),
+  return h('div', { class: 'wrap' }, pageTitle('cal', ownsSched() ? 'כל מה שיוצא, במקום אחד. גרירה = תכנון. "תזמן סופית" = שליחה ל-OneUp דרך כל הבדיקות.' : 'כל מה שיוצא, במקום אחד.'),
     S.err && h('div', { class: 'err' }, S.err), S.msg && h('div', { class: 'okmsg' }, S.msg), calCounters(E),
     al.length > 0 && h('div', { class: 'card sens' }, h('h3', {}, ic('alert', 18), ` התראות (${al.length})`), h('ul', { class: 'cal-al' }, al.map(a => h('li', { class: a.bad ? 'bad' : '' }, a.t, ' ', h('button', { class: 'lnk', onclick: () => { ACK[a.k] = 1; try { localStorage.setItem('khs_ack', JSON.stringify(ACK)); } catch (e) { } render(); } }, 'אני יודעת'))))),
     h('div', { class: 'ctl' }, h('button', { class: 'btn ghost', onclick: () => { C.wk--; render(); } }, ic('chev', 14, 'flip'), ' קודם'), h('b', { style: 'min-width:120px;text-align:center' }, lab), h('button', { class: 'btn ghost', onclick: () => { C.wk++; render(); } }, 'הבא ', ic('chev', 14)), h('button', { class: 'btn ghost', onclick: () => { C.wk = 0; render(); } }, 'היום'),
       h('div', { class: 'tabs', style: 'margin:0' }, [['week', 'שבוע'], ['month', 'חודש']].map(([k, lb]) => h('button', { class: C.mode === k ? 'sel' : '', onclick: () => { C.mode = k; C.wk = 0; render(); } }, lb))),
-      h('button', { class: 'btn ghost', disabled: S.busy, onclick: sugAll }, ic('bolt', 14), ' הצע שיבוץ לכל הממתינים'), placed.length > 0 && h('button', { class: 'btn ok', disabled: S.busy, onclick: commitAll }, `תזמן סופית את ${placed.length} המתוכננים`),
+      ownsSched() && h('button', { class: 'btn ghost', disabled: S.busy, onclick: sugAll }, ic('bolt', 14), ' הצע שיבוץ לכל הממתינים'), ownsSched() && placed.length > 0 && h('button', { class: 'btn ok', disabled: S.busy, onclick: commitAll }, `תזמן סופית את ${placed.length} המתוכננים`),
       h('button', { class: 'btn ghost', onclick: async () => { await loadAll(); render(); } }, ic('refresh', 14))),
     h('div', { class: 'cal-grid' },
       h('aside', { class: 'cal-side' }, h('h4', {}, ic('hourglass', 16), ` ממתינים לשיבוץ (${unp.length})`), unp.length ? unp.map(pend) : h('div', { class: 'meta' }, 'אין. מאושר ללא מועד יופיע כאן.'),
         h('h4', { style: 'margin-top:12px' }, ic('inbox', 16), ` ממתינים לאישור (${tent.length})`), tent.length ? tent.map(pend) : h('div', { class: 'meta' }, 'אין.'),
-        h('div', { class: 'meta', style: 'margin-top:8px' }, 'אפשר לגרור מכאן ללוח. לפריט שלא אושר זה שריון זמני בלבד.')),
+        h('div', { class: 'meta', style: 'margin-top:8px' }, ownsSched() ? 'אפשר לגרור מכאן ללוח. לפריט שלא אושר זה שריון זמני בלבד.' : 'פריטים שעוד לא שובצו.')),
       h('div', {}, C.mode === 'month' ? calMonth(E) : calWeek(E), calDrawer(E))),
     h('div', { class: 'lgd' }, KINDS.map(x => h('span', { class: 'kb', style: `--kc:${x.c};--kf:${x.fg || '#fff'}` }, ic(x.ic, 12), x.lb)), h('span', { class: 'cb tent', style: '--kc:#777;position:static' }, 'זמני'), h('span', { class: 'cb plan', style: '--kc:#777;position:static' }, 'מתוכנן'), h('span', { class: 'cb sched', style: '--kc:#777;position:static' }, 'מתוזמן')),
     calRules(), h('p', { class: 'meta' }, S.cal?.generated ? 'לוח עודכן ' + fmtD(S.cal.generated) : ''));
@@ -1119,9 +1245,9 @@ function timelineScreen() {
     }));
 }
 function financeScreen() {
-  const F = S.fin; if (!F) return h('div', { class: 'wrap' }, h('p', { class: 'meta' }, 'נתוני העלות עדיין לא נטענו.'));
+  const F = S.fin; if (!F) return h('div', { class: 'wrap' }, pageTitle('fin', 'עלויות הבנייה והתחזית החודשית'), h('p', { class: 'meta' }, 'נתוני העלות עדיין לא נטענו.'));
   const mx = Math.max(0.01, ...F.by_day.map(x => x.usd)), R = F.reco || {};
-  return h('div', { class: 'wrap' }, h('h2', { style: 'margin:14px 0 6px' }, 'ניהול פיננסי (גלי בלבד)'),
+  return h('div', { class: 'wrap' }, pageTitle('fin', 'עלויות הבנייה והתחזית החודשית'),
     h('div', { class: 'tl-sum' },
       h('div', { class: 'box' }, 'החודש (' + F.month + ')', h('b', {}, usd(F.month_usd)), h('span', { class: 'meta' }, 'תחזית חודשית ' + usd(F.month_projection))),
       h('div', { class: 'box' }, 'ממוצע לסרטון (צינור חדש)', h('b', {}, usd(R.avg_dp)), h('span', { class: 'meta' }, `${R.n_dp} סרטונים, p90 ${usd(R.p90_dp)}`)),
@@ -1206,20 +1332,28 @@ const KINDS = [
 const KMAP = Object.fromEntries(KINDS.map(x => [x.k, x]));
 const kindOf = k => KMAP[k] || { k, lb: KIND[k] || k || 'אחר', c: '#8a8576', ic: 'globe' };
 const kindBadge = k => { const x = kindOf(k); return h('span', { class: 'kb', style: `--kc:${x.c};--kf:${x.fg || '#fff'}` }, ic(x.ic, 13), x.lb); };
-// menu: same items, same order, same place on every screen. First three = everyone; the rest = admin only.
+// menu: same items, same order, same place on every screen, for all three users. own = who is responsible (label on the screen; actions stay with the owner).
 const MENU = [
-  { k: 'wait', lb: 'ממתין לאישור', ic: 'inbox', c: '#1D6FE0' },
-  { k: 'fix', lb: 'בתיקון', ic: 'wrench', c: '#E8710A' },
-  { k: 'arch', lb: 'ארכיון', ic: 'archive', c: '#5F6B7A' },
-  { k: 'sched', lb: 'שיבוץ', ic: 'hourglass', c: '#C2255C', adm: true },
-  { k: 'cal', lb: 'לוח לו״ז', ic: 'calendar', c: '#3B5BDB', adm: true },
-  { k: 'attn', lb: 'דורש טיפול', ic: 'alert', c: '#D92D20', adm: true },
-  { k: 'fin', lb: 'כספים', ic: 'coin', c: '#0B7A55', adm: true },
-  { k: 'users', lb: 'משתמשים', ic: 'users', c: '#0E7490', adm: true }];
+  { k: 'wait', lb: 'ממתין לאישור', ic: 'inbox', c: '#1D6FE0', own: 'kh' },
+  { k: 'fix', lb: 'בתיקון', ic: 'wrench', c: '#E8710A', own: 'kh' },
+  { k: 'arch', lb: 'ארכיון', ic: 'archive', c: '#5F6B7A', own: 'kh' },
+  { k: 'sched', lb: 'שיבוץ', ic: 'hourglass', c: '#C2255C', own: 'gali' },
+  { k: 'cal', lb: 'לוח לו״ז', ic: 'calendar', c: '#3B5BDB', own: 'gali' },
+  { k: 'attn', lb: 'דורש טיפול', ic: 'alert', c: '#D92D20', own: 'gali' },
+  { k: 'fin', lb: 'כספים', ic: 'coin', c: '#0B7A55', own: 'gali' },
+  { k: 'users', lb: 'משתמשים', ic: 'users', c: '#0E7490', own: 'gali' }];
 const MKEY = Object.fromEntries(MENU.map(m => [m.k, m]));
 try { S.kf = sessionStorage.getItem('khs_kf') || ''; } catch (e) { S.kf = ''; }
-const isAdmView = () => isAdm() && !S.khPreview;
-const khOn = () => !!S.me && (S.me.role === 'editor' || (S.me.role === 'admin' && !!S.khPreview));
+// 07.12 roles (Gali): the three users see EVERY window. Responsibility: approvals / Arabic corrections = Khalifa (editor); schedule / planning / users = Gali (admin).
+// Full YouTube reports = Gali. Everything the viewer does not own is read-only with a short explanation. The worker enforces the same split (perm_check) - this is only the visible half.
+const effRole = () => S.me ? (S.me.role === 'admin' && S.khPreview ? 'editor' : S.me.role) : null;
+const isAdmView = () => effRole() === 'admin';
+const ownsSched = () => effRole() === 'admin';
+const canAct = it => { const r = effRole(); if (r !== 'admin' && r !== 'editor') return false; if (it && it.kind === 'news_full' && !it.is_test) return r === 'admin'; if (it && it.is_test) return true; return r === 'editor'; };
+const khOn = () => !!S.me;
+const OWN = { kh: 'באחריות ח׳ליפה', gali: 'באחריות גלי' };
+const RO_TXT = { wait: 'אישור, אי-אישור ותיקון ערבית הם באחריות ח׳ליפה. כאן את רואה מה ממתין לו.', fix: 'התיקונים נעשים לפי ההערות של ח׳ליפה. כאן את רואה את הסטטוס.', arch: 'הארכיון מתעדכן לבד. הוא באחריות ח׳ליפה.',
+  sched: 'השיבוץ והתזמון הם באחריות גלי. ח׳ליפה מאשר בלבד, ולכן כאן מוצג המצב בלי אפשרות לשנות.', cal: 'הלו״ז הוא באחריות גלי: רק היא גוררת, משבצת ומתזמנת. כאן רואים מה מתוכנן ומתי.', attn: 'כשלי פרסום ופרסום חלקי מטופלים על ידי גלי.', fin: 'מעקב העלויות מנוהל על ידי גלי. כאן אפשר לצפות בלבד.', users: 'רק גלי מוסיפה משתמשים ומשנה הרשאות.' };
 S.ktab = 'wait'; S.thumbs = {}; S.kRej = false; S.ar = { m: '', rej: false, q: '' };
 const khItems = () => S.items.filter(i => !i.is_test);
 const khWait = i => (i.stage === 'review' || i.stage === 'decision' || (i.stage === 'problem' && !!i.question)) && !inFix(i);
@@ -1259,8 +1393,8 @@ function khThumb(it) {
 }
 function navKey() {
   const v = S.view;
-  if (v === 'item' && S.ret && isAdmView()) return ({ manage: 'sched', attn: 'attn', cal: 'cal' })[S.ret] || '';
-  if (v === 'item' && S.cur) { const b = bucketOf(S.cur); return isAdmView() ? ({ wait: 'wait', fix: 'fix', arch: 'arch', attn: 'attn', sched: 'sched', inway: 'sched' })[b] : (({ wait: 'wait', fix: 'fix' })[b] || 'arch'); }
+  if (v === 'item' && S.ret) return ({ manage: 'sched', attn: 'attn', cal: 'cal' })[S.ret] || '';
+  if (v === 'item' && S.cur) { const b = bucketOf(S.cur); return ({ wait: 'wait', fix: 'fix', arch: 'arch', attn: 'attn', sched: 'sched', inway: 'sched' })[b] || 'arch'; }
   return ({ list: S.ktab, manage: 'sched', cal: 'cal', timeline: 'cal', attn: 'attn', finance: 'fin', users: 'users' })[v] || '';
 }
 async function go(k) {
@@ -1288,21 +1422,24 @@ function chipBar() {
     KINDS.map(x => h('button', { class: 'kc' + (S.kf === x.k ? ' on' : ''), style: `--kc:${x.c};--kf:${x.fg || '#fff'}`, title: x.lb, onclick: () => setKf(S.kf === x.k ? '' : x.k) }, ic(x.ic, 14), x.lb, has && cs[x.k] ? h('i', {}, cs[x.k]) : null)));
 }
 function shell() {
-  const st = S.settings || {}, seen = st.worker_seen_at ? (Date.now() - new Date(st.worker_seen_at)) / 60e3 : 1e9, adm = isAdmView(), cur = navKey();
+  const st = S.settings || {}, seen = st.worker_seen_at ? (Date.now() - new Date(st.worker_seen_at)) / 60e3 : 1e9, adm = true, cur = navKey();
   const cnt = { wait: bucketAll('wait').length, fix: bucketAll('fix').length, sched: bucketAll('sched').length, attn: bucketAll('attn').length };
-  const items = MENU.filter(m => !m.adm || adm); const firstAdm = items.findIndex(m => m.adm);
+  const items = MENU; const grp = o => items.filter(m => m.own === o);
   return h('header', { class: 'top2' }, h('div', { class: 'in' },
     h('div', { class: 'hd' },
       h('a', { class: 'brand', href: '#', onclick: e => { e.preventDefault(); go('wait'); } }, h('img', { src: 'logo.png', alt: 'מרד הח׳ליפים', width: 46, height: 46 }), h('div', {}, h('b', {}, 'סטודיו ח׳ליפה'), h('small', {}, 'מרד הח׳ליפים'))),
       h('div', { class: 'hd-act' },
+        h('span', { class: 'who ' + (isAdmView() ? 'gali' : 'kh'), title: 'התפקיד שלך באתר' }, S.khPreview ? 'תצוגת ח׳ליפה' : isAdmView() ? 'גלי - אחראית על הלו״ז' : S.me?.role === 'editor' ? 'ח׳ליפה - אחראי על האישורים' : 'צופה'),
         adm && h('span', { class: 'wdot', title: `ערוץ פעיל ${String(st.hours_start ?? 7).padStart(2, '0')}:00-${String(st.hours_end ?? 22).padStart(2, '0')}:00 · מרווח ${st.gap_min ?? 12} דק׳ בין פוסטים` + (st.publishing_paused ? ' · ' + st.publishing_paused : '') }, h('i', { class: seen < 5 ? 'on' : '' }), h('span', { class: 'tx' }, seen < 5 ? 'המחשב המבצע מחובר' : 'המחשב המבצע לא מחובר')),
         canEdit() && h('button', { class: 'hbtn plus' + (S.view === 'request' ? ' on' : ''), onclick: () => { S.view = 'request'; S.msg = S.err = null; render(); window.scrollTo(0, 0); } }, ic('plus', 18), h('span', { class: 'tx' }, 'בקשה חדשה')),
         isAdm() && h('button', { class: 'hbtn pv' + (S.khPreview ? ' on' : ''), title: S.khPreview ? 'חזרה לתצוגת גלי' : 'תצוגת ח׳ליפה', onclick: () => { S.khPreview = !S.khPreview; S.view = 'list'; S.ktab = 'wait'; S.msg = S.err = null; render(); } }, ic('eye', 18), h('span', { class: 'tx' }, S.khPreview ? 'יציאה מתצוגת ח׳ליפה' : 'תצוגת ח׳ליפה')),
         h('button', { class: 'hbtn quiet', title: 'יציאה', onclick: async () => { await sb.auth.signOut(); location.reload(); } }, ic('logout', 18), h('span', { class: 'tx' }, 'יציאה')))),
-    h('nav', { class: 'menu' }, items.map((m, ix) => h('button', { class: 'mi' + (cur === m.k ? ' on' : '') + (ix === firstAdm ? ' sep' : ''), style: `--mc:${m.c}`, onclick: () => go(m.k) }, h('span', { class: 'mt' }, ic(m.ic, 20), cnt[m.k] > 0 ? h('i', { class: 'bdg' }, cnt[m.k]) : null), h('span', { class: 'ml' }, m.lb)))),
+    h('nav', { class: 'menu' }, ['kh', 'gali'].map(o => h('div', { class: 'mg mg-' + o }, h('div', { class: 'mgl' }, h('i'), OWN[o]), h('div', { class: 'mgi' }, grp(o).map(m => h('button', { class: 'mi' + (cur === m.k ? ' on' : ''), style: `--mc:${m.c}`, onclick: () => go(m.k) }, h('span', { class: 'mt' }, ic(m.ic, 20), cnt[m.k] > 0 ? h('i', { class: 'bdg' }, cnt[m.k]) : null), h('span', { class: 'ml' }, m.lb))))))),
     chipBar()));
 }
-const pageTitle = (nk, sub) => { const m = MKEY[nk]; return h('div', { class: 'pt', style: `--mc:${m.c}` }, h('span', { class: 'ptic' }, ic(m.ic, 26)), h('div', {}, h('h2', {}, m.lb), sub ? h('div', { class: 'meta' }, sub) : null)); };
+const pageTitle = (nk, sub) => { const m = MKEY[nk], mine = (m.own === 'gali') === isAdmView();
+  return h('div', { class: 'ptw' }, h('div', { class: 'pt', style: `--mc:${m.c}` }, h('span', { class: 'ptic' }, ic(m.ic, 26)), h('div', { class: 'ptt' }, h('h2', {}, m.lb), sub ? h('div', { class: 'meta' }, sub) : null), h('span', { class: 'own ' + m.own }, h('i'), OWN[m.own])),
+    !mine && h('div', { class: 'robn' }, ic('lock', 16), h('span', {}, 'תצוגה בלבד. ' + (RO_TXT[nk] || '')))); };
 const emptyState = (nk, big, small) => h('div', { class: 'empty', style: `--mc:${MKEY[nk]?.c || '#b4a97f'}` }, ic(MKEY[nk]?.ic || 'check', 34), h('b', {}, big), small || '');
 
 // ---------- item rows ----------
@@ -1336,7 +1473,7 @@ function archRow(i) {
   const body = Object.entries(TXT_LB).filter(([k]) => typeof ft[k] === 'string' && ft[k].trim()).map(([k, lb]) => [h('div', { class: 'lb' }, lb), h('pre', { dir: 'auto' }, ft[k])]);
   const card = rowCard(i);
   card.append(h('div', { class: 'rc-links' }, links.map(([n, u]) => h('a', { class: 'btn ghost', style: 'padding:4px 12px;font-size:13px;text-decoration:none', href: u, target: '_blank', rel: 'noopener' }, n)),
-    i.stage === 'rejected' && h('button', { class: 'btn ghost', style: 'padding:4px 12px;font-size:13px', disabled: S.busy, onclick: async () => { await sendAction('reject', { restore: true }, i.id); await loadAll(); render(); } }, 'החזר לבדיקה'),
+    i.stage === 'rejected' && canAct(i) && h('button', { class: 'btn ghost', style: 'padding:4px 12px;font-size:13px', disabled: S.busy, onclick: async () => { await sendAction('reject', { restore: true }, i.id); await loadAll(); render(); } }, 'החזר לבדיקה'),
     adm && S.cal?.archived?.[i.id] && h('span', { class: 'pill', style: 'margin:0' }, 'קבצים ב-OneDrive'),
     adm && h('button', { class: 'btn ghost', style: 'padding:4px 12px;font-size:13px', onclick: () => { S.reqForm = { type: 'translate', link: i.source_url || '', note: 'שכפול של ' + i.id }; S.view = 'request'; render(); } }, 'שכפל כפריט חדש')));
   if (body.length) card.append(h('details', { class: 'arch-d' }, h('summary', {}, 'הטקסט שיצא'), h('div', { class: 'bd' }, body)));
@@ -1372,7 +1509,7 @@ function khListScreen() {
 }
 function attnScreen() {
   const list = khList('attn');
-  return h('div', { class: 'wrap' }, pageTitle('attn', 'כשל בפרסום, פרסום חלקי או קטע תקוע. נפתר אצלך.'), S.err && h('div', { class: 'err' }, S.err), S.msg && h('div', { class: 'okmsg' }, S.msg),
+  return h('div', { class: 'wrap' }, pageTitle('attn', 'כשל בפרסום, פרסום חלקי או קטע תקוע.'), S.err && h('div', { class: 'err' }, S.err), S.msg && h('div', { class: 'okmsg' }, S.msg),
     list.length ? list.map(rowCard) : emptyState('attn', 'הכול תקין', 'אין כרגע קטעים שדורשים טיפול.'));
 }
 function khWhy() {
@@ -1400,7 +1537,7 @@ async function khGoNext(cur, msg) {
 function khItemScreen() {
   const it = S.cur;
   if (it.stage === 'decision' || (it.stage === 'problem' && it.question)) return decisionScreen();
-  const d = S.draft, dt = it.data || {}, pk = it.pipeline === 'pkg', full = it.kind === 'news_full', ed = canEdit() && it.stage === 'review', ro = !ed, building = it.preview?.state === 'building', sg = it.suggest || {};
+  const d = S.draft, dt = it.data || {}, pk = it.pipeline === 'pkg', full = it.kind === 'news_full', ed = canAct(it) && it.stage === 'review', ro = !ed, building = it.preview?.state === 'building', sg = it.suggest || {};
   if (!d) return h('div', { class: 'wrap' }, h('p', { class: 'meta' }, 'טוען...'));
   const kHe = pk ? 'he' : 'post_he', kAr = pk ? 'ar' : 'post_ar', t = d.texts;
   if (!pk && !d.kh0) for (const k of ['telegram', 'x', 'post_he', 'post_ar']) if (!norm(t[k]) && sg[k]) t[k] = sg[k];      // empty boxes start from the proposal
@@ -1443,6 +1580,8 @@ function khItemScreen() {
     h('h2', {}, it.title || it.id), h('div', { class: 'meta' }, h('span', { class: 'kind' }, khKind(it)), it.id, h('span', { class: 'pill ' + stCl }, stLb), it.stage === 'published' && it.tg_link && h('a', { href: it.tg_link, target: '_blank', rel: 'noopener', style: 'margin-inline-start:8px' }, 'לפוסט החי')),
     S.err && h('div', { class: 'err' }, S.err), S.msg && h('div', { class: 'okmsg' }, S.msg),
     it.status_note && it.stage !== 'review' && h('div', { class: 'note' }, it.status_note),
+    it.stage === 'review' && !ed && h('div', { class: 'robn' }, ic('lock', 16), h('span', {}, full ? 'כתבה מלאה ליוטיוב מאושרת על ידי גלי. תצוגה בלבד.' : S.khPreview ? 'תצוגת ח׳ליפה - לצפייה בלבד, אי אפשר לבצע פעולות בשמו.' : 'האישור ותיקון הערבית באחריות ח׳ליפה. תצוגה בלבד.')),
+    isAdmView() && it.stage === 'scheduled' && h('div', { class: 'card' }, h('h3', {}, 'ביטול תזמון'), h('p', { class: 'meta' }, 'מתוזמן ל-' + fmtD(it.scheduled_at) + '. שינוי שעה - בלוח הלו״ז.'), h('button', { class: 'btn ghost', disabled: S.busy, onclick: () => sendAction('unschedule', {}) }, 'בטל תזמון והחזר לאישור')),
     sensBox(it), reworkBox(it),
     it.stage === 'review' && !pk && statusBox(it),
     building && h('div', { class: 'build' }, h('span', { class: 'spin' }), 'הסרטון נבנה מחדש עם התיקונים. זה לוקח כמה דקות, והסרטון כאן יתחלף לבד.'),
@@ -1471,7 +1610,7 @@ function khItemScreen() {
       h('button', { class: 'btn ok', 'data-need': '1', onclick: approve }, S.pick?.scoop && !pk ? 'מאושר - לשגר עכשיו' : 'מאושר לשיגור'),
       h('button', { class: 'btn bad', disabled: S.busy, onclick: () => { S.kRej = !S.kRej; render(); } }, 'לא מאושר'),
       h('button', { class: 'btn ghost', disabled: S.busy, onclick: next }, 'הבא'))),
-    canEdit() && it.stage === 'rejected' && h('div', { class: 'card' }, h('h3', {}, 'הקטע לא אושר'), h('p', { class: 'meta' }, it.status_note || ''), h('button', { class: 'btn ghost', disabled: S.busy, onclick: async () => { const r = await sendAction('reject', { restore: true }); if (r?.ok) { S.view = 'list'; S.ktab = 'wait'; render(); } } }, 'החזר לבדיקה')));
+    canAct(it) && it.stage === 'rejected' && h('div', { class: 'card' }, h('h3', {}, 'הקטע לא אושר'), h('p', { class: 'meta' }, it.status_note || ''), h('button', { class: 'btn ghost', disabled: S.busy, onclick: async () => { const r = await sendAction('reject', { restore: true }); if (r?.ok) { S.view = 'list'; S.ktab = 'wait'; render(); } } }, 'החזר לבדיקה')));
 }
 const caps0 = d => d && d.caps && d.caps.length > 0;
 function render() {
@@ -1485,18 +1624,18 @@ function render() {
     let scr;
     if (v === 'item' && S.cur) scr = khOn() ? khItemScreen() : itemScreen();
     else if (v === 'request') scr = requestScreen();
-    else if (adm && v === 'manage') scr = manageScreen();
-    else if (adm && v === 'cal') scr = calScreen();
-    else if (adm && v === 'timeline') scr = timelineScreen();
-    else if (adm && v === 'attn') scr = attnScreen();
-    else if (adm && v === 'finance') scr = financeScreen();
-    else if (adm && v === 'users') scr = usersScreen();
+    else if (v === 'manage') scr = manageScreen();
+    else if (v === 'cal') scr = calScreen();
+    else if (v === 'timeline') scr = timelineScreen();
+    else if (v === 'attn') scr = attnScreen();
+    else if (v === 'finance') scr = financeScreen();
+    else if (v === 'users') scr = usersScreen();
     else scr = khListScreen();
     body = [shell(), scr];
   }
-  document.body.toggleAttribute('data-wide', !!S.me && isAdmView() && ['cal', 'manage'].includes(S.view));
+  document.body.toggleAttribute('data-wide', !!S.me && ['cal', 'manage'].includes(S.view));
   app.replaceChildren(...[body].flat());
-  if (S.view === 'item' && S.cur && S.cur.stage !== 'decision') { if (khOn()) khRefresh(); else refreshBar(); }
+  if (S.view === 'item' && S.cur && S.cur.stage !== 'decision') khRefresh();
   urlSync();
 }
 async function boot() {
