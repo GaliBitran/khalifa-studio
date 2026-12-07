@@ -78,6 +78,23 @@ textarea:focus,input:focus{outline:2px solid var(--blue);border-color:var(--blue
 .reply{background:#e9f6ee;border:1px solid #a9dcc0;border-radius:10px;padding:10px;margin:8px 0;white-space:pre-wrap}
 .warnq{background:#fdecd2;border:1px solid #f1cf9a;color:#7a3e00;border-radius:10px;padding:8px 12px;margin:8px 0;font-weight:700}
 .linkbox{direction:ltr;word-break:break-all;font-size:13px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px}
+
+.tl-sum{display:flex;gap:10px;flex-wrap:wrap}.tl-sum .box{flex:1;min-width:130px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:8px 12px}.tl-sum .box b{display:block;font-size:22px}
+.tl-day h3{font-size:18px;display:flex;justify-content:space-between;gap:8px}.tl-day.today{border:2px solid var(--blue)}
+.ed{margin:10px 0 0;padding-top:8px;border-top:1px dashed var(--line)}.ed .nm{font-weight:700}.ed .th{font-size:12px;color:var(--ink2)}
+.slots{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.sl{font-size:12px;border-radius:8px;padding:3px 7px;border:1px dashed #b7b09d;color:var(--ink2);background:#fff;min-width:54px;text-align:center;line-height:1.25}
+.sl b{display:block;direction:ltr;font-size:12px}.sl i{font-style:normal;display:block;max-width:92px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sl.w-light{background:#dff3e8;border:1px solid #6cc59a;color:#14623e}.sl.w-neutral{background:#e6ebf2;border:1px solid #9aa9bd;color:#344255}.sl.w-heavy{background:#f3d9d6;border:1px solid #d48a83;color:#7a1f1f}
+.sl.pub{opacity:.5}.sl.mk{background:#efe3fb;border:1px solid #b78be0;color:#5a2a86;border-style:solid}.sl.br{background:#fff3c4;border:1px solid #e2b93b;color:#7a5a00}.sl.past{opacity:.35}
+.sl.fx{background:#eee9da;border:1px solid #cfc7b0;border-style:solid}
+.lg{display:flex;gap:8px;flex-wrap:wrap;font-size:12px;margin:8px 0}.lg span{display:inline-flex;align-items:center;gap:4px}.lg .sl{min-width:0;padding:0 8px}
+.bars{display:flex;align-items:flex-end;gap:3px;height:90px;margin:8px 0}.bars div{flex:1;background:var(--blue);border-radius:3px 3px 0 0;min-height:2px;position:relative}
+.tbl{width:100%;border-collapse:collapse;font-size:14px}.tbl td,.tbl th{padding:5px 6px;border-bottom:1px solid var(--line);text-align:start}
+.pick{display:flex;gap:6px;flex-wrap:wrap}.pick button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 14px}.pick button.sel{color:#fff;border-color:transparent}
+.pick button.sel.light{background:#2e9e6b}.pick button.sel.neutral{background:#6b7c93}.pick button.sel.heavy{background:#a33a33}
+.scoop{background:#fff3c4;border:2px solid #e2b93b;border-radius:12px;padding:10px;margin-top:10px}.scoop.warn{background:#fff1ee;border-color:#e8a79d}
+.ser{font-size:11px;color:#5a2a86}
 </style>
 </head>
 <body>
@@ -152,7 +169,8 @@ async function loadAll() {
     sb.from('items').select('*').order('received_at', { ascending: false }).limit(300),
     sb.from('settings').select('*').eq('id', 1).maybeSingle()]);
   if (error) { S.err = 'טעינת הקטעים נכשלה: ' + error.message; return; }
-  S.items = items || []; S.settings = st;
+  S.plan = (items || []).find(i => i.id === '_plan')?.data || null; S.fin = (items || []).find(i => i.id === '_finance')?.data || null;
+  S.items = (items || []).filter(i => !String(i.id).startsWith('_')); S.settings = st;
   const pb = S.pendingBuild;       // the Mac syncs the 'building' state about a minute after the click: keep showing it until the video really changed
   if (pb) { const n = S.items.find(i => i.id === pb.id); if (!n || n.rev !== pb.rev || n.preview?.state === 'failed' || Date.now() - pb.t > 25 * 60e3) S.pendingBuild = null; else if (n.preview?.state !== 'building') n.preview = { state: 'building' }; }
   if (S.cur) { const n = S.items.find(i => i.id === S.cur.id); if (n) S.cur = n; }
@@ -280,6 +298,8 @@ function header() {
   return h('header', { class: 'top' },
     h('div', { class: 'row' }, h('h1', {}, 'סטודיו ח׳ליפה'),
       canEdit() && h('button', { onclick: () => { S.view = 'request'; S.msg = S.err = null; render(); } }, '+ בקשה חדשה'),
+      h('button', { onclick: () => { S.view = S.view === 'timeline' ? 'list' : 'timeline'; S.msg = S.err = null; render(); } }, S.view === 'timeline' ? 'קטעים' : 'ציר זמן'),
+      S.me?.role === 'admin' && h('button', { onclick: () => { S.view = S.view === 'finance' ? 'list' : 'finance'; S.msg = S.err = null; render(); } }, S.view === 'finance' ? 'קטעים' : 'כספים'),
       S.me?.role === 'admin' && h('button', { onclick: () => { S.view = S.view === 'users' ? 'list' : 'users'; S.msg = S.err = null; render(); } }, S.view === 'users' ? 'קטעים' : 'משתמשים'),
       h('button', { onclick: async () => { await sb.auth.signOut(); location.reload(); } }, 'יציאה')),
     h('div', { class: 'rules' },
@@ -364,7 +384,7 @@ function itemScreen() {
     let whenIso = 'auto';          // 07.12: no question "when" - the Mac picks the next free slot inside the publishing windows
     if (when.value) { const dt = new Date(when.value), p = slotProblem(dt); if (p) { S.err = p; return render(); } whenIso = dt.toISOString(); }
     const { telegram, x, post_he, post_ar } = d.texts;
-    await sendAction('approve', { when: whenIso, after_build: true, rev: it.rev, ack: S.ack, texts: { telegram, x, post_he, post_ar }, nets: Object.entries(d.nets).filter(([, v]) => v).map(([k]) => k), caps: d.caps, head_he: d.head_he, head_ar: d.head_ar });
+    await sendAction('approve', { weight: S.pick?.weight, scoop: !!S.pick?.scoop, when: whenIso, after_build: true, rev: it.rev, ack: S.ack, texts: { telegram, x, post_he, post_ar }, nets: Object.entries(d.nets).filter(([, v]) => v).map(([k]) => k), caps: d.caps, head_he: d.head_he, head_ar: d.head_ar });
   };
   const rebuild = async () => {
     const r = await sendAction('rebuild', { final_texts: true, rev: it.rev, caps: d.caps, head_he: d.head_he, head_ar: d.head_ar, texts: { telegram: d.texts.telegram, x: d.texts.x, post_he: d.texts.post_he, post_ar: d.texts.post_ar }, nets: Object.entries(d.nets).filter(([, v]) => v).map(([k]) => k) });
@@ -390,6 +410,7 @@ function itemScreen() {
     it.notes && h('div', {}, h('label', {}, 'שים לב'), h('div', { class: 'note' }, it.notes)),
     it.tg_link && h('p', {}, h('a', { href: it.tg_link, target: '_blank', rel: 'noopener' }, 'הפוסט בטלגרם')),
     ed && h('p', { class: 'hint' }, 'אפשר לאשר את ההצעה כמו שהיא, בלי לשנות כלום. אם רוצים לשנות: מה שנכתב בתיבות הטקסט הוא הנחיה לקלוד - לחץ "בנה מחדש עם התיקונים", קלוד ינסח לפי ההנחיה, תראה את התוצאה כאן ואז תאשר. בקטע רגיש צריך גם לסמן "קראתי ואני מאשר".'),
+    ed && pickCard(it),
     ed && h('div', { class: 'card' }, h('h3', {}, 'לאן לפרסם'), h('p', { class: 'hint' }, 'סמן את הרשתות שהקטע יעלה אליהן. רשת שלא סומנה לא תקבל כלום.'), NETS.map(netRow)),
     (ed ? d.nets.telegram : true) && h('div', { class: 'card' }, h('h3', {}, 'טלגרם (ריבוע 1:1)'),
       sg.telegram && h('div', {}, h('label', {}, 'ההצעה של קלוד ', h('span', { class: 'hint' }, '- נקודת פתיחה בלבד')), h('div', { class: 'suggest' }, sg.telegram), copyBtn(tgBox, 'telegram')),
@@ -419,7 +440,8 @@ function itemScreen() {
       S.err && h('div', { class: 'err', style: 'flex-basis:100%;margin:0 0 4px;font-weight:700;max-height:34vh;overflow:auto' }, '\u26a0 ' + S.err),
       h('div', { style: 'flex-basis:100%;display:flex;justify-content:space-between;gap:8px' }, h('span', { class: 'meta', id: 'why' }), h('span', { class: 'meta', id: 'saved' })),
       isDirty || !it.built ? h('button', { class: 'btn blue', id: 'rb2', disabled: S.busy || building, onclick: rebuild }, building ? 'נבנה...' : it.built ? 'בנה מחדש עם התיקונים' : 'בנה סרטון') : null,
-      h('button', { class: 'btn blue', 'data-need': '1', style: 'flex:1;min-width:200px', onclick: () => approve() }, isDirty ? 'אשר (יבנה מחדש ויעלה לבד)' : 'אשר'),
+      h('button', { class: 'btn blue', 'data-need': '1', style: 'flex:1;min-width:200px', onclick: () => approve() }, S.pick?.scoop ? (isDirty ? 'אשר ושגר עכשיו (יבנה מחדש קודם)' : 'אשר ושגר עכשיו') : isDirty ? 'אשר (יבנה מחדש ויעלה לבד)' : 'אשר'),
+      S.pick?.scoop && blockedNow().length ? h('div', { class: 'warnq', style: 'flex-basis:100%;margin:0' }, `סקופ - יוצא עכשיו גם ב${blockedNow().join(' וב')}`) : null,
       h('div', { style: 'flex-basis:100%;font-size:.8rem;color:var(--muted,#667)' }, 'אחרי האישור הקטע נכנס לתור ויעלה בסלוט הפנוי הבא בחלונות הפרסום (הזמן יוצג מיד). ', h('details', { style: 'display:inline' }, h('summary', { style: 'display:inline;cursor:pointer' }, 'זמן אחר'), h('div', { style: 'margin-top:4px' }, when))))));
 }
 // ---------- stage B: quota, sensitivity, notes to Claude, requests, decisions, episode/news items ----------
@@ -551,13 +573,88 @@ function usersScreen() {
     h('div', { class: 'card' }, h('h3', {}, 'משתמש חדש או קישור כניסה חדש'), h('label', {}, 'אימייל'), em, h('label', {}, 'שם'), nm, h('label', {}, 'הרשאה'), role,
       h('p', {}, h('button', { class: 'btn', disabled: S.busy, onclick: go }, 'צור קישור כניסה'))));
 }
+const WLAB = { light: 'קליל', neutral: 'ניטרלי', heavy: 'כבד' }, WSRC = { model: 'הצעת קלוד', auto: 'הערכה אוטומטית', site: 'נקבע על ידך' };
+const DAYN = ['שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת', 'ראשון'];
+const usd = n => '$' + Number(n || 0).toFixed(n >= 10 ? 1 : 2);
+function blockedNow() {       // would a normal item be blocked right now (Shabbat / channel night hours)? used for the scoop warning
+  const st = S.settings || {}, p = new Intl.DateTimeFormat('en-US', { timeZone: TZ, weekday: 'short', hour: '2-digit', hour12: false }).formatToParts(new Date());
+  const wd = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].indexOf(p.find(x => x.type === 'weekday').value), hr = (+p.find(x => x.type === 'hour').value) % 24, sh = st.shabbat || { start_weekday: 4, start_hour: 16, end_weekday: 5, end_hour: 8 };
+  const out = []; if ((wd === sh.start_weekday && hr >= sh.start_hour) || (wd === sh.end_weekday && hr < sh.end_hour)) out.push('שבת');
+  if (!(hr >= (st.hours_start ?? 7) && hr < (st.hours_end ?? 22))) out.push('לילה'); return out;
+}
+function slotChip(e) {
+  const it = e.item, cls = ['sl'];
+  if (e.kind === 'marketing') cls.push('mk'); else if (e.kind === 'breaking' && !it) cls.push('br');
+  if (it) cls.push('w-' + (it.weight || 'neutral')); if (e.state === 'published') cls.push('pub'); if (e.state === 'past' && !it) cls.push('past');
+  const lbl = it ? it.title : e.kind === 'marketing' ? 'שיווקי' : e.kind === 'breaking' ? 'מתפרצות' : e.state === 'past' ? '' : 'פנוי';
+  return h('div', { class: cls.join(' '), title: it ? `${it.id} · ${it.title} · ${WLAB[it.weight] || ''}${it.series ? ' · סדרה ' + it.series : ''}${e.state === 'published' ? ' · פורסם' : ''}` : lbl }, h('b', {}, e.t), h('i', {}, (e.state === 'published' ? '✓ ' : '') + lbl), it?.series && h('i', { class: 'ser' }, '◆ ' + it.series));
+}
+function timelineScreen() {
+  const P = S.plan; if (!P) return h('div', { class: 'wrap' }, h('p', { class: 'meta' }, 'תוכנית התזמון עדיין לא נטענה. המחשב המבצע מעדכן אותה כל דקה.'));
+  const c = P.capacity, r = P.review;
+  return h('div', { class: 'wrap' },
+    h('h2', { style: 'margin:14px 0 6px' }, 'ציר זמן הפרסום'),
+    h('div', { class: 'tl-sum' },
+      h('div', { class: 'box' }, 'קיבולת ליום', h('b', {}, c.content_per_weekday), h('span', { class: 'meta' }, 'סלוטים לתוכן (ראשון-חמישי)')),
+      h('div', { class: 'box' }, 'פנוי ב-7 ימים', h('b', {}, `${c.free_7d}/${c.content_7d}`), h('span', { class: 'meta' }, 'סלוטים')),
+      h('div', { class: 'box' }, 'ממתינים לאישור', h('b', {}, r.total), h('span', { class: 'meta' }, `${r.light} קליל · ${r.neutral} ניטרלי · ${r.heavy} כבד${r.scoop ? ' · ' + r.scoop + ' סקופ' : ''}`)),
+      h('div', { class: 'box' }, 'התור מכסה', h('b', {}, c.days_cover), h('span', { class: 'meta' }, 'ימי פרסום מלאים'))),
+    h('p', { class: 'hint' }, `מרווח ${P.gap_min} דקות בין פוסטים. פריט שמאושר נכנס לסלוט הפנוי המתאים לפי המשקל שלו: קליל בתחילת מהדורה, כבד בסופה. קטעים מאותו מקור מתפזרים על ימים שונים. סקופ עוקף את התור.`),
+    h('div', { class: 'lg' }, h('span', {}, h('span', { class: 'sl w-light' }, 'קליל')), h('span', {}, h('span', { class: 'sl w-neutral' }, 'ניטרלי')), h('span', {}, h('span', { class: 'sl w-heavy' }, 'כבד')), h('span', {}, h('span', { class: 'sl' }, 'פנוי')),
+      h('span', {}, h('span', { class: 'sl mk' }, 'שיווקי')), h('span', {}, h('span', { class: 'sl br' }, 'שמור לחדשות מתפרצות')), h('span', {}, h('span', { class: 'sl pub' }, '✓ פורסם'))),
+    P.days.filter(d => d.editions.length || d.fixed.length || d.offgrid.length).map(d => {
+      const dt = new Date(d.date + 'T12:00:00'), lab = `יום ${DAYN[d.wd]} ${String(dt.getDate()).padStart(2, '0')}.${String(dt.getMonth() + 1).padStart(2, '0')}`;
+      return h('div', { class: 'card tl-day' + (d.today ? ' today' : '') }, h('h3', {}, h('span', {}, lab, d.today ? ' (היום)' : ''), h('span', { class: 'meta' }, `${d.capacity.taken}/${d.capacity.content} תפוסים`)),
+        d.fixed.map(f => h('span', { class: 'sl fx', style: 'display:inline-block;margin-inline-end:6px' }, h('b', {}, f.t), h('i', {}, f.name))),
+        d.editions.map(ed => h('div', { class: 'ed' }, h('div', {}, h('span', { class: 'nm' }, ed.name), ' ', h('span', { class: 'th' }, ed.theme, ` · ${ed.capacity.taken}/${ed.capacity.content}`)), h('div', { class: 'slots' }, ed.slots.map(slotChip)))),
+        d.offgrid.length ? h('div', { class: 'ed' }, h('div', { class: 'th' }, 'מחוץ למהדורות (שעה ידנית)'), h('div', { class: 'slots' }, d.offgrid.map(o => slotChip({ t: o.t, kind: 'content', state: ['published', 'publish_partial'].includes(o.status) ? 'published' : 'taken', item: o })))) : null);
+    }));
+}
+function financeScreen() {
+  const F = S.fin; if (!F) return h('div', { class: 'wrap' }, h('p', { class: 'meta' }, 'נתוני העלות עדיין לא נטענו.'));
+  const mx = Math.max(0.01, ...F.by_day.map(x => x.usd)), R = F.reco || {};
+  return h('div', { class: 'wrap' }, h('h2', { style: 'margin:14px 0 6px' }, 'ניהול פיננסי (גלי בלבד)'),
+    h('div', { class: 'tl-sum' },
+      h('div', { class: 'box' }, 'החודש (' + F.month + ')', h('b', {}, usd(F.month_usd)), h('span', { class: 'meta' }, 'תחזית חודשית ' + usd(F.month_projection))),
+      h('div', { class: 'box' }, 'ממוצע לסרטון (צינור חדש)', h('b', {}, usd(R.avg_dp)), h('span', { class: 'meta' }, `${R.n_dp} סרטונים, p90 ${usd(R.p90_dp)}`)),
+      h('div', { class: 'box' }, 'ממוצע בצינור הישן', h('b', {}, usd(R.avg_legacy)), h('span', { class: 'meta' }, `${R.n_legacy} סרטונים (עד 05.12)`)),
+      h('div', { class: 'box' }, 'סה״כ מאז 26.11', h('b', {}, usd(F.total_usd)))),
+    F.alerts?.length ? h('div', { class: 'card' }, h('h3', {}, 'התראות'), F.alerts.map(a => h('div', { class: a.type === 'month' ? 'err' : 'note', style: 'margin:6px 0' }, a.text))) : h('div', { class: 'okmsg' }, 'אין חריגות כרגע.'),
+    h('div', { class: 'card' }, h('h3', {}, 'המלצה (על סמך הנתונים בפועל)'), h('ul', {},
+      h('li', {}, `תקרה חודשית התחלתית: ${usd(R.monthly_cap)} (מספיק ל-${R.videos_per_day_plan} סרטונים ביום בעלות ממוצעת ${usd(R.avg_dp)} + 30% מרווח). התראה ב-${R.monthly_alert_pct}%.`),
+      h('li', {}, `תקרה לסרטון: ${usd(R.per_video_cap)} (התראה מעל ${usd(R.per_video_alert)}; ב-p90 הסרטון עולה ${usd(R.p90_dp)}). קיים גם תקרה קשיחה של $0.30 לניסיון.`),
+      h('li', {}, `סרטונים ביום: ${R.videos_per_day_plan} (בפועל ב-14 ימים: ${R.videos_per_day_actual_14d}). התקרה החודשית מאפשרת עד ${R.videos_per_day_for_cap} ליום.`),
+      h('li', {}, 'תקציב חודשי רשמי עדיין לא הוגדר: ההתראות רצות לפי התקרה המומלצת.'))),
+    h('div', { class: 'card' }, h('h3', {}, 'כמה סרטונים התקציב מאפשר'), h('table', { class: 'tbl' }, h('tr', {}, h('th', {}, 'תקציב'), h('th', {}, 'סרטונים'), h('th', {}, 'ליום')),
+      Object.entries(F.videos_per_budget).map(([b, n]) => h('tr', {}, h('td', {}, '$' + b), h('td', {}, n ?? '-'), h('td', {}, n ? (n / 30).toFixed(1) : '-'))))),
+    h('div', { class: 'card' }, h('h3', {}, 'עלות יומית'), h('div', { class: 'bars' }, F.by_day.map(x => h('div', { style: `height:${Math.max(2, x.usd / mx * 100)}%`, title: `${x.k}: ${usd(x.usd)} (${x.videos} סרטונים)` }))),
+      h('table', { class: 'tbl' }, h('tr', {}, h('th', {}, 'יום'), h('th', {}, 'עלות'), h('th', {}, 'סרטונים')), F.by_day.slice(-10).reverse().map(x => h('tr', {}, h('td', {}, x.k.slice(5)), h('td', {}, usd(x.usd)), h('td', {}, x.videos))))),
+    h('div', { class: 'card' }, h('h3', {}, 'שבועי וחודשי'), h('table', { class: 'tbl' }, h('tr', {}, h('th', {}, 'תקופה'), h('th', {}, 'עלות'), h('th', {}, 'סרטונים')),
+      F.by_week.map(x => h('tr', {}, h('td', {}, x.k), h('td', {}, usd(x.usd)), h('td', {}, x.videos))), F.by_month.map(x => h('tr', {}, h('td', {}, x.k), h('td', {}, usd(x.usd)), h('td', {}, x.videos))))),
+    h('div', { class: 'card' }, h('h3', {}, 'לפי סוג תוכן'), h('table', { class: 'tbl' }, h('tr', {}, h('th', {}, 'סוג'), h('th', {}, 'צינור'), h('th', {}, 'כמות'), h('th', {}, 'ממוצע'), h('th', {}, 'מקס׳')),
+      F.by_kind.map(k => h('tr', {}, h('td', {}, KIND[k.kind] || k.kind), h('td', {}, k.pipeline === 'dp' ? 'חדש' : 'ישן'), h('td', {}, k.n), h('td', {}, usd(k.avg)), h('td', {}, usd(k.max))))), h('p', { class: 'hint' }, F.note_networks),
+      h('p', { class: 'hint' }, 'לפי שלב: ' + Object.entries(F.by_stage).map(([k, v]) => `${k} ${usd(v)}`).join(' · '))),
+    h('div', { class: 'card' }, h('h3', {}, 'עלות לכל סרטון'), h('table', { class: 'tbl' }, h('tr', {}, h('th', {}, 'סרטון'), h('th', {}, 'תאריך'), h('th', {}, 'עלות'), h('th', {}, 'קריאות')),
+      F.items.map(i => h('tr', {}, h('td', {}, i.id + ' ' + (i.title || '').slice(0, 26) + (i.test ? ' (בדיקה)' : '')), h('td', {}, (i.date || '').slice(5)), h('td', {}, usd(i.usd)), h('td', {}, i.calls))))));
+}
+function pickCard(it) {      // weight + scoop (PLAN_V2); chosen values are sent with the approval
+  if (!S.pick || S.pick.id !== it.id) S.pick = { id: it.id, weight: it.data?.weight || 'neutral', scoop: !!it.data?.scoop?.on };
+  const pk = S.pick, blk = blockedNow(), src = it.data?.weight_src;
+  return h('div', { class: 'card' }, h('h3', {}, 'משקל ומועד'),
+    h('label', {}, 'משקל הקטע ', h('span', { class: 'hint' }, '- קליל נפתח בבוקר, כבד בערב. ' + (src ? WSRC[src] || '' : ''))),
+    h('div', { class: 'pick' }, ['light', 'neutral', 'heavy'].map(w => h('button', { class: (pk.weight === w ? 'sel ' : '') + w, onclick: () => { pk.weight = w; render(); } }, WLAB[w]))),
+    h('div', { class: 'scoop' + (pk.scoop && blk.length ? ' warn' : '') },
+      h('label', { class: 'net', style: 'margin:0;border:0;padding:0' }, h('input', { type: 'checkbox', checked: pk.scoop, onchange: e => { pk.scoop = e.target.checked; render(); } }), h('span', { class: 'nm' }, 'סקופ - שגר עכשיו')),
+      h('div', { class: 'hint' }, it.data?.scoop?.reason ? 'הסיבה שסומן: ' + it.data.scoop.reason : 'חדשות מתפרצות: יוצא מיד, בלי תור ובלי המתנה של 12 דקות. פוסטים מתוזמנים שקרובים אליו זזים אחריו.'),
+      pk.scoop && blk.length ? h('div', { class: 'warnq' }, `סקופ - יוצא עכשיו גם ב${blk.join(' וב')}. בדרך כלל קטע היה נחסם עכשיו.`) : null));
+}
 function render() {
   let body;
   if (S.th) body = welcomeScreen();
   else if (S.recover && S.session) body = passwordScreen();
   else if (!S.session) body = loginScreen();
   else if (!S.me) body = h('div', { class: 'center' }, h('h1', {}, 'אין הרשאה'), h('p', {}, 'החשבון הזה לא מורשה לאתר. פנו לגלי.'), h('button', { class: 'btn ghost', onclick: async () => { await sb.auth.signOut(); location.reload(); } }, 'יציאה'));
-  else body = [header(), S.view === 'item' && S.cur ? itemScreen() : S.view === 'users' ? usersScreen() : S.view === 'request' ? requestScreen() : listScreen()];
+  else body = [header(), S.view === 'item' && S.cur ? itemScreen() : S.view === 'timeline' ? timelineScreen() : S.view === 'finance' && S.me?.role === 'admin' ? financeScreen() : S.view === 'users' ? usersScreen() : S.view === 'request' ? requestScreen() : listScreen()];
   app.replaceChildren(...[body].flat());
   if (S.view === 'item' && S.cur && S.cur.stage !== 'decision') refreshBar();
 }
