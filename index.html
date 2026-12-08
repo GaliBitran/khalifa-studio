@@ -1263,7 +1263,8 @@ function calDrawer(E) {
     h('h3', {}, e.title), h('div', { class: 'meta' }, e.at ? fmtL(e.at) : 'עדיין אין מועד', e.sug && !e.at ? ' · מוצע: ' + fmtL(e.sug) : '', e.nets?.length ? ' · ' + e.nets.join(', ') : ''),
     e.it && chips(e.it),
     e.movable && h('div', { class: 'row', style: 'margin-top:8px' }, tin, h('button', { class: 'btn blue', disabled: S.busy, onclick: set }, e.state === 'sched' ? 'עדכן שעה' : 'שמור תכנון'), a && h('button', { class: 'btn ghost', disabled: S.busy, onclick: () => calUnplan(e.id) }, 'הסר תכנון')),
-    ownsSched() && e.state === 'plan' && e.at && h('div', { style: 'margin-top:8px' }, h('button', { class: 'btn ok', disabled: S.busy, onclick: () => manSend([{ id: e.id, when: e.at }]) }, ic('send', 16), ' אשר את המועד ושלח ל-OneUp'), h('span', { class: 'meta' }, ' כל הבדיקות (אישור, טקסטים, שבת, שעות, מרווח) רצות כרגיל.')),
+    ownsSched() && e.state === 'plan' && e.at && S.cal?.assign?.[e.id]?.by === 'auto' && h('div', { class: 'meta', style: 'margin-top:8px' }, `שובץ אוטומטית ל-${fmtL(e.at)}. אין צורך ללחוץ: יוטיוב נשלח ל-OneUp מיד, ושאר הרשתות נשלחות לבד 24 שעות לפני המועד.`),
+    ownsSched() && e.state === 'plan' && e.at && S.cal?.assign?.[e.id]?.by !== 'auto' && h('div', { style: 'margin-top:8px' }, h('button', { class: 'btn ok', disabled: S.busy, onclick: () => manSend([{ id: e.id, when: e.at }]) }, ic('send', 16), ' אשר את המועד ושלח ל-OneUp'), h('span', { class: 'meta' }, ' כל הבדיקות (אישור, טקסטים, שבת, שעות, מרווח) רצות כרגיל.')),
     e.card && ownsSched() && h('div', { class: 'row', style: 'margin-top:8px' }, h('span', { class: 'pill ' + (PST[e.pst]?.[1] || '') }, 'כרטיס פרסום: ' + (PST[e.pst]?.[0] || 'ריק')), h('button', { class: 'btn blue', onclick: () => pubFocus(e.card) }, ic('send', 16), e.pst === 'empty' || !e.pst ? ' להעלות תוכן לפרסום' : ' פתיחת כרטיס הפרסום')),
     e.state === 'tent' && h('div', { class: 'meta' }, 'שריון זמני בלבד. לא יוצא בלי אישור של ח׳ליפה - השער הקיים חוסם.'),
     ownsSched() && !e.movable && e.state !== 'pub' && e.state !== 'fixed' && e.state !== 'fail' && h('div', { class: 'meta' }, 'כבר נדחף ל-OneUp: שינוי דרך "בטל תזמון" במסך הקטע.'),
@@ -1312,7 +1313,7 @@ function calScreen() {
     (S.cal = S.cal || {}).assign = { ...(S.cal.assign || {}), ...Object.fromEntries(items.map(x => [x.id, { at: x.when }])) }; render();
     await sendAction('reschedule', { manage: true, cal: 'plan', items }, items[0].id);
   };
-  const placed = E.filter(e => e.state === 'plan' && e.at && e.assigned);
+  const placed = E.filter(e => e.state === 'plan' && e.at && e.assigned && S.cal?.assign?.[e.id]?.by !== 'auto');      // 08.12: items the system placed by itself are sent by itself - the button is only for plans made by hand
   const commitAll = () => manSend(placed.map(e => ({ id: e.id, when: e.at })));
   const pend = e => h('div', { style: 'margin-bottom:5px' }, calChip({ ...e, at: '' })), lab = (C.mode === 'month' ? (() => { const b = new Date(); b.setDate(1); b.setMonth(b.getMonth() + C.wk); return `${MON[b.getMonth()]} ${b.getFullYear()}`; })() : (() => { const b = new Date(); b.setDate(b.getDate() - b.getDay() + C.wk * 7); const e2 = new Date(b); e2.setDate(e2.getDate() + 6); return `${pad2(b.getDate())}.${pad2(b.getMonth() + 1)} - ${pad2(e2.getDate())}.${pad2(e2.getMonth() + 1)}`; })());
   return h('div', { class: 'wrap' }, pageTitle('cal', ownsSched() ? 'כל מה שיוצא, במקום אחד. גרירה = הצעת מועד בלבד (נשמרת אצלנו, לא נשלח כלום). "אשר מועד ושלח" = שליחה בפועל ל-OneUp, דרך כל הבדיקות.' : 'כל מה שיוצא, במקום אחד.'),
