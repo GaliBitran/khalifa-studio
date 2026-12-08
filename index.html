@@ -1686,7 +1686,7 @@ function khItemScreen() {
     if (pk) r = await sendAction('approve', { approval_only: true, rev: it.rev, ack: S.ack, playlist: full ? (t._pl || dt.playlist?.id) : undefined, nets: dt.offered || [], texts: t, capt: d.caps });
     else {
       const changed = norm(t.post_he) !== norm(d.kh0.he) || norm(t.post_ar) !== norm(d.kh0.ar);
-      const tg = (changed || !norm(t.telegram)) ? (norm(t.post_ar) ? t.post_he.trim() + '\n\n' + t.post_ar.trim() : t.post_he.trim()) : t.telegram;
+      const tg = (changed || !norm(t.telegram)) ? t.post_he.trim() : t.telegram;      // 08.12: Telegram = Hebrew only (was HE+AR)
       if (!S.pick || S.pick.id !== it.id) S.pick = { id: it.id, weight: dt.weight || 'neutral', scoop: !!dt.scoop?.on };
       r = await sendAction('approve', { approval_only: true, weight: S.pick.weight, scoop: !!S.pick.scoop, when: 'auto', when_suggested: false, after_build: true, rev: it.rev, ack: S.ack, texts: { telegram: tg, x: t.x, post_he: t.post_he, post_ar: t.post_ar }, nets: Object.entries(d.nets).filter(([, v]) => v).map(([k]) => k), caps: d.caps, head_he: d.head_he, head_ar: d.head_ar });
     }
