@@ -1277,7 +1277,7 @@ function calRules() {
       ...(R.editions || []).map(e => h('li', {}, `${e.name}: ${e.start}${e.end ? '-' + e.end : ''} (${(e.days || []).map(d => DW[d]).join(', ')})`)), h('li', {}, 'שבלונת השבוע (site/weekly_slots.json): ' + ((R.weekly?.reserved || []).map(x => `${(x.days || []).map(d => DW[d]).join('/')} ${x.at} ${x.title}`).join(' | ') || 'לא נטענה') + '. סלוט שמור חוסם שיבוץ של טלגרם 12 דק׳ סביבו.'),
       h('li', {}, `רילסי הפרק: ${(R.weekly?.episode?.days || []).map(d => DW[d]).join('/')} ${R.weekly?.episode?.at || ''}. רילסי פיד אחרים: סלוטים גמישים ${(R.weekly?.flex?.times || []).join(', ')} (שישי ${(R.weekly?.flex?.fri || []).join(', ')}).`),
       h('li', {}, `מכסות חודשיות (אזהרה בלבד): כתבות מלאות ${R.limits.full}, קטעי חדשות ${R.limits.clip}.`), h('li', {}, 'סדרה F: ימי שלישי, עד 2 ביום. ריל נגזר לא באותו יום של האב ולא לפניו.'),
-      h('li', {}, 'דחיפה אוטומטית ל-OneUp מהלוח: ', h('b', {}, S.cal.autopush ? 'פעילה' : 'כבויה'), ' (נדלקת רק באישור של גלי: calendar_autopush ב-site/config.json).'))));
+      h('li', {}, 'דחיפה אוטומטית ל-OneUp מהלוח: ', h('b', {}, S.cal.autopush ? 'פעילה' : 'כבויה'), ' (08.12: פעילה - אישור של ח׳ליפה משבץ ושולח לבד).'))));
 }
 function edTint(i, hr) {      // i = JS weekday (0=Sun); editions use python weekday (0=Mon)
   const py = (i + 6) % 7, eds = (S.cal?.rules?.editions || []).filter(e => (e.days || []).includes(py) && e.start); let best = null;
