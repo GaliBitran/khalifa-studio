@@ -594,7 +594,7 @@ async function loadAll() {
   if (error) { S.err = 'טעינת הקטעים נכשלה: ' + error.message; return; }
   S.plan = (items || []).find(i => i.id === '_plan')?.data || null; S.fin = (items || []).find(i => i.id === '_finance')?.data || null;
   S.sug = (items || []).find(i => i.id === '_suggest')?.data || {}; S.man = (items || []).find(i => i.id === '_manage')?.data || null;
-  S.pubs = (items || []).find(i => i.id === '_pubs')?.data || null; S.cal = (items || []).find(i => i.id === '_cal')?.data || null; S.mem = (items || []).find(i => i.id === '_members')?.data?.members || null;
+  S.pubs = (items || []).find(i => i.id === '_pubs')?.data || null; S.cal = (items || []).find(i => i.id === '_cal')?.data || null; S.mem = (items || []).find(i => i.id === '_members')?.data?.members || null; S.brief = (items || []).find(i => i.id === '_brief')?.data || null; S.srcdb = (items || []).find(i => i.id === '_sources')?.data || null;
   S.items = (items || []).filter(i => !String(i.id).startsWith('_')); S.settings = st;
   const pb = S.pendingBuild;       // the Mac syncs the 'building' state about a minute after the click: keep showing it until the video really changed
   if (pb) { const n = S.items.find(i => i.id === pb.id); if (!n || n.rev !== pb.rev || n.preview?.state === 'failed' || Date.now() - pb.t > 25 * 60e3) S.pendingBuild = null; else if (n.preview?.state !== 'building') n.preview = { state: 'building' }; }
@@ -1467,6 +1467,8 @@ const MENU = [
   { k: 'wait', lb: 'ממתין לאישור', ic: 'inbox', c: '#1D6FE0', own: 'kh' },
   { k: 'fix', lb: 'בתיקון', ic: 'wrench', c: '#E8710A', own: 'kh' },
   { k: 'arch', lb: 'ארכיון', ic: 'archive', c: '#5F6B7A', own: 'kh' },
+  { k: 'brief', lb: 'בריפינג', ic: 'brief', c: '#7C3AED', own: 'kh' },
+  { k: 'srcs', lb: 'מקורות', ic: 'srcs', c: '#0E7490', own: 'kh' },
   { k: 'sched', lb: 'שיבוץ', ic: 'hourglass', c: '#C2255C', own: 'gali' },
   { k: 'cal', lb: 'לוח לו״ז', ic: 'calendar', c: '#3B5BDB', own: 'gali' },
   { k: 'pubs', lb: 'פרסומים', ic: 'send', c: '#B25B00', own: 'gali' },
@@ -1474,6 +1476,7 @@ const MENU = [
   { k: 'fin', lb: 'כספים', ic: 'coin', c: '#0B7A55', own: 'gali' },
   { k: 'users', lb: 'משתמשים', ic: 'users', c: '#0E7490', own: 'gali' }];
 const MKEY = Object.fromEntries(MENU.map(m => [m.k, m]));
+IC.brief = '<path d="M5 3h14v18H5z"/><path d="M9 8h6M9 12h6M9 16h4"/>'; IC.srcs = '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>';   // KH_BRIEF_PATCH
 S.kf = '';      // 08.12 (Gali): a hidden kind filter made the counts differ from the lists - the filter no longer survives a reload
 // 07.12 roles (Gali): the three users see EVERY window. Responsibility: approvals / Arabic corrections = Khalifa (editor); schedule / planning / users = Gali (admin).
 // Full YouTube reports = Gali. Everything the viewer does not own is read-only with a short explanation. The worker enforces the same split (perm_check) - this is only the visible half.
@@ -1526,13 +1529,13 @@ function navKey() {
   const v = S.view;
   if (v === 'item' && S.ret) return ({ manage: 'sched', attn: 'attn', cal: 'cal', pubs: 'pubs' })[S.ret] || '';
   if (v === 'item' && S.cur) { const b = bucketOf(S.cur); return ({ wait: 'wait', fix: 'fix', arch: 'arch', attn: 'attn', sched: 'sched', inway: 'sched' })[b] || 'arch'; }
-  return ({ list: S.ktab, manage: 'sched', cal: 'cal', timeline: 'cal', attn: 'attn', pubs: 'pubs', finance: 'fin', users: 'users' })[v] || '';
+  return ({ brief: 'brief', srcs: 'srcs', list: S.ktab, manage: 'sched', cal: 'cal', timeline: 'cal', attn: 'attn', pubs: 'pubs', finance: 'fin', users: 'users' })[v] || '';
 }
 async function go(k) {
   clearTimeout(saveT); clearInterval(pollT); if (S.view === 'item') await saveDraft();
   S.msg = S.err = null; S.link = null; S.ret = null;
-  if (['wait', 'fix', 'arch'].includes(k)) { S.view = 'list'; S.ktab = k; } else S.view = ({ sched: 'manage', cal: 'cal', attn: 'attn', pubs: 'pubs', fin: 'finance', users: 'users' })[k] || 'list';
-  if (['list', 'manage', 'cal', 'attn', 'pubs'].includes(S.view)) await loadAll();
+  if (['wait', 'fix', 'arch'].includes(k)) { S.view = 'list'; S.ktab = k; } else S.view = ({ brief: 'brief', srcs: 'srcs', sched: 'manage', cal: 'cal', attn: 'attn', pubs: 'pubs', fin: 'finance', users: 'users' })[k] || 'list';
+  if (['list', 'manage', 'cal', 'attn', 'pubs', 'brief', 'srcs'].includes(S.view)) await loadAll();
   render(); window.scrollTo(0, 0);
 }
 function setKf(k) {
@@ -1571,7 +1574,7 @@ function shell() {
         h('button', { class: 'hbtn quiet', title: 'יציאה', onclick: async () => { await sb.auth.signOut(); location.reload(); } }, ic('logout', 18), h('span', { class: 'tx' }, 'יציאה')))),
     h('nav', { class: 'menu' }, ['kh', 'gali'].map(o => h('div', { class: 'mg mg-' + o }, h('div', { class: 'mgl' }, h('i'), grpLb[o]), h('div', { class: 'mgi' }, grp(o).map(m => h('button', { class: 'mi' + (cur === m.k ? ' on' : ''), style: `--mc:${m.c}`, onclick: () => go(m.k) }, h('span', { class: 'mt' }, ic(m.ic, 20), cnt[m.k] > 0 ? h('i', { class: 'bdg' }, cnt[m.k]) : null), h('span', { class: 'ml' }, m.lb))))))),
     h('div', { class: 'mgh' }, grpHint),
-    S.view === 'pubs' ? null : chipBar(), S.view === 'pubs' || !S.kf ? null : h('div', { class: 'kfnote' }, `מוצג רק: ${kindOf(S.kf).lb}. המספרים בתפריט הם של הסוג הזה בלבד. `, h('button', { class: 'lnk', onclick: () => setKf('') }, 'הצג את הכול'))));
+    ['pubs', 'brief', 'srcs'].includes(S.view) ? null : chipBar(), ['pubs', 'brief', 'srcs'].includes(S.view) || !S.kf ? null : h('div', { class: 'kfnote' }, `מוצג רק: ${kindOf(S.kf).lb}. המספרים בתפריט הם של הסוג הזה בלבד. `, h('button', { class: 'lnk', onclick: () => setKf('') }, 'הצג את הכול'))));
 }
 const pageTitle = (nk, sub) => { const m = MKEY[nk], mine = (m.own === 'gali') === isAdmView();
   return h('div', { class: 'ptw' }, h('div', { class: 'pt', style: `--mc:${m.c}` }, h('span', { class: 'ptic' }, ic(m.ic, 26)), h('div', { class: 'ptt' }, h('h2', {}, m.lb), sub ? h('div', { class: 'meta' }, sub) : null), h('span', { class: 'own ' + m.own }, h('i'), OWN[m.own])),
@@ -1950,6 +1953,8 @@ function render() {
     else if (v === 'manage') scr = manageScreen();
     else if (v === 'cal') scr = calScreen();
     else if (v === 'pubs') scr = isAdmView() ? pubsScreen() : khListScreen();
+    else if (v === 'brief') scr = window.KH?.briefScreen ? window.KH.briefScreen() : khListScreen();
+    else if (v === 'srcs') scr = window.KH?.srcsScreen ? window.KH.srcsScreen() : khListScreen();
     else if (v === 'timeline') scr = timelineScreen();
     else if (v === 'attn') scr = attnScreen();
     else if (v === 'finance') scr = financeScreen();
@@ -1973,6 +1978,9 @@ sb.auth.onAuthStateChange((ev, session) => { if (ev === 'PASSWORD_RECOVERY') S.r
 setInterval(async () => { if (S.me && ['list', 'cal', 'attn'].includes(S.view) && !S.busy && !S.cs?.drag && !(document.activeElement && document.activeElement.tagName === 'SELECT') && !(document.activeElement && document.activeElement.tagName === 'INPUT')) { await loadAll(); render(); } }, 30000);
 if (/error(_code|_description)?=/.test(H0)) { S.err = /signup|not.allowed|access_denied|user.not.found/i.test(decodeURIComponent(H0)) ? 'החשבון הזה לא מורשה לאתר. נכנסים רק עם חשבון Google שהוגדר מראש.' : /state/i.test(decodeURIComponent(H0)) ? 'עבר יותר מדי זמן מאז שנפתח דף הכניסה. לחצו שוב על כניסה עם Google.' : 'הכניסה נכשלה. נסו שוב, ואם זה חוזר פנו לגלי.'; history.replaceState(null, '', location.pathname); }
 try { matchMedia('(max-width:700px)').addEventListener('change', () => { if (S.me) render(); }); } catch (e) { }
+window.KH = { S, h, ic, sendAction, pageTitle, loadAll, render, canEdit, isAdmView };   // KH_BRIEF_PATCH
+if (/^#\/brief/.test(location.hash)) S.view = 'brief'; else if (/^#\/sources/.test(location.hash)) S.view = 'srcs';
+import('./brief.js?v=1').then(m => m.init(window.KH)).catch(e => console.error('brief.js', e));
 boot();
 </script>
 </body>
