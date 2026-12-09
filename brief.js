@@ -59,6 +59,11 @@ export function init(KH) {
       h('p', {}, h('u', {}, 'מה קרה: '), r.what), h('p', {}, h('u', {}, 'למה זה חשוב לישראל: '), r.why_israel), h('p', {}, h('u', {}, 'מה אפשר להכין: '), r.angle), r.syncs ? h('p', { class: 'meta' }, 'סינקים אפשריים: ' + r.syncs) : null)));
     if (b.top.scoop?.length) put(wrap, h('h3', { class: 'bfsec' }, 'סקופים פוטנציאליים'), h('div', { class: 'bftops' }, topList('דווח ע"י מקורות אמינים, ועוד לא בתקשורת בישראל', b.top.scoop, d)));
     put(wrap, h('h3', { class: 'bfsec' }, 'למעלה'), h('div', { class: 'bftops' }, topList('הכי ויראלי', b.top.viral, d), topList('הכי מדובר', b.top.talked, d), topList('הכי חשוב לישראל', b.top.important, d)));
+    if (d.gems?.length) put(wrap, h('h3', { class: 'bfsec' }, 'פנינים מיוטיוב'), d.gems.map(g => h('div', { class: 'card' }, h('b', {}, g.source_name + ' - ' + g.title), h('div', { class: 'meta' }, 'עד שעתיים וידאו בלילה, מתומלל מקומית'),
+      g.clips.map(c => { const mm = x => Math.floor(x / 60) + ':' + String(x % 60).padStart(2, '0'); return h('div', { class: 'bfev', style: 'border-top:1px solid #e3dcc6;margin-top:10px;padding-top:8px' },
+        h('div', { class: 'bfh' }, dots(c.interest), h('span', { class: 'chip' }, mm(c.start) + ' - ' + mm(c.end)), c.sent ? h('span', { class: 'chip ok' }, 'נשלח ' + c.sent.rid) : null),
+        h('h3', { class: 'bft' }, h('a', { href: g.url + '&t=' + c.start + 's', target: '_blank', rel: 'noopener', style: 'color:inherit' }, c.title)), h('p', { class: 'bfs' }, c.translation), h('p', { class: 'meta' }, c.why),
+        KH.canEdit() && !c.sent ? h('div', { class: 'bfact' }, h('button', { class: 'btn blue', disabled: S.busy, onclick: async () => { const r = await KH.sendAction('request', { brief: 'send_gem', video: g.video, start: c.start }, null); if (r?.ok) { await KH.loadAll(); KH.render(); } } }, 'שלח לעיבוד')) : null); }))));
     // filters
     const arenas = [...new Set(b.events.map(e => e.arena))].sort((a, c) => d.arenas.indexOf(a) - d.arenas.indexOf(c));
     put(wrap, h('h3', { class: 'bfsec' }, 'הפיד'),

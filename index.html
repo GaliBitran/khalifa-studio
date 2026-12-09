@@ -1980,7 +1980,7 @@ if (/error(_code|_description)?=/.test(H0)) { S.err = /signup|not.allowed|access
 try { matchMedia('(max-width:700px)').addEventListener('change', () => { if (S.me) render(); }); } catch (e) { }
 window.KH = { S, h, ic, sendAction, pageTitle, loadAll, render, canEdit, isAdmView };   // KH_BRIEF_PATCH
 if (/^#\/brief/.test(location.hash)) S.view = 'brief'; else if (/^#\/sources/.test(location.hash)) S.view = 'srcs';
-import('./brief.js?v=2').then(m => m.init(window.KH)).catch(e => console.error('brief.js', e));
+import('./brief.js?v=3').then(m => m.init(window.KH)).catch(e => console.error('brief.js', e));
 boot();
 </script>
 </body>
