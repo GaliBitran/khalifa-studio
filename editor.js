@@ -86,7 +86,7 @@ export function mountEditor(root, o) {
   if (!document.getElementById('edCss')) { const st = document.createElement('style'); st.id = 'edCss'; st.textContent = CSS + CSS_FX; document.head.appendChild(st); }
   root.id = 'edRoot'; root.replaceChildren(); root.classList.toggle('ed-ro', !!o.ro);
   const prevOverflow = document.documentElement.style.overflow; document.documentElement.style.overflow = 'hidden';
-  let fx = o.audioFx || [], origFx = (o.origAudioFx || []).map((x) => JSON.stringify(x)), caps = o.caps, orig = o.orig || [], head = o.head, origHead = o.origHead || { he: [], ar: '' };
+  let es = !!o.endSlide, origEs = !!o.origEndSlide, fx = o.audioFx || [], origFx = (o.origAudioFx || []).map((x) => JSON.stringify(x)), caps = o.caps, orig = o.orig || [], head = o.head, origHead = o.origHead || { he: [], ar: '' };
   const st = { follow: true, active: -1, loop: false, loopIdx: -1, pauseType: true, editing: null, userScrollUntil: 0, hits: [], hitPos: -1, saving: false, raf: 0, saveBusy: false };
   const he2e = (c) => o.pk ? (c.he || '') : (c.he || '').replace(/ \/\/ /g, '\n');
   const e2he = (v) => o.pk ? v : v.split('\n').map((x) => x.trim()).filter(Boolean).join(' // ');
@@ -125,7 +125,7 @@ export function mountEditor(root, o) {
 
   // ---------- audio tool (09.12): mute / lower a marked range; applied on rebuild, live-previewed here for new ranges ----------
   const fxBox = el('div', 'ed-fx');
-  if (o.audioFx && !o.ro) {
+  if ((o.audioFx || o.endSlideOk) && !o.ro) {
     fxBox.append(el('h3', '', 'כלי אודיו: השתקה או הנמכה בטווח'));
     const r1 = el('div', 'fxr'); const nS = document.createElement('input'), nE = document.createElement('input');
     for (const n of [nS, nE]) { n.type = 'number'; n.step = '0.1'; n.min = '0'; n.inputMode = 'decimal'; }
@@ -154,9 +154,10 @@ export function mountEditor(root, o) {
       if (!fx.length) lst.append(el('div', '', 'אין טווחי אודיו. טווחים שנשמרו כבר מוטמעים בסרטון שרואים כאן.'));
     };
     fxBox.append(r1, r2, lst); drawFx();
+    if (o.endSlideOk) { const lb = el('label'); lb.style.cssText = 'display:flex;gap:8px;align-items:center;margin-top:8px;border-top:1px dashed #e0d7c0;padding-top:8px'; const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = es; cb.onchange = () => { es = cb.checked; if (o.onEndSlide) o.onEndSlide(es); updTop(); o.onChange && o.onChange(); }; lb.append(cb, 'שקופית סיום (מבזק): לוגואים וכינויים ברשתות, כ-2.6 שניות בסוף'); fxBox.append(lb); }
     fxRedraw = drawFx;
   }
-  play.append(vwrap, seekRow, ctl, spd, opts, ...(o.audioFx && !o.ro ? [fxBox] : []), helpBox);
+  play.append(vwrap, seekRow, ctl, spd, opts, ...((o.audioFx || o.endSlideOk) && !o.ro ? [fxBox] : []), helpBox);
 
   const side = el('div', 'ed-side'); const tools = el('div', 'ed-tools');
   const q = document.createElement('input'); q.type = 'text'; q.placeholder = 'חיפוש בכתוביות (עברית / ערבית)';
@@ -170,7 +171,7 @@ export function mountEditor(root, o) {
   const changedCap = (i) => { const c = caps[i], g = orig[i] || {}; return (c.he || '') !== (g.he || '') || (c.ar || '') !== (g.ar || ''); };
   const headChanged = () => !!head && ((head.he || []).join('|') !== (origHead.he || []).join('|') || (head.ar || '') !== (origHead.ar || ''));
   const fxChanged = () => fx.length !== origFx.length || fx.some((x, i) => JSON.stringify(x) !== origFx[i]);
-  const changedCount = () => { let n = 0; for (let i = 0; i < caps.length; i++) if (changedCap(i)) n++; return n + (headChanged() ? 1 : 0) + (o.audioFx && fxChanged() ? 1 : 0); };
+  const changedCount = () => { let n = 0; for (let i = 0; i < caps.length; i++) if (changedCap(i)) n++; return n + (headChanged() ? 1 : 0) + (o.audioFx && fxChanged() ? 1 : 0) + (o.endSlideOk && es !== origEs ? 1 : 0); };
   function updTop() { const n = changedCount(); chg.textContent = n ? 'שונו: ' + n : 'לא שונה'; chg.disabled = !n; save.disabled = o.ro || st.saveBusy || !n; }
   function mkRow(i) {
     const c = caps[i]; const r = el('div', 'er'); r.dataset.i = i; r.setAttribute('role', 'listitem');
@@ -328,7 +329,8 @@ export function mountEditor(root, o) {
   function setStatus(text, kind) { stat.className = 'ed-stat' + (text ? ' on ' + (kind || '') : ''); stat.textContent = text || ''; }
   function destroy() { cancelAnimationFrame(st.raf); clearInterval(renewT); document.removeEventListener('keydown', onKey); v.pause(); v.removeAttribute('src'); v.load(); root.replaceChildren(); root.remove(); document.documentElement.style.overflow = prevOverflow; }
   function setVideo(url) { const t = v.currentTime, was = !v.paused, sp = v.playbackRate; v.src = url; v.addEventListener('loadedmetadata', function f() { v.removeEventListener('loadedmetadata', f); v.currentTime = t; v.playbackRate = sp; if (was) v.play().catch(() => { }); }); }
-  function reload(n) { if (n.audioFx) { fx = n.audioFx; origFx = (n.origAudioFx || []).map((x) => JSON.stringify(x)); if (fxRedraw) fxRedraw(); } caps = n.caps; orig = n.orig || orig; head = n.head || head; origHead = n.origHead || origHead; st.active = -1; build(); tick(true); }
+  function reload(n) { if (n.endSlide != null) { es = !!n.endSlide; origEs = !!n.origEndSlide; }
+  if (n.audioFx) { fx = n.audioFx; origFx = (n.origAudioFx || []).map((x) => JSON.stringify(x)); if (fxRedraw) fxRedraw(); } caps = n.caps; orig = n.orig || orig; head = n.head || head; origHead = n.origHead || origHead; st.active = -1; build(); tick(true); }
   updTop(); tick(true);
   return { setStatus, setVideo, reload, destroy, changedCount, _v: v };
 }
