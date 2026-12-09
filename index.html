@@ -644,10 +644,12 @@ async function openItem0(id) {
   S.ret = S.view === 'item' ? S.ret : (['manage', 'attn', 'cal'].includes(S.view) ? S.view : null);
   S.cur = S.items.find(i => i.id === id); S.view = 'item'; S.msg = S.err = null; S.videoUrl = null;
   const it = S.cur; S.ack = false; S.noteText = '';
+  S.draft = null; if (S.ed) { try { S.ed.destroy(); } catch (e) { } S.ed = null; S.edOpen = false; }      // 09.12: never keep the previous item's draft/editor alive while this one loads (T88's captions were saved into T91)
   if (it.pipeline === 'pkg' || it.stage === 'decision' || (it.stage === 'problem' && it.question)) {
     const { data: d } = it.pipeline === 'pkg' ? await sb.from('drafts').select('*').eq('item_id', id).maybeSingle() : { data: null };
     const stale = d && d.base_rev != null && d.base_rev !== it.rev, dt = it.data || {};
     S.draft = { rev: it.rev, head_he: [], head_ar: '', caps: (!stale && d?.caps) || (dt.capt || []).map(c => ({ ...c })), texts: { ...(dt.texts || {}), ...((!stale && d?.texts) || {}) } };
+    S.draft.itemId = id;
     S.draft.nets = Object.assign(Object.fromEntries((dt.offered || []).map(k => [k, true])), (!stale && S.draft.texts._nets) || {});
     { const sl = Object.values(dt.slots || {})[0] || '', sg = S.sug?.[id]?.at || '';      // 07.12 (Gali): the field is pre-filled with a proposal (the episode plan's own slot if still in the future, else the schedule suggestion)
       S.draft.when = (sl && new Date(sl.replace(' ', 'T')) > Date.now() + 60e3) ? sl : sg; S.draft.whenDef = S.draft.when; S.draft.whenSug = sg; }
@@ -663,7 +665,7 @@ async function openItem0(id) {
     rev: it.rev, head_he: (!stale && d?.head_he) || [...(it.head_he || [])], head_ar: (!stale && d?.head_ar != null) ? d.head_ar : (it.head_ar || ''),
     caps: (!stale && d?.caps) || (it.caps || []).map(c => ({ ...c })),
     texts: { telegram: '', x: '', post_he: '', post_ar: '', ...((d && d.texts) || {}) } };
-  adoptTexts(it, S.draft);
+  S.draft.itemId = id; adoptTexts(it, S.draft);
   S.draft.when = S.sug?.[id]?.at || ''; S.draft.whenDef = S.draft.when; S.draft.whenSug = S.draft.when;      // 07.12 (Gali): proposed publishing time, pre-filled
   S.draft.nets = Object.assign(Object.fromEntries(NETS.map(n => [n[0], true])), S.draft.texts._nets || {}); Object.keys(S.cur?.net_status || {}).forEach(k => { if (S.cur.net_status[k]?.state === 'na') S.draft.nets[k] = false; });
   if (it.video_path) { const { data: u } = await sb.storage.from('media').createSignedUrl(it.video_path, 3600); S.videoUrl = u?.signedUrl || null; }
@@ -712,7 +714,8 @@ async function syncDraft() {      // the Mac rebuilt the video: new captions/hea
 }
 async function saveDraft() {
   if (!S.cur || !canAct(S.cur) || S.khPreview || S.cur.stage !== 'review') return;
-  const d = S.draft; d.texts._nets = d.nets;
+  const d = S.draft; if (!d || d.itemId !== S.cur.id) return;      // 09.12: a draft that belongs to another item is never written
+  d.texts._nets = d.nets;
   const { error } = await sb.from('drafts').upsert({ item_id: S.cur.id, head_he: d.head_he, head_ar: d.head_ar, caps: d.caps, texts: S.done[S.cur.id] ? { ...d.texts, _done: S.done[S.cur.id] } : d.texts, base_rev: S.cur.rev, updated_by: S.me.user_id, updated_at: new Date().toISOString() });
   const s = document.getElementById('saved'); if (s) s.textContent = error ? 'השמירה נכשלה: ' + error.message : 'נשמר';
 }
@@ -831,7 +834,7 @@ function startPoll() {           // while the video is being rebuilt: look every
     if (S.view !== 'item' || S.busy) return;
     const was = S.cur.preview?.state; await loadAll();
     const ch = await syncDraft();
-    if (S.ed && ch) { S.ed.reload({ caps: S.draft.caps, orig: edBase(S.cur), head: undefined, origHead: { he: S.cur.head_he || [], ar: S.cur.head_ar || '' } }); if (S.videoUrl) S.ed.setVideo(S.videoUrl); }
+    if (S.ed && ch) { S.ed.reload({ caps: S.draft.caps, orig: edBase(S.cur), audioFx: S.draft.audio_fx, origAudioFx: (S.cur.data || {}).audio_fx || [], head: undefined, origHead: { he: S.cur.head_he || [], ar: S.cur.head_ar || '' } }); if (S.videoUrl) S.ed.setVideo(S.videoUrl); }
     if (S.ed) edStatus();
     if (S.cur.preview?.state !== was || ch) { render(); startPoll(); }
   }, 15000);
@@ -1697,7 +1700,7 @@ async function khRebuildNow() {
   const it = S.cur, d = S.draft, pk = it.pipeline === 'pkg', t = d.texts, sg = it.suggest || {};
   if (!pk) for (const k of ['telegram', 'x', 'post_he', 'post_ar']) if (!norm(t[k]) && sg[k]) t[k] = sg[k];
   const r = pk ? await sendAction('rebuild', { rev: it.rev, capt: d.caps, manual_edit: true })
-    : await sendAction('rebuild', { final_texts: true, manual_edit: true, rev: it.rev, caps: d.caps, head_he: d.head_he, head_ar: d.head_ar, texts: { telegram: t.telegram, x: t.x, post_he: t.post_he, post_ar: t.post_ar }, nets: Object.entries(d.nets || {}).filter(([, v]) => v).map(([k]) => k) });
+    : await sendAction('rebuild', { final_texts: true, manual_edit: true, ...(d.audio_fx ? { audio_fx: d.audio_fx } : {}), rev: it.rev, caps: d.caps, head_he: d.head_he, head_ar: d.head_ar, texts: { telegram: t.telegram, x: t.x, post_he: t.post_he, post_ar: t.post_ar }, nets: Object.entries(d.nets || {}).filter(([, v]) => v).map(([k]) => k) });
   if (r?.ok) {
     if (!pk && /^הטקסטים נוסחו/.test(r.result || '')) { await syncDraft(); }
     else { S.pendingBuild = { id: it.id, rev: it.rev, t: Date.now() }; const n = S.items.find(i => i.id === it.id); if (n) { n.preview = { state: 'building' }; S.cur = n; } startPoll(); }
@@ -1714,6 +1717,7 @@ async function openEditor(push = true) {
   const root = document.createElement('div'); document.body.append(root);
   S.ed = mod.mountEditor(root, {
     id: it.id, title: it.title || it.id, caps: d.caps, orig: edBase(it), pk, ro: !ed || S.khPreview,
+    audioFx: (!pk && Array.isArray((it.data || {}).audio_fx)) ? (d.audio_fx = d.audio_fx || it.data.audio_fx.map(x => ({ ...x }))) : undefined, origAudioFx: (it.data || {}).audio_fx || [],
     head: pk ? null : { get he() { return d.head_he; }, set he(v) { d.head_he = v; }, get ar() { return d.head_ar; }, set ar(v) { d.head_ar = v; } },
     origHead: { he: it.head_he || [], ar: it.head_ar || '' },
     videoUrl: url, refreshUrl: () => edSignedUrl(it),

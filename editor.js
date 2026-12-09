@@ -62,6 +62,17 @@ const CSS = `
  .ed-list{padding-bottom:30vh}
 }`;
 
+const CSS_FX = `
+.ed-fx{margin-top:10px;padding:10px;border:1px solid #d9cfb8;border-radius:10px;background:#fbf8f0;font-size:14px}
+.ed-fx h3{margin:0 0 6px;font-size:14px}
+.ed-fx .fxr{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:4px 0}
+.ed-fx input[type=number]{width:74px;min-height:40px;padding:4px 6px;border:1px solid #c9bfa6;border-radius:8px;font:inherit}
+.ed-fx select{min-height:40px;border:1px solid #c9bfa6;border-radius:8px;font:inherit;padding:0 6px}
+.ed-fx button{min-height:40px;padding:0 10px;border:1px solid #c9bfa6;border-radius:8px;background:#fff;font:inherit;cursor:pointer}
+.ed-fx .fxi{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:4px 0;border-top:1px dashed #e0d7c0}
+.ed-fx .fxi.new{background:#eef6ff}
+.ed-fx .fxi span{flex:1}
+`;
 const fmt = (s) => { s = Math.max(0, s || 0); const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = Math.floor(s % 60); return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(x).padStart(2, '0'); };
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
 
@@ -72,10 +83,10 @@ const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) 
  * returns { setStatus(text, kind), setVideo(url), reload({caps, orig, head, origHead}), destroy(), changedCount() }
  */
 export function mountEditor(root, o) {
-  if (!document.getElementById('edCss')) { const st = document.createElement('style'); st.id = 'edCss'; st.textContent = CSS; document.head.appendChild(st); }
+  if (!document.getElementById('edCss')) { const st = document.createElement('style'); st.id = 'edCss'; st.textContent = CSS + CSS_FX; document.head.appendChild(st); }
   root.id = 'edRoot'; root.replaceChildren(); root.classList.toggle('ed-ro', !!o.ro);
   const prevOverflow = document.documentElement.style.overflow; document.documentElement.style.overflow = 'hidden';
-  let caps = o.caps, orig = o.orig || [], head = o.head, origHead = o.origHead || { he: [], ar: '' };
+  let fx = o.audioFx || [], origFx = (o.origAudioFx || []).map((x) => JSON.stringify(x)), caps = o.caps, orig = o.orig || [], head = o.head, origHead = o.origHead || { he: [], ar: '' };
   const st = { follow: true, active: -1, loop: false, loopIdx: -1, pauseType: true, editing: null, userScrollUntil: 0, hits: [], hitPos: -1, saving: false, raf: 0, saveBusy: false };
   const he2e = (c) => o.pk ? (c.he || '') : (c.he || '').replace(/ \/\/ /g, '\n');
   const e2he = (v) => o.pk ? v : v.split('\n').map((x) => x.trim()).filter(Boolean).join(' // ');
@@ -110,7 +121,42 @@ export function mountEditor(root, o) {
   opts.append(mkc('עקוב אחרי הניגון', true, (on) => { st.follow = on; if (on) followActive(true); }), mkc('עצור ניגון כשמקלידים', true, (on) => { st.pauseType = on; }), loopBtn);
   const helpBox = el('div', 'ed-help'); helpBox.innerHTML = '<kbd>רווח</kbd> / <kbd>K</kbd> ניגון · <kbd>←</kbd> <kbd>→</kbd> 5 שנ׳ (עם Shift: שנייה) · <kbd>J</kbd> <kbd>L</kbd> 10 שנ׳ · <kbd>↑</kbd> <kbd>↓</kbd> שורה קודמת/הבאה · <kbd>[</kbd> <kbd>]</kbd> מהירות · <kbd>E</kbd> עריכת השורה הנוכחית (ערבית) · בתוך שורה: <kbd>Enter</kbd> לשורה הבאה, <kbd>Shift+Enter</kbd> ירידת שורה, <kbd>Esc</kbd> יציאה, <kbd>Ctrl/⌘+S</kbd> שמירה';
   help.onclick = () => helpBox.classList.toggle('on');
-  play.append(vwrap, seekRow, ctl, spd, opts, helpBox);
+  let fxRedraw = null;
+
+  // ---------- audio tool (09.12): mute / lower a marked range; applied on rebuild, live-previewed here for new ranges ----------
+  const fxBox = el('div', 'ed-fx');
+  if (o.audioFx && !o.ro) {
+    fxBox.append(el('h3', '', 'כלי אודיו: השתקה או הנמכה בטווח'));
+    const r1 = el('div', 'fxr'); const nS = document.createElement('input'), nE = document.createElement('input');
+    for (const n of [nS, nE]) { n.type = 'number'; n.step = '0.1'; n.min = '0'; n.inputMode = 'decimal'; }
+    const setHere = (n) => { n.value = (Math.round(v.currentTime * 10) / 10).toString(); };
+    r1.append(el('span', '', 'מ-'), nS, mkb('לנקודה הנוכחית', 'קח את הזמן מהנגן', () => setHere(nS)), el('span', '', 'עד'), nE, mkb('לנקודה הנוכחית', 'קח את הזמן מהנגן', () => setHere(nE)));
+    const r2 = el('div', 'fxr'); const mode = document.createElement('select');
+    for (const [k, t] of [['mute', 'השתק'], ['gain', 'הנמך']]) { const op = document.createElement('option'); op.value = k; op.textContent = t; mode.append(op); }
+    const db = document.createElement('input'); db.type = 'number'; db.value = '-12'; db.step = '1'; db.min = '-40'; db.max = '12';
+    const dbl = el('span', '', 'דציבל'); mode.onchange = () => { db.style.display = dbl.style.display = mode.value === 'gain' ? '' : 'none'; }; db.style.display = dbl.style.display = 'none';
+    const add = mkb('הוסף טווח', '', () => {
+      const a = parseFloat(nS.value), b = parseFloat(nE.value), dur = v.duration || 1e9;
+      if (!(a >= 0) || !(b > a) || b > dur + 0.5) { setStatus('טווח לא תקין: ההתחלה חייבת להיות לפני הסוף ובתוך הסרטון.', 'bad'); return; }
+      const f = { s: Math.round(a * 100) / 100, e: Math.round(b * 100) / 100, mode: mode.value }; if (mode.value === 'gain') f.db = Math.max(-40, Math.min(12, parseFloat(db.value) || -12));
+      fx.push(f); fx.sort((x, y) => x.s - y.s); setStatus('', ''); drawFx(); updTop(); o.onChange && o.onChange();
+    });
+    r2.append(mode, dbl, db, add);
+    const lst = el('div', 'fxl');
+    const drawFx = () => {
+      lst.replaceChildren();
+      fx.forEach((f, i) => {
+        const row = el('div', 'fxi'); const isNew = !origFx.includes(JSON.stringify(f)); row.classList.toggle('new', isNew);
+        row.append(el('span', '', fmt(f.s) + ' - ' + fmt(f.e) + ' · ' + (f.mode === 'mute' ? 'השתקה' : 'הנמכה ' + f.db + 'dB') + (isNew ? ' (חדש, יחול בבנייה)' : ' (כבר בסרטון)')),
+          mkb('▶', 'נגן את הטווח', () => { seekTo(Math.max(0, f.s - 1)); v.play().catch(() => { }); }), mkb('מחק', 'מחק את הטווח', () => { fx.splice(i, 1); drawFx(); updTop(); o.onChange && o.onChange(); }));
+        lst.append(row);
+      });
+      if (!fx.length) lst.append(el('div', '', 'אין טווחי אודיו. טווחים שנשמרו כבר מוטמעים בסרטון שרואים כאן.'));
+    };
+    fxBox.append(r1, r2, lst); drawFx();
+    fxRedraw = drawFx;
+  }
+  play.append(vwrap, seekRow, ctl, spd, opts, ...(o.audioFx && !o.ro ? [fxBox] : []), helpBox);
 
   const side = el('div', 'ed-side'); const tools = el('div', 'ed-tools');
   const q = document.createElement('input'); q.type = 'text'; q.placeholder = 'חיפוש בכתוביות (עברית / ערבית)';
@@ -123,7 +169,8 @@ export function mountEditor(root, o) {
   const rows = []; let headRow = null;
   const changedCap = (i) => { const c = caps[i], g = orig[i] || {}; return (c.he || '') !== (g.he || '') || (c.ar || '') !== (g.ar || ''); };
   const headChanged = () => !!head && ((head.he || []).join('|') !== (origHead.he || []).join('|') || (head.ar || '') !== (origHead.ar || ''));
-  const changedCount = () => { let n = 0; for (let i = 0; i < caps.length; i++) if (changedCap(i)) n++; return n + (headChanged() ? 1 : 0); };
+  const fxChanged = () => fx.length !== origFx.length || fx.some((x, i) => JSON.stringify(x) !== origFx[i]);
+  const changedCount = () => { let n = 0; for (let i = 0; i < caps.length; i++) if (changedCap(i)) n++; return n + (headChanged() ? 1 : 0) + (o.audioFx && fxChanged() ? 1 : 0); };
   function updTop() { const n = changedCount(); chg.textContent = n ? 'שונו: ' + n : 'לא שונה'; chg.disabled = !n; save.disabled = o.ro || st.saveBusy || !n; }
   function mkRow(i) {
     const c = caps[i]; const r = el('div', 'er'); r.dataset.i = i; r.setAttribute('role', 'listitem');
@@ -207,6 +254,7 @@ export function mountEditor(root, o) {
     const t = v.currentTime, now = performance.now();
     if (st.loop && st.loopIdx >= 0 && caps[st.loopIdx] && !v.paused && t >= caps[st.loopIdx].e + 0.15) { v.currentTime = caps[st.loopIdx].s + 0.01; return; }
     setActive(st.loop && st.loopIdx >= 0 ? st.loopIdx : findActive(t));
+    if (fx.length) { let vol = 1; for (const f of fx) if (t >= f.s && t < f.e && !origFx.includes(JSON.stringify(f))) vol = Math.min(vol, f.mode === 'mute' ? 0 : Math.pow(10, (f.db || -12) / 20)); if (v.volume !== vol) v.volume = vol; }
     if (force || now - lastUi > 120) { lastUi = now; tCur.textContent = fmt(t); if (!rng._drag) rng.value = t; }
   }
   const loop = () => { tick(); if (!v.paused) st.raf = requestAnimationFrame(loop); };
@@ -280,7 +328,7 @@ export function mountEditor(root, o) {
   function setStatus(text, kind) { stat.className = 'ed-stat' + (text ? ' on ' + (kind || '') : ''); stat.textContent = text || ''; }
   function destroy() { cancelAnimationFrame(st.raf); clearInterval(renewT); document.removeEventListener('keydown', onKey); v.pause(); v.removeAttribute('src'); v.load(); root.replaceChildren(); root.remove(); document.documentElement.style.overflow = prevOverflow; }
   function setVideo(url) { const t = v.currentTime, was = !v.paused, sp = v.playbackRate; v.src = url; v.addEventListener('loadedmetadata', function f() { v.removeEventListener('loadedmetadata', f); v.currentTime = t; v.playbackRate = sp; if (was) v.play().catch(() => { }); }); }
-  function reload(n) { caps = n.caps; orig = n.orig || orig; head = n.head || head; origHead = n.origHead || origHead; st.active = -1; build(); tick(true); }
+  function reload(n) { if (n.audioFx) { fx = n.audioFx; origFx = (n.origAudioFx || []).map((x) => JSON.stringify(x)); if (fxRedraw) fxRedraw(); } caps = n.caps; orig = n.orig || orig; head = n.head || head; origHead = n.origHead || origHead; st.active = -1; build(); tick(true); }
   updTop(); tick(true);
   return { setStatus, setVideo, reload, destroy, changedCount, _v: v };
 }
