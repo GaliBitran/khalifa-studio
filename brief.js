@@ -2,6 +2,7 @@
 // Data: Supabase items row '_brief' (written by the Mac worker from brief/briefs/<date>.json). Actions go through KH.sendAction('request', {brief: ...}).
 export function init(KH) {
   const { S, h, ic } = KH;
+  const put = (w, ...xs) => { for (const x of xs.flat(Infinity)) if (x != null) w.append(x); return w; };
   const ST = S.bf = S.bf || { arena: '', min: 0, type: '', open: {}, hideSent: false };
   const TYPES = { translate: 'תרגום', news: 'חדשות', report: 'כתבה', episode: 'פרק' };
   const fmtN = n => n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e3 ? (n / 1e3).toFixed(n >= 1e4 ? 0 : 1) + 'K' : String(n || 0);
@@ -50,17 +51,17 @@ export function init(KH) {
   function briefScreen() {
     const d = S.brief;
     const wrap = h('div', { class: 'wrap bfwrap' }, KH.pageTitle('brief', 'מה קרה בלילה, מה חשוב לישראל, ומה כדאי להעלות בישיבת המערכת'));
-    if (!d || d.empty) { wrap.append(h('div', { class: 'card' }, 'הבריף הראשון עוד לא הוכן. הוא מוכן כל בוקר ב-06:30.')); return wrap; }
+    if (!d || d.empty) { put(wrap, h('div', { class: 'card' }, 'הבריף הראשון עוד לא הוכן. הוא מוכן כל בוקר ב-06:30.')); return wrap; }
     const b = d.brief;
     const when = new Date(b.generated_at);
-    wrap.append(h('div', { class: 'meta bfmeta' }, `בריף ${b.date} · ${b.covers} · נבדקו ${b.posts_collected} פוסטים מ-${b.channels.filter(c => c.ok).length} ערוצים · עודכן ${when.toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' })}`));
-    if (b.recommendations?.length) wrap.append(h('h3', { class: 'bfsec' }, 'המלצות לישיבת המערכת'), b.recommendations.map((r, i) => h('div', { class: 'card bfrec' }, h('b', {}, (i + 1) + '. ' + r.title),
+    put(wrap, h('div', { class: 'meta bfmeta' }, `בריף ${b.date} · ${b.covers} · נבדקו ${b.posts_collected} פוסטים מ-${b.channels.filter(c => c.ok).length} ערוצים · עודכן ${when.toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' })}`));
+    if (b.recommendations?.length) put(wrap, h('h3', { class: 'bfsec' }, 'המלצות לישיבת המערכת'), b.recommendations.map((r, i) => h('div', { class: 'card bfrec' }, h('b', {}, (i + 1) + '. ' + r.title),
       h('p', {}, h('u', {}, 'מה קרה: '), r.what), h('p', {}, h('u', {}, 'למה זה חשוב לישראל: '), r.why_israel), h('p', {}, h('u', {}, 'מה אפשר להכין: '), r.angle), r.syncs ? h('p', { class: 'meta' }, 'סינקים אפשריים: ' + r.syncs) : null)));
-    if (b.top.scoop?.length) wrap.append(h('h3', { class: 'bfsec' }, 'סקופים פוטנציאליים'), h('div', { class: 'bftops' }, topList('דווח ע"י מקורות אמינים, ועוד לא בתקשורת בישראל', b.top.scoop, d)));
-    wrap.append(h('h3', { class: 'bfsec' }, 'למעלה'), h('div', { class: 'bftops' }, topList('הכי ויראלי', b.top.viral, d), topList('הכי מדובר', b.top.talked, d), topList('הכי חשוב לישראל', b.top.important, d)));
+    if (b.top.scoop?.length) put(wrap, h('h3', { class: 'bfsec' }, 'סקופים פוטנציאליים'), h('div', { class: 'bftops' }, topList('דווח ע"י מקורות אמינים, ועוד לא בתקשורת בישראל', b.top.scoop, d)));
+    put(wrap, h('h3', { class: 'bfsec' }, 'למעלה'), h('div', { class: 'bftops' }, topList('הכי ויראלי', b.top.viral, d), topList('הכי מדובר', b.top.talked, d), topList('הכי חשוב לישראל', b.top.important, d)));
     // filters
     const arenas = [...new Set(b.events.map(e => e.arena))].sort((a, c) => d.arenas.indexOf(a) - d.arenas.indexOf(c));
-    wrap.append(h('h3', { class: 'bfsec' }, 'הפיד'),
+    put(wrap, h('h3', { class: 'bfsec' }, 'הפיד'),
       h('div', { class: 'bffilt' },
         h('div', { class: 'chips' }, h('button', { class: 'chip bfc' + (!ST.arena ? ' on' : ''), onclick: () => { ST.arena = ''; KH.render(); } }, 'כל הזירות'), arenas.map(a => h('button', { class: 'chip bfc' + (ST.arena === a ? ' on' : ''), onclick: () => { ST.arena = ST.arena === a ? '' : a; KH.render(); } }, a + ' ' + b.events.filter(e => e.arena === a).length))),
         h('div', { class: 'bfrow' }, h('label', {}, 'ציון מינימלי ', h('select', { class: 'bfsel', onchange: e => { ST.min = +e.target.value; KH.render(); } }, [0, 2, 3, 4, 5].map(n => h('option', { value: n, selected: ST.min === n }, n ? n + ' ומעלה' : 'הכול'))))),
@@ -68,10 +69,10 @@ export function init(KH) {
         h('label', { class: 'bfck' }, h('input', { type: 'checkbox', checked: ST.hideSent, onchange: e => { ST.hideSent = e.target.checked; KH.render(); } }), ' הסתר מה שנשלח')));
     const list = b.events.filter(e => (!ST.arena || e.arena === ST.arena) && e.importance >= ST.min && (!ST.type || e.type === ST.type) && !(ST.hideSent && e.sent));
     const byA = {}; for (const e of list) (byA[e.arena] = byA[e.arena] || []).push(e);
-    for (const a of d.arenas) if (byA[a]) wrap.append(h('h4', { class: 'bfar' }, a, h('span', { class: 'bfn' }, byA[a].length)), byA[a].sort((x, y) => y.importance - x.importance).map(e => evCard(e, d)));
-    if (!list.length) wrap.append(h('div', { class: 'card meta' }, 'אין פריטים לפי הסינון.'));
-    if (b.week?.length) wrap.append(h('h3', { class: 'bfsec' }, 'מה היה השבוע'), h('div', { class: 'card' }, b.week.map(w => h('p', {}, h('b', {}, (w.arena ? w.arena + ': ' : '')), w.trend))));
-    wrap.append(h('div', { class: 'card meta bfgap' }, h('b', {}, 'מה הבריף לא קורא: '), d.gaps.map(g => h('div', {}, g.platform + ' - ' + g.why + ' ' + g.workaround))),
+    for (const a of d.arenas) if (byA[a]) put(wrap, h('h4', { class: 'bfar' }, a, h('span', { class: 'bfn' }, byA[a].length)), byA[a].sort((x, y) => y.importance - x.importance).map(e => evCard(e, d)));
+    if (!list.length) put(wrap, h('div', { class: 'card meta' }, 'אין פריטים לפי הסינון.'));
+    if (b.week?.length) put(wrap, h('h3', { class: 'bfsec' }, 'מה היה השבוע'), h('div', { class: 'card' }, b.week.map(w => h('p', {}, h('b', {}, (w.arena ? w.arena + ': ' : '')), w.trend))));
+    put(wrap, h('div', { class: 'card meta bfgap' }, h('b', {}, 'מה הבריף לא קורא: '), d.gaps.map(g => h('div', {}, g.platform + ' - ' + g.why + ' ' + g.workaround))),
       h('div', { class: 'meta' }, `הגדרת "עניין לציבור בישראל" ב-brief/importance.md. סימונים שנאספו: ${d.marks_n.important} חשוב, ${d.marks_n.not} לא חשוב.`));
     return wrap;
   }
@@ -145,17 +146,17 @@ export function init(KH) {
   function srcsScreen() {
     const D = S.srcdb;
     const wrap = h('div', { class: 'wrap bfwrap' }, KH.pageTitle('srcs', 'מפת התקשורת בעולם הערבי: ממי לוקחים מידע, כמה אפשר לסמוך עליו, ולאן הוא נוטה'));
-    if (!D) { wrap.append(h('div', { class: 'card' }, 'המאגר עוד לא נטען. נסה לרענן בעוד דקה.')); return wrap; }
+    if (!D) { put(wrap, h('div', { class: 'card' }, 'המאגר עוד לא נטען. נסה לרענן בעוד דקה.')); return wrap; }
     const all = D.sources;
-    wrap.append(h('div', { class: 'meta bfmeta' }, `${all.length} מקורות במאגר · ${all.filter(s => !s.classified).length} ממתינים לסיווג שלך. הדירוג ההתחלתי הוא הצעה של הסוכן עם נימוק, ואתה מתקן. המעקב אחרי החשבונות ב-X/אינסטגרם/טיקטוק הוא רישום בלבד (אין קריאה אוטומטית).`));
-    if ((D.candidates || []).length) wrap.append(h('h3', { class: 'bfsec' }, 'מועמדים חדשים מהסריקה השבועית (' + D.candidates.length + ')'), D.candidates.map(c => h('div', { class: 'card secard' },
+    put(wrap, h('div', { class: 'meta bfmeta' }, `${all.length} מקורות במאגר · ${all.filter(s => !s.classified).length} ממתינים לסיווג שלך. הדירוג ההתחלתי הוא הצעה של הסוכן עם נימוק, ואתה מתקן. המעקב אחרי החשבונות ב-X/אינסטגרם/טיקטוק הוא רישום בלבד (אין קריאה אוטומטית).`));
+    if ((D.candidates || []).length) put(wrap, h('h3', { class: 'bfsec' }, 'מועמדים חדשים מהסריקה השבועית (' + D.candidates.length + ')'), D.candidates.map(c => h('div', { class: 'card secard' },
       h('div', { class: 'bfh' }, h('span', { class: 'chip' }, PL[c.platform] || c.platform), c.followers ? h('span', { class: 'chip' }, fmtN(c.followers) + ' עוקבים') : null, c.growth != null ? h('span', { class: 'chip ok' }, 'צמיחה ' + (c.growth > 0 ? '+' : '') + c.growth + '%') : null),
       h('h3', { class: 'bft' }, h('a', { href: c.url, target: '_blank', rel: 'noopener' }, c.name || c.handle)), h('p', { class: 'meta' }, c.rationale || ''),
       c.mentioned_by?.length ? h('p', { class: 'meta' }, 'הוזכר או הועבר מ: ' + c.mentioned_by.join(', ')) : null,
       KH.canEdit() ? h('div', { class: 'bfact' }, h('button', { class: 'btn blue', disabled: S.busy, onclick: () => sact('cand_add', { id: c.id }) }, 'הוסף למאגר'), h('button', { class: 'btn ghost', disabled: S.busy, onclick: () => sact('cand_reject', { id: c.id }) }, 'דחה')) : null)));
     const opts = (k) => [...new Set(all.map(s => s[k]).filter(Boolean))].sort();
     const sel = (lb, key, vals, fmt = x => x) => h('label', {}, lb + ' ', h('select', { class: 'bfsel', onchange: e => { SF[key] = e.target.value; KH.render(); } }, [['', 'הכול'], ...vals.map(v => [v, fmt(v)])].map(([v, l]) => h('option', { value: v, selected: SF[key] === v }, l))));
-    wrap.append(h('div', { class: 'bffilt' }, h('div', { class: 'bfrow' }, h('button', { class: 'chip bfc' + (SF.view === 'list' ? ' on' : ''), onclick: () => { SF.view = 'list'; KH.render(); } }, 'רשימה'), h('button', { class: 'chip bfc' + (SF.view === 'map' ? ' on' : ''), onclick: () => { SF.view = 'map'; KH.render(); } }, 'מפה (זירה ונטייה)'),
+    put(wrap, h('div', { class: 'bffilt' }, h('div', { class: 'bfrow' }, h('button', { class: 'chip bfc' + (SF.view === 'list' ? ' on' : ''), onclick: () => { SF.view = 'list'; KH.render(); } }, 'רשימה'), h('button', { class: 'chip bfc' + (SF.view === 'map' ? ' on' : ''), onclick: () => { SF.view = 'map'; KH.render(); } }, 'מפה (זירה ונטייה)'),
       KH.canEdit() ? h('button', { class: 'btn ghost', onclick: () => { SF.adding = !SF.adding; KH.render(); } }, 'הוספת מקור') : null),
       SF.adding ? h('div', { class: 'card' }, h('p', { class: 'meta' }, 'הדבק קישור לערוץ טלגרם, חשבון X / אינסטגרם / טיקטוק או ערוץ יוטיוב. המערכת בודקת שהוא קיים לפני הוספה.'),
         h('input', { id: 'se_newurl', class: 'bfsel', style: 'width:100%', placeholder: 'https://t.me/...', value: SF.newUrl, oninput: e => { SF.newUrl = e.target.value; } }),
@@ -169,10 +170,10 @@ export function init(KH) {
       && (!q || [s.name, s.handle, s.lean, s.audience, (s.topics || []).join(' ')].join(' ').toLowerCase().includes(q)));
     const key = { importance: s => -(s.importance || 0), cred: s => -(s.cred || 0), followers: s => -(s.followers || 0), name: s => s.name || '', arena: s => (s.arenas || [''])[0], lean: s => s.lean || '' }[SF.sort];
     list = list.sort((x, y) => { const a = key(x), b = key(y); return a < b ? -1 : a > b ? 1 : 0; });
-    wrap.append(h('div', { class: 'meta bfmeta' }, 'מוצגים ' + list.length + ' מתוך ' + all.length));
+    put(wrap, h('div', { class: 'meta bfmeta' }, 'מוצגים ' + list.length + ' מתוך ' + all.length));
     if (!document.getElementById('se_leans')) { /* datalist for lean suggestions */ }
-    wrap.append(h('datalist', { id: 'se_leans' }, opts('lean').map(l => h('option', { value: l }))));
-    if (SF.view === 'map') wrap.append(mapView(list, D)); else wrap.append(list.map(s => srcCard(s, D)));
+    put(wrap, h('datalist', { id: 'se_leans' }, opts('lean').map(l => h('option', { value: l }))));
+    if (SF.view === 'map') put(wrap, mapView(list, D)); else put(wrap, list.map(s => srcCard(s, D)));
     return wrap;
   }
   KH.srcsScreen = srcsScreen;
