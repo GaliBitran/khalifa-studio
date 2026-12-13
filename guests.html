@@ -34,23 +34,24 @@ button.l,a.l{background:transparent;color:var(--navy)}
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
 const sb = createClient('https://awyrzbtpsewribfdcahu.supabase.co', 'sb_publishable_2N8HG3dOswvjL-YXzCmrRQ_sxU5nlp-');
 const $ = id => document.getElementById(id), ST = {new: 'נוצר', sent: 'נשלח לאורח', draft: 'בטיוטה', submitted: 'מולא'};
-const link = (g, l) => `${location.origin}/guest.html?t=${g.token}` + (l === 'ar' ? '&l=ar' : '');
-const FL = {name_he: 'שם בעברית', name_ar: 'שם בערבית', title_he: 'תואר', pron: 'הגייה', bio: 'ביוגרפיה', ig: 'אינסטגרם', fb: 'פייסבוק', tt: 'טיקטוק', x: 'X', yt: 'יוטיוב', li: 'לינקדאין', links: 'קישורים', want: 'על מה לדבר', important: 'חשוב לו', avoid: 'לא לגעת', promo: 'מקדם', phone: 'טלפון', mail: 'מייל'};
+const link = (g, l) => `${location.origin}/guest.html?t=${g.token}` + (l ? '&l=' + l : '');
+const FL = {name_he: 'שם בעברית', name_ar: 'שם בערבית', title_he: 'תואר', pron: 'הגייה', bio: 'ביוגרפיה', ig: 'אינסטגרם', fb: 'פייסבוק', tt: 'טיקטוק', x: 'X', yt: 'יוטיוב', li: 'לינקדאין', links: 'קישורים', want: 'על מה לדבר', important: 'חשוב לו', avoid: 'לא לגעת (פנימי)', prep_notes: 'הערות הכנה (פנימי)', name: 'שם לפרסום', photo_credit: 'קרדיט תמונה', lang: 'שפת מילוי', promo: 'מקדם', phone: 'טלפון', mail: 'מייל'};
 function nextFri() { const d = new Date(); d.setDate(d.getDate() + ((5 - d.getDay() + 7) % 7 || 7)); return d.toISOString().slice(0, 10); }
-function inv(g) { return `היי ${g.name_he || ''}, כאן ח׳ליפה. ממש שמח שאת/ה מצטרף/ת ל"שישי דרוזי". כדי שנציג אותך כמו שצריך ונוכל לתייג אותך ולשתף איתך את הקטעים מהפרק, אשמח אם תמלא/י את הטופס הקצר הזה (5 דקות): ${link(g)}\n\nمرحبا ${g.name_ar || ''}، هنا خليفة. يسعدني جدا انضمامك إلى "ثورة الخلفاء". لكي نقدّمك كما يليق ونشير إليك ونشارك معك مقاطع الحلقة، أرجو أن تملأ هذه الاستمارة القصيرة (5 دقائق): ${link(g, 'ar')}`; }
+function inv(g) { return `היי ${g.name_he || ''}, כאן ח׳ליפה. ממש שמח שאת/ה מצטרף/ת ל"שישי דרוזי". כדי שנציג אותך כמו שצריך ונוכל לתייג אותך ולשתף איתך את הקטעים מהפרק, אשמח אם תמלא/י את הטופס הקצר הזה (5 דקות): ${link(g, 'he')}\n\nمرحبا ${g.name_ar || ''}، هنا خليفة. يسعدني جدا انضمامك إلى "ثورة الخلفاء". لكي نقدّمك كما يليق ونشير إليك ونشارك معك مقاطع الحلقة، أرجو أن تملأ هذه الاستمارة القصيرة (5 دقائق): ${link(g, 'ar')}\n\nEnglish: ${link(g, 'en')}`; }
 async function copy(t, m) { try { await navigator.clipboard.writeText(t); $('msg').textContent = m || 'הועתק'; } catch (e) { prompt('העתק:', t); } }
 async function load() {
   const { data, error } = await sb.from('guests').select('*').order('episode_date', { ascending: false }).order('created_at', { ascending: false });
   if (error) { $('list').textContent = 'שגיאה בטעינה'; return; }
   $('list').innerHTML = '';
-  for (const g of data) {
+  for (const g of data.filter(x => !(x.meta || {}).test)) {
     const d = g.data || {}, el = document.createElement('div'); el.className = 'card';
     el.innerHTML = `<div class="row"><span class="nm"></span><span class="badge s-${g.status}">${ST[g.status] || g.status}</span><span class="mut" style="margin-inline-start:auto">פרק ${(g.episode_date || '').split('-').reverse().join('.')}</span></div>
-      <div class="mut" id="m"></div><div class="row" style="margin-top:8px"><button class="b1">העתק הודעה לאורח</button><button class="l b2">קישור עברית</button><button class="l b3">קישור ערבית</button><button class="l b4">סימנתי ששלחתי</button><button class="l b5">פרטים</button></div><div class="det"></div>`;
+      <div class="mut" id="m"></div><div class="row" style="margin-top:8px"><button class="b1">העתק הודעה לאורח</button><button class="l b2">קישור (בחירת שפה)</button><button class="l b3">ערבית</button><button class="l b6">אנגלית</button><button class="l b4">סימנתי ששלחתי</button><button class="l b5">פרטים</button></div><div class="det"></div>`;
     el.querySelector('.nm').textContent = g.name_he || g.id;
     el.querySelector('#m').textContent = [g.opened_at ? 'האורח פתח את הקישור' : 'עוד לא נפתח', d.ig ? 'אינסטגרם: @' + String(d.ig).replace(/^@/, '') : ''].filter(Boolean).join(' | ');
     el.querySelector('.b1').onclick = () => copy(inv(g), 'ההודעה הועתקה - אפשר להדביק לאורח');
     el.querySelector('.b2').onclick = () => copy(link(g), 'הקישור הועתק');
+    el.querySelector('.b6').onclick = () => copy(link(g, 'en'), 'English link copied');
     el.querySelector('.b3').onclick = () => copy(link(g, 'ar'), 'הקישור בערבית הועתק');
     el.querySelector('.b4').onclick = async () => { await sb.rpc('guest_update', { p_id: g.id, p_name_he: null, p_name_ar: null, p_date: null, p_topic: null, p_status: g.status === 'new' ? 'sent' : g.status }); load(); };
     const det = el.querySelector('.det');

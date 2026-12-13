@@ -42,57 +42,84 @@ input:focus,textarea:focus{outline:2px solid var(--gold);outline-offset:1px}
 .done{text-align:center;padding:40px 10px}
 .done h2{color:var(--ok);font-size:26px}
 .hide{display:none!important}
+.chooser{text-align:center;padding:26px 6px}
+.chooser h2{font-size:22px;margin:0 0 6px}
+.chooser .opts{display:grid;gap:12px;margin-top:20px}
+.chooser .opts button{background:var(--card);color:var(--tx);border:1px solid var(--gold);border-radius:14px;padding:16px;font-size:22px;font-weight:800;cursor:pointer;min-height:60px}
+details.more{margin-top:14px}
+details.more summary{cursor:pointer;color:var(--gold);font-weight:700;min-height:44px;display:flex;align-items:center}
+.sec.internal{border-color:#5a4a1c;background:#1d1b14}
+.sec.internal h2::after{content:" \1F512";font-size:15px}
+.req{color:var(--gold)}
+.lang{flex-wrap:wrap}
+@media(max-width:560px){.top{flex-wrap:wrap}.lang{margin-inline-start:0;width:100%}.lang button{flex:1}}
 </style>
 </head>
 <body>
 <div class="wrap">
   <div class="top">
     <img src="logo.png" alt="">
-    <div><h1 id="t_title"></h1><div class="sub">مرد الخلفاء - ثورة الخلفاء</div></div>
-    <div class="lang"><button id="lh" type="button">עברית</button><button id="la" type="button">العربية</button></div>
+    <div><h1 id="t_title"></h1><div class="sub">מרד הח׳ליפים - مرد الخلفاء - Mered HaKhalifim</div></div>
+    <div class="lang"><button id="lh" type="button">עברית</button><button id="la" type="button">العربية</button><button id="le" type="button">English</button></div>
   </div>
   <div id="bad" class="intro hide"></div>
+  <div id="chooser" class="chooser hide">
+    <h2>בחר/י שפה &nbsp;|&nbsp; اختر اللغة &nbsp;|&nbsp; Choose your language</h2>
+    <div class="opts"><button type="button" data-l="he">עברית</button><button type="button" data-l="ar">العربية</button><button type="button" data-l="en" dir="ltr">English</button></div>
+  </div>
   <div id="doneBox" class="done hide"></div>
-  <form id="f" class="hide" autocomplete="off">
+  <form id="f" class="hide" autocomplete="off" novalidate>
     <div class="intro" id="intro"></div>
 
     <div class="sec"><h2 id="h_you"></h2>
-      <div class="row">
-        <div><label id="l_name_he"></label><input type="text" id="name_he"></div>
-        <div><label id="l_name_ar"></label><input type="text" id="name_ar"></div>
-      </div>
+      <label id="l_name"></label><input type="text" id="name" autocomplete="name">
       <label id="l_title"></label><input type="text" id="title_he">
-      <label id="l_pron"></label><input type="text" id="pron">
       <label id="l_bio"></label><textarea id="bio"></textarea>
       <label id="l_photo"></label>
       <div class="photo"><img id="pv" class="pv" alt="" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=="><div><input type="file" id="photo" accept="image/*"><span class="hint" id="h_photo"></span></div></div>
+      <label id="l_credit"></label><input type="text" id="photo_credit">
+      <details class="more"><summary id="s_names"></summary>
+        <div class="row">
+          <div><label id="l_name_he"></label><input type="text" id="name_he"></div>
+          <div><label id="l_name_ar"></label><input type="text" id="name_ar"></div>
+        </div>
+        <label id="l_pron"></label><input type="text" id="pron">
+      </details>
+    </div>
+
+    <div class="sec"><h2 id="h_contact"></h2>
+      <label id="l_mail"></label><input class="ltr" type="email" id="mail" autocomplete="email" inputmode="email">
+      <label id="l_phone"></label><input class="ltr" type="tel" id="phone" autocomplete="tel">
     </div>
 
     <div class="sec"><h2 id="h_social"></h2>
       <div class="hint" id="h_social_n"></div>
-      <div class="row">
-        <div><label>Instagram</label><input class="ltr" type="text" id="ig" placeholder="@username"></div>
-        <div><label>Facebook</label><input class="ltr" type="text" id="fb" placeholder="link / name"></div>
-        <div><label>TikTok</label><input class="ltr" type="text" id="tt" placeholder="@username"></div>
-        <div><label>X / Twitter</label><input class="ltr" type="text" id="x" placeholder="@username"></div>
-        <div><label>YouTube</label><input class="ltr" type="text" id="yt" placeholder="@channel"></div>
-        <div><label>LinkedIn</label><input class="ltr" type="text" id="li" placeholder="link"></div>
-      </div>
-      <label id="l_links"></label><textarea id="links" class="ltr" style="min-height:70px"></textarea>
+      <label>Instagram</label><input class="ltr" type="text" id="ig" placeholder="@username">
+      <details class="more"><summary id="s_social"></summary>
+        <div class="row">
+          <div><label>Facebook</label><input class="ltr" type="text" id="fb" placeholder="link / name"></div>
+          <div><label>TikTok</label><input class="ltr" type="text" id="tt" placeholder="@username"></div>
+          <div><label>X / Twitter</label><input class="ltr" type="text" id="x" placeholder="@username"></div>
+          <div><label>YouTube</label><input class="ltr" type="text" id="yt" placeholder="@channel"></div>
+          <div><label>LinkedIn</label><input class="ltr" type="text" id="li" placeholder="link"></div>
+        </div>
+        <label id="l_links"></label><textarea id="links" class="ltr" style="min-height:70px"></textarea>
+      </details>
     </div>
 
     <div class="sec"><h2 id="h_talk"></h2>
       <label id="l_want"></label><textarea id="want"></textarea>
       <label id="l_important"></label><textarea id="important"></textarea>
-      <label id="l_avoid"></label><textarea id="avoid"></textarea>
       <label id="l_promo"></label><textarea id="promo" style="min-height:70px"></textarea>
     </div>
 
-    <div class="sec"><h2 id="h_contact"></h2>
-      <div class="row">
-        <div><label id="l_phone"></label><input class="ltr" type="tel" id="phone"></div>
-        <div><label id="l_mail"></label><input class="ltr" type="email" id="mail"></div>
-      </div>
+    <div class="sec internal"><h2 id="h_internal"></h2>
+      <div class="hint" id="h_internal_n"></div>
+      <label id="l_avoid"></label><textarea id="avoid"></textarea>
+      <label id="l_prep"></label><textarea id="prep_notes"></textarea>
+    </div>
+
+    <div class="sec">
       <div class="check"><input type="checkbox" id="consent"><label for="consent" id="l_consent" style="margin:0;font-weight:400"></label></div>
     </div>
   </form>
@@ -108,56 +135,81 @@ import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js
 const sb = createClient('https://awyrzbtpsewribfdcahu.supabase.co', 'sb_publishable_2N8HG3dOswvjL-YXzCmrRQ_sxU5nlp-', {auth: {persistSession: false, autoRefreshToken: false}});
 const P = new URLSearchParams(location.search), T = (P.get('t') || '').trim();
 const $ = id => document.getElementById(id);
-let LANG = P.get('l') === 'ar' ? 'ar' : 'he', G = null, photoPath = '', photoBlob = null;
+const LANGS = ['he', 'ar', 'en'];
+let LANG = LANGS.includes(P.get('l')) ? P.get('l') : '', G = null, photoPath = '', photoBlob = null;
 
 const TX = {
  he: {
-  dir: 'rtl', title: 'טופס אורח - מרד הח׳ליפים', lh: 'עברית', la: 'العربية',
-  intro: (g) => `שלום${g.name_he ? ' ' + g.name_he : ''}, תודה שאתה מצטרף אלינו${g.episode_date ? ' ביום שישי ' + fmt(g.episode_date) : ''}. הטופס הזה עוזר לנו להציג אותך כמו שצריך: תמונה, קצת רקע, החשבונות שלך ברשתות (כדי לתייג אותך ולשתף איתך את הקטעים מהפרק), על מה תרצה לדבר ומה אתה מעדיף שלא ייגעו בו. אפשר לשמור ולחזור, ואפשר לדלג על כל שדה שלא מתאים. לוקח כ-5 דקות.`,
-  h_you: 'עליך', l_name_he: 'השם בעברית', l_name_ar: 'השם בערבית', l_title: 'תואר / תפקיד (כפי שתרצה שיופיע)', l_pron: 'איך מבטאים את השם? (אם יש חשש לטעות)',
-  l_bio: 'ביוגרפיה קצרה (2-4 משפטים)', l_photo: 'תמונה שלך (פנים ברורות, איכות טובה)', h_photo: 'JPG / PNG, עד כמה מגה. התמונה תופיע בהודעה על הפרק.',
-  h_social: 'החשבונות שלך ברשתות', h_social_n: 'שם משתמש מספיק (עם או בלי @). אינסטגרם חשוב במיוחד: דרכו נשתף איתך את הרילסים מהפרק כ"שיתוף פעולה" ונתייג אותך.',
-  l_links: 'קישורים נוספים (אתר, ספר, מאמר, הרצאה, ערוץ...) - אחד בכל שורה',
-  h_talk: 'על מה נדבר', l_want: 'על מה היית רוצה לדבר בפרק?', l_important: 'דברים שחשוב לך שיעלו או שיידעו עליך',
-  l_avoid: 'נושאים או דברים שלא היית רוצה שנגע בהם', l_promo: 'יש משהו שתרצה לקדם? (ספר, אירוע, פרויקט)',
-  h_contact: 'יצירת קשר ואישור', l_phone: 'טלפון (לתיאום, לא יפורסם)', l_mail: 'מייל (לא יפורסם)',
-  l_consent: 'אני מאשר/ת להשתמש בשם, בתמונה ובפרטי הרשתות שמסרתי לצורך קידום הפרק, תיוג ושיתוף הקטעים ממנו.',
-  save: 'שמירת טיוטה', send: 'שליחה', saved: 'נשמר', sending: 'שולח...', err: 'לא הצלחנו לשמור. נסה שוב בעוד רגע.',
-  need_consent: 'כדי לשלוח צריך לסמן את האישור בסוף הטופס.', need_min: 'נא למלא לפחות שם וביוגרפיה קצרה.',
-  done_h: 'תודה! קיבלנו', done_p: 'הפרטים הגיעו לח׳ליפה. אפשר לחזור לקישור הזה ולעדכן בכל רגע עד יום הפרק.', again: 'עריכה נוספת',
-  bad: 'הקישור לא תקין או שפג תוקפו. אפשר לבקש מח׳ליפה קישור חדש.', photo_err: 'העלאת התמונה נכשלה, נסה תמונה קטנה יותר.'
+  dir: 'rtl', title: 'טופס אורח',
+  intro: (g) => `שלום${g.name_he ? ' ' + g.name_he : ''}, תודה שאת/ה מצטרף/ת אלינו${g.episode_date ? ' ביום שישי ' + fmt(g.episode_date) : ''}. הטופס עוזר לנו להציג אותך כמו שצריך ולתייג אותך בפרסום הפרק. לוקח כ-3 דקות. אפשר לשמור ולחזור, ושדות שמסומנים ב-* חובה - את השאר אפשר לדלג.`,
+  h_you: 'עליך', l_name: 'שם כפי שיופיע בפרסום *', l_title: 'תואר / תפקיד (אופציונלי)', l_bio: 'ביו קצר (2-4 משפטים)',
+  l_photo: 'תמונה שמותר לנו להשתמש בה לקידום הפרק', h_photo: 'JPG / PNG, פנים ברורות ואיכות טובה.', l_credit: 'קרדיט לתמונה, אם נדרש (שם הצלם/ת)',
+  s_names: 'שם באותיות עבריות / ערביות, והגייה (אופציונלי)', l_name_he: 'השם בעברית', l_name_ar: 'השם בערבית', l_pron: 'איך מבטאים את השם?',
+  h_contact: 'יצירת קשר (לא יפורסם)', l_mail: 'כתובת מייל לתיאום *', l_phone: 'טלפון (אופציונלי)',
+  h_social: 'רשתות', h_social_n: 'אינסטגרם חשוב במיוחד: נתייג אותך ונשתף איתך את הקטעים מהפרק. אפשר קישור או שם משתמש.', s_social: 'עוד רשתות וקישורים (אופציונלי)',
+  l_links: 'קישורים נוספים (אתר, ספר, מאמר...) - אחד בכל שורה',
+  h_talk: 'על מה נדבר', l_want: 'נושאים שנוח לך לדבר עליהם', l_important: 'דברים שחשוב לך שיעלו (אופציונלי)', l_promo: 'יש משהו שתרצה לקדם? ספר, אירוע, פרויקט (אופציונלי)',
+  h_internal: 'פנימי - לצוות בלבד', h_internal_n: 'השדות כאן לא מפורסמים ולא נראים לאף אחד מחוץ לצוות הפרק.',
+  l_avoid: 'נושאים שאת/ה מעדיף/ה שלא נעלה', l_prep: 'הערות הכנה (אופציונלי) - למשל זמינות, ציוד, בקשות מיוחדות',
+  l_consent: 'אני מאשר/ת להשתמש בשם, בתמונה ובפרטי הרשתות שמסרתי לצורך קידום הפרק, תיוג ושיתוף קטעים ממנו. *',
+  save: 'שמירת טיוטה', send: 'שליחה', saved: 'נשמר', sending: 'שולח...', err: 'לא הצלחנו לשמור. נסה/י שוב בעוד רגע.',
+  need_consent: 'כדי לשלוח צריך לסמן את האישור בסוף הטופס.', need_min: 'נא למלא שם וכתובת מייל תקינה.',
+  done_h: 'תודה! קיבלנו', done_p: 'הפרטים התקבלו. אפשר לחזור לקישור הזה ולעדכן בכל רגע עד יום הפרק.', again: 'עריכה נוספת',
+  bad: 'הקישור לא תקין או שפג תוקפו. אפשר לבקש קישור חדש.', photo_err: 'העלאת התמונה נכשלה, נסה/י תמונה קטנה יותר.'
  },
  ar: {
-  dir: 'rtl', title: 'استمارة الضيف - ثورة الخلفاء', lh: 'עברית', la: 'العربية',
-  intro: (g) => `مرحبا${g.name_ar ? ' ' + g.name_ar : ''}، شكرا لانضمامك إلينا${g.episode_date ? ' يوم الجمعة ' + fmt(g.episode_date) : ''}. هذه الاستمارة تساعدنا على تقديمك كما يليق: صورة، نبذة، حساباتك على الشبكات (لنشير إليك ونشارك معك مقاطع الحلقة)، المواضيع التي تحب التحدث عنها وما تفضّل ألا نتطرق إليه. يمكنك الحفظ والعودة لاحقا، وتجاوز أي حقل لا يناسبك. تستغرق نحو 5 دقائق.`,
-  h_you: 'عنك', l_name_he: 'الاسم بالعبرية', l_name_ar: 'الاسم بالعربية', l_title: 'اللقب / الوظيفة (كما تحب أن تظهر)', l_pron: 'كيف يُلفظ اسمك؟ (إن كان هناك احتمال للخطأ)',
-  l_bio: 'نبذة قصيرة (2-4 جمل)', l_photo: 'صورتك (وجه واضح وجودة جيدة)', h_photo: 'JPG / PNG. ستظهر الصورة في الإعلان عن الحلقة.',
-  h_social: 'حساباتك على الشبكات', h_social_n: 'يكفي اسم المستخدم (مع @ أو بدونها). إنستغرام مهم جدا: من خلاله نشارك معك الريلز كـ"تعاون" ونشير إليك.',
-  l_links: 'روابط أخرى (موقع، كتاب، مقال، محاضرة، قناة...) - رابط في كل سطر',
-  h_talk: 'عن ماذا سنتحدث', l_want: 'عن ماذا تحب أن تتحدث في الحلقة؟', l_important: 'أمور مهمة لك أن تُطرح أو أن يعرفها الجمهور عنك',
-  l_avoid: 'مواضيع أو أمور لا تريد أن نتطرق إليها', l_promo: 'هل هناك ما تريد الترويج له؟ (كتاب، فعالية، مشروع)',
-  h_contact: 'التواصل والموافقة', l_phone: 'الهاتف (للتنسيق، لن يُنشر)', l_mail: 'البريد الإلكتروني (لن يُنشر)',
-  l_consent: 'أوافق على استخدام اسمي وصورتي وبيانات حساباتي للترويج للحلقة والإشارة إليّ ومشاركة المقاطع منها.',
+  dir: 'rtl', title: 'استمارة الضيف',
+  intro: (g) => `مرحبا${g.name_ar ? ' ' + g.name_ar : ''}، شكرا لانضمامك إلينا${g.episode_date ? ' يوم الجمعة ' + fmt(g.episode_date) : ''}. تساعدنا الاستمارة على تقديمك كما يليق والإشارة إليك عند نشر الحلقة. تستغرق نحو 3 دقائق. يمكنك الحفظ والعودة لاحقا. الحقول المعلَّمة بـ * إلزامية، ويمكنك تجاوز الباقي.`,
+  h_you: 'عنك', l_name: 'الاسم كما سيظهر في النشر *', l_title: 'اللقب / الوظيفة (اختياري)', l_bio: 'نبذة قصيرة (2-4 جمل)',
+  l_photo: 'صورة يُسمح لنا باستخدامها للترويج للحلقة', h_photo: 'JPG / PNG، وجه واضح وجودة جيدة.', l_credit: 'حقوق الصورة إن لزم (اسم المصوّر/ة)',
+  s_names: 'الاسم بالحروف العبرية / العربية والنطق (اختياري)', l_name_he: 'الاسم بالعبرية', l_name_ar: 'الاسم بالعربية', l_pron: 'كيف يُلفظ الاسم؟',
+  h_contact: 'التواصل (لن يُنشر)', l_mail: 'البريد الإلكتروني للتنسيق *', l_phone: 'الهاتف (اختياري)',
+  h_social: 'الشبكات', h_social_n: 'إنستغرام مهم جدا: سنشير إليك ونشارك معك مقاطع الحلقة. يكفي رابط أو اسم مستخدم.', s_social: 'شبكات وروابط أخرى (اختياري)',
+  l_links: 'روابط أخرى (موقع، كتاب، مقال...) - رابط في كل سطر',
+  h_talk: 'عن ماذا سنتحدث', l_want: 'مواضيع تحب التحدث عنها', l_important: 'أمور مهمة لك أن تُطرح (اختياري)', l_promo: 'هل تريد الترويج لشيء؟ كتاب، فعالية، مشروع (اختياري)',
+  h_internal: 'داخلي - للفريق فقط', h_internal_n: 'الحقول هنا لا تُنشر ولا يراها أحد خارج فريق الحلقة.',
+  l_avoid: 'مواضيع تفضّل ألا نطرحها', l_prep: 'ملاحظات تحضيرية (اختياري) - مثل التوفر أو المعدات أو طلبات خاصة',
+  l_consent: 'أوافق على استخدام اسمي وصورتي وبيانات حساباتي للترويج للحلقة والإشارة إليّ ومشاركة مقاطع منها. *',
   save: 'حفظ مسودة', send: 'إرسال', saved: 'تم الحفظ', sending: 'جارٍ الإرسال...', err: 'تعذّر الحفظ. حاول مجددا بعد لحظة.',
-  need_consent: 'للإرسال يجب تأشير الموافقة في نهاية الاستمارة.', need_min: 'يرجى ملء الاسم ونبذة قصيرة على الأقل.',
-  done_h: 'شكرا! وصلتنا استمارتك', done_p: 'وصلت التفاصيل إلى خليفة. يمكنك العودة إلى هذا الرابط وتحديثها في أي وقت حتى يوم الحلقة.', again: 'تعديل آخر',
-  bad: 'الرابط غير صالح أو انتهت صلاحيته. اطلب من خليفة رابطا جديدا.', photo_err: 'فشل رفع الصورة، جرّب صورة أصغر.'
+  need_consent: 'للإرسال يجب تأشير الموافقة في نهاية الاستمارة.', need_min: 'يرجى ملء الاسم وبريد إلكتروني صحيح.',
+  done_h: 'شكرا! وصلتنا استمارتك', done_p: 'وصلت التفاصيل. يمكنك العودة إلى هذا الرابط وتحديثها في أي وقت حتى يوم الحلقة.', again: 'تعديل آخر',
+  bad: 'الرابط غير صالح أو انتهت صلاحيته. اطلب رابطا جديدا.', photo_err: 'فشل رفع الصورة، جرّب صورة أصغر.'
+ },
+ en: {
+  dir: 'ltr', title: 'Guest form',
+  intro: (g) => `Hello${g.name_he || g.name_ar ? ' ' + (g.name_he || g.name_ar) : ''}, thank you for joining us${g.episode_date ? ' on Friday ' + fmt(g.episode_date) : ''}. This form helps us introduce you properly and tag you when the episode is published. It takes about 3 minutes. You can save a draft and come back; fields marked * are required, everything else is optional.`,
+  h_you: 'About you', l_name: 'Name as it should appear in publication *', l_title: 'Title / role (optional)', l_bio: 'Short bio (2-4 sentences)',
+  l_photo: 'A photo we may use to promote the episode', h_photo: 'JPG / PNG, clear face and good quality.', l_credit: 'Photo credit, if required (photographer)',
+  s_names: 'Name in Hebrew / Arabic letters and pronunciation (optional)', l_name_he: 'Name in Hebrew', l_name_ar: 'Name in Arabic', l_pron: 'How is your name pronounced?',
+  h_contact: 'Contact (never published)', l_mail: 'Email for coordination *', l_phone: 'Phone (optional)',
+  h_social: 'Social', h_social_n: 'Instagram matters most: we will tag you and share the episode clips with you. A link or a username is fine.', s_social: 'More accounts and links (optional)',
+  l_links: 'Other links (website, book, article...) - one per line',
+  h_talk: 'What we will talk about', l_want: 'Topics you are comfortable discussing', l_important: 'Things you would like to be raised (optional)', l_promo: 'Anything you would like to promote? Book, event, project (optional)',
+  h_internal: 'Internal - team only', h_internal_n: 'Fields here are never published and nobody outside the episode team sees them.',
+  l_avoid: 'Topics you would prefer we do not raise', l_prep: 'Preparation notes (optional) - e.g. availability, equipment, special requests',
+  l_consent: 'I agree that my name, photo and social details may be used to promote the episode, tag me and share clips from it. *',
+  save: 'Save draft', send: 'Submit', saved: 'Saved', sending: 'Sending...', err: 'We could not save. Please try again in a moment.',
+  need_consent: 'Please tick the consent box at the end of the form to submit.', need_min: 'Please fill in your name and a valid email address.',
+  done_h: 'Thank you! We got it', done_p: 'Your details were received. You can return to this link and update them any time until the episode.', again: 'Edit again',
+  bad: 'This link is invalid or has expired. Please ask for a new one.', photo_err: 'Photo upload failed, please try a smaller image.'
  }
 };
-const FIELDS = ['name_he', 'name_ar', 'title_he', 'pron', 'bio', 'ig', 'fb', 'tt', 'x', 'yt', 'li', 'links', 'want', 'important', 'avoid', 'promo', 'phone', 'mail'];
+const FIELDS = ['name', 'name_he', 'name_ar', 'title_he', 'pron', 'bio', 'photo_credit', 'ig', 'fb', 'tt', 'x', 'yt', 'li', 'links', 'want', 'important', 'avoid', 'prep_notes', 'promo', 'phone', 'mail'];
+const LBL = ['h_you', 'l_name', 'l_title', 'l_bio', 'l_photo', 'h_photo', 'l_credit', 's_names', 'l_name_he', 'l_name_ar', 'l_pron', 'h_contact', 'l_mail', 'l_phone', 'h_social', 'h_social_n', 's_social', 'l_links', 'h_talk', 'l_want', 'l_important', 'l_promo', 'h_internal', 'h_internal_n', 'l_avoid', 'l_prep', 'l_consent'];
 function fmt(d) { const [y, m, dd] = String(d).split('-'); return `${dd}.${m}.${y}`; }
 function paint() {
-  const t = TX[LANG];
-  document.documentElement.lang = LANG; document.title = t.title;
-  $('t_title').textContent = t.title; $('lh').textContent = t.lh; $('la').textContent = t.la;
-  $('lh').classList.toggle('on', LANG === 'he'); $('la').classList.toggle('on', LANG === 'ar');
+  const t = TX[LANG || 'he'], L = LANG || 'he';
+  document.documentElement.lang = L; document.documentElement.dir = t.dir; document.title = t.title + ' - Mered HaKhalifim';
+  $('t_title').textContent = t.title;
+  for (const [l, id] of [['he', 'lh'], ['ar', 'la'], ['en', 'le']]) $(id).classList.toggle('on', LANG === l);
   if (G) $('intro').textContent = t.intro(G);
-  for (const k of ['h_you', 'l_name_he', 'l_name_ar', 'l_title', 'l_pron', 'l_bio', 'l_photo', 'h_photo', 'h_social', 'h_social_n', 'l_links', 'h_talk', 'l_want', 'l_important', 'l_avoid', 'l_promo', 'h_contact', 'l_phone', 'l_mail', 'l_consent']) $(k).textContent = t[k];
+  for (const k of LBL) $(k).textContent = t[k];
   $('save').textContent = t.save; $('send').textContent = t.send;
 }
 function collect() { const d = {lang: LANG, consent: $('consent').checked}; for (const k of FIELDS) d[k] = $(k).value.trim(); return d; }
-function fill(d) { d = d || {}; for (const k of FIELDS) if (d[k] != null) $(k).value = d[k]; if (d.consent) $('consent').checked = true; if (d.lang && !P.get('l')) { LANG = d.lang; } }
+function fill(d) { d = d || {}; for (const k of FIELDS) if (d[k] != null) $(k).value = d[k]; if (d.consent) $('consent').checked = true; if (!LANG && LANGS.includes(d.lang)) LANG = d.lang; }
 function say(txt, cls) { $('msg').textContent = txt; $('msg').className = 'msg ' + (cls || ''); }
+const okMail = v => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v);
 
 async function shrink(file) {
   const bmp = await createImageBitmap(file, {imageOrientation: 'from-image'});
@@ -170,13 +222,15 @@ $('photo').addEventListener('change', async e => {
   const f = e.target.files[0]; if (!f) return;
   try { photoBlob = await shrink(f); $('pv').src = URL.createObjectURL(photoBlob); } catch (x) { photoBlob = null; say(TX[LANG].photo_err, 'err'); }
 });
+let busy = false;
 async function submit(final) {
+  if (busy) return;
   const t = TX[LANG], d = collect();
   if (final) {
+    if (!d.name || !okMail(d.mail)) { say(t.need_min, 'err'); return; }
     if (!d.consent) { say(t.need_consent, 'err'); return; }
-    if (!(d.name_he || d.name_ar) || !d.bio) { say(t.need_min, 'err'); return; }
   }
-  $('save').disabled = $('send').disabled = true; say(t.sending);
+  busy = true; $('save').disabled = $('send').disabled = true; say(t.sending);
   try {
     if (photoBlob) {
       const path = `guests/${T}/photo_${Date.now()}.jpg`;
@@ -188,7 +242,7 @@ async function submit(final) {
     if (r.error || !r.data || !r.data.ok) throw new Error((r.error && r.error.message) || (r.data && r.data.error) || 'save');
     if (final) { showDone(); } else { say(t.saved, 'ok'); }
   } catch (e) { console.warn(e); say(String(e.message).startsWith('photo') ? t.photo_err : t.err, 'err'); }
-  $('save').disabled = $('send').disabled = false;
+  busy = false; $('save').disabled = $('send').disabled = false;
 }
 function showDone() {
   const t = TX[LANG];
@@ -199,21 +253,23 @@ function showDone() {
   b.onclick = () => { $('doneBox').classList.add('hide'); $('f').classList.remove('hide'); $('bar').classList.remove('hide'); say(''); };
   $('doneBox').classList.remove('hide');
 }
-$('lh').onclick = () => { LANG = 'he'; paint(); if (!$('doneBox').classList.contains('hide')) showDone(); };
-$('la').onclick = () => { LANG = 'ar'; paint(); if (!$('doneBox').classList.contains('hide')) showDone(); };
+function setLang(l) { LANG = l; paint(); if (!$('doneBox').classList.contains('hide')) showDone(); }
+$('lh').onclick = () => setLang('he'); $('la').onclick = () => setLang('ar'); $('le').onclick = () => setLang('en');
+document.querySelectorAll('#chooser button').forEach(b => b.onclick = () => { $('chooser').classList.add('hide'); $('f').classList.remove('hide'); $('bar').classList.remove('hide'); setLang(b.dataset.l); });
 $('save').onclick = () => submit(false);
 $('send').onclick = () => submit(true);
 
 (async () => {
   paint();
-  if (!T) { $('bad').textContent = TX[LANG].bad; $('bad').classList.remove('hide'); return; }
+  if (!T) { $('bad').textContent = TX.he.bad + ' | ' + TX.en.bad; $('bad').classList.remove('hide'); return; }
   const r = await sb.rpc('guest_get', {p_token: T});
-  if (r.error || !r.data) { $('bad').textContent = TX[LANG].bad; $('bad').classList.remove('hide'); return; }
+  if (r.error || !r.data) { $('bad').textContent = TX.he.bad + ' | ' + TX.ar.bad + ' | ' + TX.en.bad; $('bad').classList.remove('hide'); return; }
   G = r.data; fill(G.data);
+  if (!$('name').value) $('name').value = G.name_he || G.name_ar || '';
   if (!$('name_he').value && G.name_he) $('name_he').value = G.name_he;
   if (!$('name_ar').value && G.name_ar) $('name_ar').value = G.name_ar;
   photoPath = G.photo_path || '';
-  if (photoPath) { /* photo already stored; guest may replace it */ $('h_photo').dataset.has = 1; }
+  if (!LANG) { $('chooser').classList.remove('hide'); paint(); return; }
   paint();
   $('f').classList.remove('hide'); $('bar').classList.remove('hide');
   if (G.status === 'submitted') { showDone(); }
