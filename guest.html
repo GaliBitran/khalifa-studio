@@ -218,9 +218,12 @@ async function shrink(file) {
   c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
   return await new Promise(r => c.toBlob(r, 'image/jpeg', 0.88));
 }
-$('photo').addEventListener('change', async e => {
+let photoJob = null;
+$('photo').addEventListener('change', e => {
   const f = e.target.files[0]; if (!f) return;
-  try { photoBlob = await shrink(f); $('pv').src = URL.createObjectURL(photoBlob); } catch (x) { photoBlob = null; say(TX[LANG].photo_err, 'err'); }
+  photoJob = (async () => {
+    try { photoBlob = await shrink(f); $('pv').src = URL.createObjectURL(photoBlob); } catch (x) { photoBlob = null; say(TX[LANG].photo_err, 'err'); }
+  })();
 });
 let busy = false;
 async function submit(final) {
@@ -232,6 +235,7 @@ async function submit(final) {
   }
   busy = true; $('save').disabled = $('send').disabled = true; say(t.sending);
   try {
+    if (photoJob) { await photoJob; photoJob = null; }
     if (photoBlob) {
       const path = `guests/${T}/photo_${Date.now()}.jpg`;
       const up = await sb.storage.from('media').upload(path, photoBlob, {contentType: 'image/jpeg'});
