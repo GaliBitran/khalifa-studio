@@ -21,6 +21,11 @@ export function init(KH) {
     await KH.sendAction('request', { brief: 'mark', event: ev.id, date: S.brief.brief.date, v: cur }, null);
   }
 
+  // 13.12: links to the ORIGINAL source (article / tweet / video / channel post) so he can read more. Only URLs that exist in the brief; nothing invented.
+  const KIND = { article: 'הכתבה', video: 'הסרטון', post: 'הפוסט' };
+  const srcLinks = (ls, lbl) => ls && ls.length ? h('div', { class: 'bfsrc bflinks' }, h('span', { class: 'meta' }, (lbl || 'לקריאה במקור') + ': '),
+    ls.slice(0, 2).map(l => h('a', { href: l.url, target: '_blank', rel: 'noopener' }, (KIND[l.kind] || 'המקור') + ' · ' + l.name))) : null;
+
   function evCard(ev, d) {
     const sent = ev.sent;
     const open = ST.open[ev.id];
@@ -33,7 +38,7 @@ export function init(KH) {
       h('h3', { class: 'bft' }, ev.title),
       h('p', { class: 'bfs' }, ev.summary),
       h('p', { class: 'meta bfr' }, 'ציון ' + ev.importance + ': ' + ev.reason),
-      h('div', { class: 'bfsrc' }, ev.sources.slice(0, open ? 6 : 2).map(s => h('a', { href: s.url, target: '_blank', rel: 'noopener' }, s.name + (s.media === 'video' ? ' (וידאו)' : '') + ' · ' + fmtN(s.views)))),
+      h('div', { class: 'bfsrc' }, ev.sources.slice(0, open ? 6 : 2).map(s => h('a', { href: (s.ext && s.ext[0]) || s.url, target: '_blank', rel: 'noopener' }, s.name + (s.media === 'video' ? ' (וידאו)' : '') + ' · ' + fmtN(s.views)))),
       ev.sources.length > 2 ? h('button', { class: 'lnk', onclick: () => { ST.open[ev.id] = !open; KH.render(); } }, open ? 'פחות מקורות' : 'כל המקורות (' + ev.sources.length + ')') : null,
       h('div', { class: 'bfact' },
         sent ? h('span', { class: 'chip ok' }, 'נשלח לעיבוד: ' + sent.rid + (sent.test ? ' (בדיקה)' : ''))
@@ -56,7 +61,7 @@ export function init(KH) {
     const when = new Date(b.generated_at);
     put(wrap, h('div', { class: 'meta bfmeta' }, `בריף ${b.date} · ${b.covers} · נבדקו ${b.posts_collected} פוסטים מ-${b.channels.filter(c => c.ok).length} ערוצים · עודכן ${when.toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' })}`));
     if (b.recommendations?.length) put(wrap, h('h3', { class: 'bfsec' }, 'המלצות לישיבת המערכת'), b.recommendations.map((r, i) => h('div', { class: 'card bfrec' }, h('b', {}, (i + 1) + '. ' + r.title),
-      h('p', {}, h('u', {}, 'מה קרה: '), r.what), h('p', {}, h('u', {}, 'למה זה חשוב לישראל: '), r.why_israel), h('p', {}, h('u', {}, 'מה אפשר להכין: '), r.angle), r.syncs ? h('p', { class: 'meta' }, 'סינקים אפשריים: ' + r.syncs) : null)));
+      h('p', {}, h('u', {}, 'מה קרה: '), r.what), h('p', {}, h('u', {}, 'למה זה חשוב לישראל: '), r.why_israel), h('p', {}, h('u', {}, 'מה אפשר להכין: '), r.angle), r.syncs ? h('p', { class: 'meta' }, 'סינקים אפשריים: ' + r.syncs) : null, srcLinks(r.links, 'לקריאה נוספת'))));
     if (b.top.scoop?.length) put(wrap, h('h3', { class: 'bfsec' }, 'סקופים פוטנציאליים'), h('div', { class: 'bftops' }, topList('דווח ע"י מקורות אמינים, ועוד לא בתקשורת בישראל', b.top.scoop, d)));
     put(wrap, h('h3', { class: 'bfsec' }, 'למעלה'), h('div', { class: 'bftops' }, topList('הכי ויראלי', b.top.viral, d), topList('הכי מדובר', b.top.talked, d), topList('הכי חשוב לישראל', b.top.important, d)));
     if (d.gems?.length) put(wrap, h('h3', { class: 'bfsec' }, 'פנינים מיוטיוב'), d.gems.map(g => h('div', { class: 'card' }, h('b', {}, g.source_name + ' - ' + g.title), h('div', { class: 'meta' }, 'עד שעתיים וידאו בלילה, מתומלל מקומית'),

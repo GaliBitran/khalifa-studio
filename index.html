@@ -36,6 +36,11 @@ header.top button{background:none;border:1px solid #ffffff55;color:#fff;border-r
 video{width:100%;max-height:62vh;background:#000;border-radius:var(--r)}
 label{display:block;font-weight:700;margin:14px 0 4px}
 .hint{font-size:13px;color:var(--ink2);font-weight:400}
+.upz{border:2px dashed var(--line);border-radius:14px;padding:26px 14px;text-align:center;cursor:pointer;background:#fff;display:flex;flex-direction:column;gap:6px;align-items:center;margin:6px 0 10px;min-height:120px;justify-content:center}.upz:hover,.upz:focus-visible,.upz.over{border-color:var(--blue);background:#f4f9ff;outline:none}
+.upf{border:1px solid var(--line);border-radius:12px;padding:10px;margin:8px 0;background:#fff}.upf.error{border-color:#c0392b}.upf.done{opacity:.8}.uph{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.uph b{flex:1;min-width:0;overflow-wrap:anywhere}
+.upg{display:grid;grid-template-columns:120px 1fr;gap:8px;margin:8px 0}.upg input[type=text]:last-child{grid-column:1 / -1}.upbar{height:10px;border-radius:6px;background:#e7e3d6;overflow:hidden;margin:6px 0 2px}.upbar i{display:block;height:100%;background:var(--blue);transition:width .3s}
+@media(max-width:560px){.upg{grid-template-columns:1fr}}
+
 textarea,input[type=text],input[type=email],input[type=password],input[type=datetime-local],select{width:100%;border:1px solid var(--line);border-radius:10px;background:#fff;padding:10px;resize:vertical}
 textarea:focus,input:focus{outline:2px solid var(--blue);border-color:var(--blue)}
 .ar{font-family:"Noto Naskh Arabic",serif;font-size:18px;line-height:1.7}
@@ -594,7 +599,7 @@ async function loadAll() {
   if (error) { S.err = 'טעינת הקטעים נכשלה: ' + error.message; return; }
   S.plan = (items || []).find(i => i.id === '_plan')?.data || null; S.fin = (items || []).find(i => i.id === '_finance')?.data || null;
   S.sug = (items || []).find(i => i.id === '_suggest')?.data || {}; S.man = (items || []).find(i => i.id === '_manage')?.data || null;
-  S.pubs = (items || []).find(i => i.id === '_pubs')?.data || null; S.cal = (items || []).find(i => i.id === '_cal')?.data || null; S.mem = (items || []).find(i => i.id === '_members')?.data?.members || null; S.brief = (items || []).find(i => i.id === '_brief')?.data || null; S.srcdb = (items || []).find(i => i.id === '_sources')?.data || null;
+  S.pubs = (items || []).find(i => i.id === '_pubs')?.data || null; S.cal = (items || []).find(i => i.id === '_cal')?.data || null; S.mem = (items || []).find(i => i.id === '_members')?.data?.members || null; S.brief = (items || []).find(i => i.id === '_brief')?.data || null; S.srcdb = (items || []).find(i => i.id === '_sources')?.data || null; S.upl = (items || []).find(i => i.id === '_uploads')?.data || null;
   S.items = (items || []).filter(i => !String(i.id).startsWith('_')); S.settings = st;
   const pb = S.pendingBuild;       // the Mac syncs the 'building' state about a minute after the click: keep showing it until the video really changed
   if (pb) { const n = S.items.find(i => i.id === pb.id); if (!n || n.rev !== pb.rev || n.preview?.state === 'failed' || Date.now() - pb.t > 25 * 60e3) S.pendingBuild = null; else if (n.preview?.state !== 'building') n.preview = { state: 'building' }; }
@@ -959,17 +964,120 @@ function noteCard(it) {
   return h('div', { class: 'card' }, h('h3', {}, 'הערה לתיקון (זה לא אישור)'), h('p', { class: 'hint' }, 'כתוב מה לשנות. שליחת הערה לא מאשרת את הקטע: הוא יעבור לטיפול, יחזור אליך לבדיקה, ולא יפורסם עד שתלחץ "אשר". אם הקטע בסדר כמו שהוא - אל תכתוב הערה, פשוט לחץ "אשר" למעלה.'), box,
     h('p', {}, h('button', { class: 'btn blue', disabled: S.busy, onclick: async () => { const t = box.value.trim(); if (t.length < 3) { S.err = 'כתוב את ההערה.'; return render(); } if (/מאושר|לאשר|תאשר|אשרתי|לפרסום|לפרסם|תפרסם|תתזמן/.test(t) && !confirm('נראה שהתכוונת לאשר.\n\n"שלח הערה" לא מאשר את הקטע - הוא יחזור אליך לבדיקה ולא יפורסם.\n\nOK = לשלוח בכל זאת כהערה לתיקון.\nביטול = לחזור, ולאשר בכפתור "אשר".')) return; const r = await sendAction('note', { text: t }); if (r?.ok) { S.noteText = ''; try { localStorage.removeItem(NK); } catch (e) { } S.view = 'list'; S.tab = 'fix'; S.ktab = 'fix'; render(); } } }, 'שלח הערה (לא מאשר)')));
 }
+// ---- 13.12 (T52): video upload in the request form. Supabase refuses objects over 50MB, so the browser slices the file into 40MB parts, uploads each with a signed
+// URL, and the Mac worker (uploads_site.py) rebuilds the file and hands it to the same pipeline a link goes through. Retries per part; resumable until the page is closed.
+const UPL_EXT = ['mp4', 'mov', 'm4v', 'webm', 'mkv', 'avi', '3gp', 'mpg', 'mpeg', 'mts', 'ts'], UPL_MAX = 700 * 1048576;
+const fmtMB = n => n >= 1048576 * 1000 ? (n / 1073741824).toFixed(1) + ' GB' : Math.round(n / 1048576) + ' MB';
+const UPL_TYPES = { translate: 'תרגום', news: 'חדשות', other: 'אחר' };
+async function reqAct(payload) {
+  const { data, error } = await sb.from('actions').insert({ item_id: null, type: 'request', payload, user_email: S.me.email }).select().single();
+  if (error) throw new Error('הפעולה לא נשלחה: ' + error.message);
+  for (let i = 0; i < 200; i++) {
+    await sleepMs(i < 10 ? 800 : 3000);
+    const { data: a } = await sb.from('actions').select('done_at,ok,result').eq('id', data.id).single();
+    if (a?.done_at) { if (!a.ok) throw new Error(a.result || 'הפעולה נכשלה.'); return a.result || ''; }
+  }
+  throw new Error('המחשב המבצע עדיין לא ענה. נסה שוב בעוד רגע.');
+}
+function uplSetPct(f) {
+  const el = document.getElementById('upb_' + f.id), tx = document.getElementById('upt_' + f.id); if (!el) return;
+  const pct = f.n ? Math.round(100 * (f.doneIdx.size / f.n)) : 0; el.style.width = pct + '%';
+  if (tx) tx.textContent = f.status === 'sending' ? 'מסיים ושולח לעיבוד...' : `מעלה ${pct}% (${f.doneIdx.size} מתוך ${f.n} חלקים)`;
+}
+async function uplFile(f, st) {
+  f.status = 'uploading'; f.err = null; render();
+  try {
+    if (!f.uid) {
+      const j = JSON.parse(await reqAct({ upl: 'sign', name: f.file.name, size: f.file.size }));
+      f.uid = j.uid; f.chunk = j.chunk; f.n = j.n; f.tok = {}; f.doneIdx = new Set(); j.files.forEach(x => f.tok[x.i] = x);
+    }
+    for (let i = 0; i < f.n; i++) {
+      if (f.doneIdx.has(i)) continue;
+      for (let att = 0; ; att++) {
+        try {
+          if (!f.tok[i]) { const j = JSON.parse(await reqAct({ upl: 'sign', uid: f.uid, name: f.file.name, size: f.file.size, idx: [i] })); j.files.forEach(x => f.tok[x.i] = x); }
+          const { error } = await sb.storage.from('media').uploadToSignedUrl(f.tok[i].path, f.tok[i].token, f.file.slice(i * f.chunk, (i + 1) * f.chunk), { contentType: 'application/octet-stream' });
+          if (error) throw new Error(error.message || String(error));
+          f.doneIdx.add(i); uplSetPct(f); break;
+        } catch (x) { delete f.tok[i]; if (att >= 3) throw x; await sleepMs(2000 * (att + 1)); }
+      }
+    }
+    f.status = 'sending'; uplSetPct(f);
+    f.msg = await reqAct({ upl: 'done', uid: f.uid, name: f.file.name, size: f.file.size, n: f.n, type: f.type, title: f.title.trim(), note: [f.note.trim(), st.fileNote.trim()].filter(Boolean).join(' | ') });
+    f.status = 'done';
+  } catch (x) { f.status = 'error'; f.err = (x.message || String(x)) + (f.uid && f.doneIdx.size ? ' (מה שכבר הועלה נשמר - לחץ "נסה שוב" להמשך.)' : ''); }
+  render();
+}
+let uplWake = null;
+async function uplSend(st) {
+  const todo = st.files.filter(f => f.status !== 'done');
+  if (!todo.length && !st.link.trim() && !st.note.trim()) { S.err = 'הוסף קובץ, הדבק קישור או כתוב מה צריך.'; return render(); }
+  S.err = S.msg = null; st.sending = true;
+  window.onbeforeunload = e => { e.preventDefault(); e.returnValue = ''; };
+  try { uplWake = navigator.wakeLock ? await navigator.wakeLock.request('screen') : null; } catch (e) { }
+  let ok = true;
+  for (const f of todo) { await uplFile(f, st); if (f.status !== 'done') ok = false; }
+  if (ok && (st.link.trim() || (!st.files.length && st.note.trim()))) {
+    try { st.reqMsg = await reqAct({ type: st.type, link: st.link, note: st.note }); st.link = st.note = ''; } catch (x) { ok = false; S.err = x.message; }
+  }
+  st.sending = false; window.onbeforeunload = null; try { uplWake && uplWake.release(); } catch (e) { } uplWake = null;
+  if (ok) { st.files = []; st.fileNote = ''; S.msg = 'הכול התקבל. הסטטוס של כל סרטון מופיע למטה, והוא יופיע ברשימה שלך לבדיקה כשיהיה מוכן.'; }
+  await loadAll(); render();
+}
+function uplAdd(st, list) {
+  for (const file of list) {
+    const ext = (file.name.split('.').pop() || '').toLowerCase();
+    if (!UPL_EXT.includes(ext)) { S.err = `"${file.name}": סוג קובץ לא נתמך. סרטון: mp4 / mov / m4v / webm / mkv / avi.`; continue; }
+    if (file.size > UPL_MAX) { S.err = `"${file.name}" גדול מ-${fmtMB(UPL_MAX)}. אפשר לשלוח אותו כקישור (דרייב / וי-טרנספר).`; continue; }
+    if (!file.size) { S.err = `"${file.name}" ריק.`; continue; }
+    if (st.files.some(x => x.file.name === file.name && x.file.size === file.size && x.status !== 'done')) continue;
+    st.files.push({ id: 'f' + Date.now() + Math.random().toString(36).slice(2, 6), file, title: '', note: '', type: st.type, status: 'ready', doneIdx: new Set(), n: 0 });
+  }
+  render();
+}
+function uplStatusCard() {
+  const rows = (S.upl?.rows || []).filter(r => r.state !== 'uploading');
+  if (!rows.length) return null;
+  const col = { failed: 'bad', ready: 'ok', queued: '', assembling: '', received: '', assembled: '' };
+  return h('div', { class: 'card' }, h('h3', {}, 'הסרטונים ששלחת'),
+    rows.slice(0, 12).map(r => h('div', { class: 'opt', style: 'align-items:center' }, h('span', { style: 'flex:1' }, h('b', {}, r.title || r.name), h('div', { class: 'hint' }, `${UPL_TYPES[r.type] || ''} · ${r.size ? fmtMB(r.size) : ''}${r.dur ? ' · ' + Math.round(r.dur) + ' שנ׳' : ''} · ${(r.at || '').slice(5, 16).replace('-', '.')}${r.rid ? ' · ' + r.rid : ''}${r.test ? ' · בדיקה' : ''}`)),
+      h('span', { class: 'pill ' + (col[r.state] || '') }, r.msg || r.state),
+      r.rid && (S.items || []).some(i => i.id === r.rid) ? h('button', { class: 'btn ghost sm', onclick: () => openItem(r.rid) }, 'פתח') : null)));
+}
 function requestScreen() {
   const st = S.reqForm = S.reqForm || { type: 'translate', link: '', note: '' };
-  const link = h('input', { type: 'text', dir: 'ltr', placeholder: 'https://x.com/...  או קישור לסרטון', value: st.link }); link.addEventListener('input', () => st.link = link.value);
-  const note = h('textarea', { rows: 4, placeholder: 'הערה (לא חובה): מה לעשות, מה לחתוך, מה להדגיש' }); note.value = st.note; note.addEventListener('input', () => st.note = note.value);
-  const types = [['translate', 'תרגום', 'סרטון מחו"ל: קישור לציוץ או לסרטון, מתורגם לעברית ולערבית'], ['news', 'חדשות', 'כתבה מלאה ליוטיוב או קטע מהפינה והאולפן (נספר במכסה החודשית)'], ['other', 'אחר', 'כל בקשה אחרת']];
-  const go = async () => { if (!st.link.trim() && !st.note.trim()) { S.err = 'הדבק קישור או כתוב מה צריך.'; return render(); } const a = await sendAction('request', { type: st.type, link: st.link, note: st.note }, null); if (a?.ok) { S.reqForm = null; S.view = 'list'; render(); } };
+  st.files = st.files || []; st.fileNote = st.fileNote || '';
+  const busyU = !!st.sending;
+  const link = h('input', { type: 'text', dir: 'ltr', placeholder: 'https://x.com/...  או קישור לסרטון', value: st.link, disabled: busyU }); link.addEventListener('input', () => st.link = link.value);
+  const note = h('textarea', { rows: 4, placeholder: 'הערה (לא חובה): מה לעשות, מה לחתוך, מה להדגיש', disabled: busyU }); note.value = st.files.length ? st.fileNote : st.note; note.addEventListener('input', () => { if (st.files.length) st.fileNote = note.value; else st.note = note.value; });
+  const types = [['translate', 'תרגום', 'סרטון מחו"ל: קישור לציוץ או לסרטון (או קובץ), מתורגם לעברית ולערבית'], ['news', 'חדשות', 'כתבה מלאה ליוטיוב או קטע מהפינה והאולפן (נספר במכסה החודשית)'], ['other', 'אחר', 'כל בקשה אחרת']];
+  const fin = h('input', { type: 'file', accept: 'video/*,.mp4,.mov,.m4v,.webm,.mkv,.avi', multiple: true, hidden: true }); fin.addEventListener('change', () => { uplAdd(st, [...fin.files]); fin.value = ''; });
+  const zone = h('div', { class: 'upz' + (st.over ? ' over' : ''), tabindex: 0, role: 'button', 'aria-label': 'העלאת קובץ וידאו', onclick: () => { if (!busyU) fin.click(); } },
+    h('div', { style: 'font-size:34px;line-height:1' }, '⬆'), h('b', {}, 'גרור לכאן קובץ וידאו, או לחץ לבחירה'), h('div', { class: 'hint' }, 'אפשר גם מהטלפון (גלריה). עד ' + fmtMB(UPL_MAX) + ' לקובץ, כמה קבצים ביחד. mp4 / mov וכו׳.'), fin);
+  zone.addEventListener('dragover', e => { e.preventDefault(); if (!st.over) { st.over = true; zone.classList.add('over'); } });
+  zone.addEventListener('dragleave', () => { st.over = false; zone.classList.remove('over'); });
+  zone.addEventListener('drop', e => { e.preventDefault(); st.over = false; if (!busyU) uplAdd(st, [...(e.dataTransfer?.files || [])]); });
+  const fcard = f => {
+    const lk = busyU || f.status === 'done', ti = h('input', { type: 'text', placeholder: 'כותרת (לא חובה)', value: f.title, disabled: lk }), no = h('input', { type: 'text', placeholder: 'תיאור קצר (לא חובה): מה זה, מאיפה, מה לעשות', value: f.note, disabled: lk }),
+      ty = h('select', { class: 'bfsel', disabled: lk, 'aria-label': 'סוג עבודה' }, Object.entries(UPL_TYPES).map(([k, v]) => h('option', { value: k, selected: f.type === k }, v)));
+    ti.addEventListener('input', () => f.title = ti.value); no.addEventListener('input', () => f.note = no.value); ty.addEventListener('change', () => f.type = ty.value);
+    return h('div', { class: 'upf ' + f.status },
+      h('div', { class: 'uph' }, h('b', { dir: 'auto' }, f.file.name), h('span', { class: 'hint' }, fmtMB(f.file.size)), !lk && f.status !== 'uploading' && f.status !== 'sending' ? h('button', { class: 'btn ghost sm', onclick: () => { st.files = st.files.filter(x => x !== f); render(); } }, 'הסר') : null),
+      h('div', { class: 'upg' }, ty, ti, no),
+      (f.status === 'uploading' || f.status === 'sending') ? h('div', {}, h('div', { class: 'upbar' }, h('i', { id: 'upb_' + f.id, style: 'width:' + (f.n ? Math.round(100 * f.doneIdx.size / f.n) : 0) + '%' })), h('div', { class: 'hint', id: 'upt_' + f.id }, 'מתחיל...')) : null,
+      f.status === 'done' ? h('div', { class: 'okmsg' }, f.msg || 'התקבל.') : null, f.status === 'error' ? h('div', { class: 'err' }, f.err) : null);
+  };
+  const nready = st.files.filter(f => f.status !== 'done').length;
+  const go = () => uplSend(st);
+  if (!st._poll) { st._poll = setInterval(async () => { if (S.view !== 'request') { clearInterval(st._poll); st._poll = null; return; } if (!st.sending) { await loadAll(); render(); } }, 20000); }
   return h('div', { class: 'wrap' }, h('button', { class: 'back', onclick: () => { S.view = 'list'; S.msg = S.err = null; render(); } }, '→ חזרה'), h('h2', {}, 'בקשה חדשה'),
     S.err && h('div', { class: 'err' }, S.err), S.msg && h('div', { class: 'okmsg' }, S.msg),
-    h('div', { class: 'card' }, h('label', {}, 'סוג'), types.map(([k, nm, ds]) => h('label', { class: 'opt' }, h('input', { type: 'radio', name: 'rt', checked: st.type === k, onchange: () => st.type = k }), h('span', {}, h('b', {}, nm), h('div', { class: 'hint' }, ds)))),
-      h('label', {}, 'קישור'), link, h('label', {}, 'הערה'), note,
-      h('p', {}, h('button', { class: 'btn blue', style: 'width:100%', disabled: S.busy, onclick: go }, 'שלח'))));
+    h('div', { class: 'card' }, h('label', {}, 'סוג'), types.map(([k, nm, ds]) => h('label', { class: 'opt' }, h('input', { type: 'radio', name: 'rt', checked: st.type === k, disabled: busyU, onchange: () => { st.type = k; st.files.forEach(f => { if (f.status === 'ready') f.type = k; }); render(); } }), h('span', {}, h('b', {}, nm), h('div', { class: 'hint' }, ds)))),
+      h('label', {}, 'קובץ וידאו'), zone, st.files.map(fcard),
+      h('label', {}, 'או קישור'), link, h('label', {}, st.files.length ? 'הערה לכל הסרטונים' : 'הערה'), note,
+      busyU ? h('p', { class: 'hint' }, 'ההעלאה רצה. השאר את העמוד פתוח (ובטלפון - את המסך דולק) עד שהיא מסתיימת.') : null,
+      h('p', {}, h('button', { class: 'btn blue', style: 'width:100%', disabled: S.busy || busyU, onclick: go }, busyU ? 'מעלה...' : nready ? (st.files.some(f => f.status === 'error') ? 'נסה שוב' : 'שלח (' + nready + ' ' + (nready === 1 ? 'קובץ' : 'קבצים') + (st.link.trim() ? ' + קישור' : '') + ')') : 'שלח'))),
+    uplStatusCard());
 }
 function decisionScreen() {
   const it = S.cur, q = it.question || {}, sel = { key: null }, txt = h('textarea', { rows: 3, placeholder: 'או כתוב תשובה משלך' });
