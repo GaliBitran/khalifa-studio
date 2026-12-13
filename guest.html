@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>מרד הח׳ליפים - טופס אורח</title>
+<link rel="icon" href="favicon.png">
+<style>
+:root{--bg:#101014;--card:#1b1b22;--line:#2c2c36;--tx:#f4f1ea;--mut:#a9a6b0;--gold:#FFC857;--err:#ff7a7a;--ok:#6fdc9a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:17px/1.55 "Heebo","Segoe UI",Arial,sans-serif}
+.wrap{max-width:680px;margin:0 auto;padding:22px 16px 90px}
+.top{display:flex;align-items:center;gap:14px;margin-bottom:6px}
+.top img{width:64px;height:64px;border-radius:12px;background:#fff}
+h1{font-size:24px;margin:0;line-height:1.25}
+.sub{color:var(--gold);font-size:15px}
+.lang{margin-inline-start:auto;display:flex;gap:6px}
+.lang button{background:var(--card);color:var(--tx);border:1px solid var(--line);border-radius:999px;padding:7px 14px;font-size:15px;cursor:pointer;min-height:44px}
+.lang button.on{background:var(--gold);color:#111;border-color:var(--gold);font-weight:700}
+.intro{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px;margin:16px 0;color:#e7e3da}
+.sec{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px;margin:14px 0}
+.sec h2{font-size:18px;margin:0 0 12px;color:var(--gold)}
+label{display:block;margin:12px 0 4px;font-weight:600}
+.hint{color:var(--mut);font-size:14px;font-weight:400;display:block}
+input[type=text],input[type=url],input[type=email],input[type=tel],textarea{width:100%;background:#12121a;border:1px solid var(--line);border-radius:10px;color:var(--tx);padding:11px 12px;font:inherit;min-height:46px}
+textarea{min-height:100px;resize:vertical}
+input:focus,textarea:focus{outline:2px solid var(--gold);outline-offset:1px}
+.ltr{direction:ltr;text-align:left}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:560px){.row{grid-template-columns:1fr}}
+.photo{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.photo .pv{width:110px;height:110px;border-radius:14px;background:#12121a;border:1px dashed var(--line);object-fit:cover}
+.btn{background:var(--gold);color:#111;border:0;border-radius:12px;padding:13px 22px;font:inherit;font-weight:800;cursor:pointer;min-height:48px}
+.btn.sec2{background:transparent;color:var(--tx);border:1px solid var(--line);font-weight:600}
+.btn:disabled{opacity:.5}
+.bar{position:fixed;inset-inline:0;bottom:0;background:#0c0c10ee;border-top:1px solid var(--line);padding:10px 16px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap;align-items:center}
+.msg{font-size:15px;min-width:140px;text-align:center}
+.msg.err{color:var(--err)}.msg.ok{color:var(--ok)}
+.check{display:flex;gap:10px;align-items:flex-start;margin-top:12px}
+.check input{width:22px;height:22px;margin-top:3px;flex:none}
+.done{text-align:center;padding:40px 10px}
+.done h2{color:var(--ok);font-size:26px}
+.hide{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <img src="logo.png" alt="">
+    <div><h1 id="t_title"></h1><div class="sub">مرد الخلفاء - ثورة الخلفاء</div></div>
+    <div class="lang"><button id="lh" type="button">עברית</button><button id="la" type="button">العربية</button></div>
+  </div>
+  <div id="bad" class="intro hide"></div>
+  <div id="doneBox" class="done hide"></div>
+  <form id="f" class="hide" autocomplete="off">
+    <div class="intro" id="intro"></div>
+
+    <div class="sec"><h2 id="h_you"></h2>
+      <div class="row">
+        <div><label id="l_name_he"></label><input type="text" id="name_he"></div>
+        <div><label id="l_name_ar"></label><input type="text" id="name_ar"></div>
+      </div>
+      <label id="l_title"></label><input type="text" id="title_he">
+      <label id="l_pron"></label><input type="text" id="pron">
+      <label id="l_bio"></label><textarea id="bio"></textarea>
+      <label id="l_photo"></label>
+      <div class="photo"><img id="pv" class="pv" alt="" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=="><div><input type="file" id="photo" accept="image/*"><span class="hint" id="h_photo"></span></div></div>
+    </div>
+
+    <div class="sec"><h2 id="h_social"></h2>
+      <div class="hint" id="h_social_n"></div>
+      <div class="row">
+        <div><label>Instagram</label><input class="ltr" type="text" id="ig" placeholder="@username"></div>
+        <div><label>Facebook</label><input class="ltr" type="text" id="fb" placeholder="link / name"></div>
+        <div><label>TikTok</label><input class="ltr" type="text" id="tt" placeholder="@username"></div>
+        <div><label>X / Twitter</label><input class="ltr" type="text" id="x" placeholder="@username"></div>
+        <div><label>YouTube</label><input class="ltr" type="text" id="yt" placeholder="@channel"></div>
+        <div><label>LinkedIn</label><input class="ltr" type="text" id="li" placeholder="link"></div>
+      </div>
+      <label id="l_links"></label><textarea id="links" class="ltr" style="min-height:70px"></textarea>
+    </div>
+
+    <div class="sec"><h2 id="h_talk"></h2>
+      <label id="l_want"></label><textarea id="want"></textarea>
+      <label id="l_important"></label><textarea id="important"></textarea>
+      <label id="l_avoid"></label><textarea id="avoid"></textarea>
+      <label id="l_promo"></label><textarea id="promo" style="min-height:70px"></textarea>
+    </div>
+
+    <div class="sec"><h2 id="h_contact"></h2>
+      <div class="row">
+        <div><label id="l_phone"></label><input class="ltr" type="tel" id="phone"></div>
+        <div><label id="l_mail"></label><input class="ltr" type="email" id="mail"></div>
+      </div>
+      <div class="check"><input type="checkbox" id="consent"><label for="consent" id="l_consent" style="margin:0;font-weight:400"></label></div>
+    </div>
+  </form>
+</div>
+<div class="bar hide" id="bar">
+  <span class="msg" id="msg"></span>
+  <button class="btn sec2" id="save" type="button"></button>
+  <button class="btn" id="send" type="button"></button>
+</div>
+
+<script type="module">
+import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+const sb = createClient('https://awyrzbtpsewribfdcahu.supabase.co', 'sb_publishable_2N8HG3dOswvjL-YXzCmrRQ_sxU5nlp-', {auth: {persistSession: false, autoRefreshToken: false}});
+const P = new URLSearchParams(location.search), T = (P.get('t') || '').trim();
+const $ = id => document.getElementById(id);
+let LANG = P.get('l') === 'ar' ? 'ar' : 'he', G = null, photoPath = '', photoBlob = null;
+
+const TX = {
+ he: {
+  dir: 'rtl', title: 'טופס אורח - מרד הח׳ליפים', lh: 'עברית', la: 'العربية',
+  intro: (g) => `שלום${g.name_he ? ' ' + g.name_he : ''}, תודה שאתה מצטרף אלינו${g.episode_date ? ' ביום שישי ' + fmt(g.episode_date) : ''}. הטופס הזה עוזר לנו להציג אותך כמו שצריך: תמונה, קצת רקע, החשבונות שלך ברשתות (כדי לתייג אותך ולשתף איתך את הקטעים מהפרק), על מה תרצה לדבר ומה אתה מעדיף שלא ייגעו בו. אפשר לשמור ולחזור, ואפשר לדלג על כל שדה שלא מתאים. לוקח כ-5 דקות.`,
+  h_you: 'עליך', l_name_he: 'השם בעברית', l_name_ar: 'השם בערבית', l_title: 'תואר / תפקיד (כפי שתרצה שיופיע)', l_pron: 'איך מבטאים את השם? (אם יש חשש לטעות)',
+  l_bio: 'ביוגרפיה קצרה (2-4 משפטים)', l_photo: 'תמונה שלך (פנים ברורות, איכות טובה)', h_photo: 'JPG / PNG, עד כמה מגה. התמונה תופיע בהודעה על הפרק.',
+  h_social: 'החשבונות שלך ברשתות', h_social_n: 'שם משתמש מספיק (עם או בלי @). אינסטגרם חשוב במיוחד: דרכו נשתף איתך את הרילסים מהפרק כ"שיתוף פעולה" ונתייג אותך.',
+  l_links: 'קישורים נוספים (אתר, ספר, מאמר, הרצאה, ערוץ...) - אחד בכל שורה',
+  h_talk: 'על מה נדבר', l_want: 'על מה היית רוצה לדבר בפרק?', l_important: 'דברים שחשוב לך שיעלו או שיידעו עליך',
+  l_avoid: 'נושאים או דברים שלא היית רוצה שנגע בהם', l_promo: 'יש משהו שתרצה לקדם? (ספר, אירוע, פרויקט)',
+  h_contact: 'יצירת קשר ואישור', l_phone: 'טלפון (לתיאום, לא יפורסם)', l_mail: 'מייל (לא יפורסם)',
+  l_consent: 'אני מאשר/ת להשתמש בשם, בתמונה ובפרטי הרשתות שמסרתי לצורך קידום הפרק, תיוג ושיתוף הקטעים ממנו.',
+  save: 'שמירת טיוטה', send: 'שליחה', saved: 'נשמר', sending: 'שולח...', err: 'לא הצלחנו לשמור. נסה שוב בעוד רגע.',
+  need_consent: 'כדי לשלוח צריך לסמן את האישור בסוף הטופס.', need_min: 'נא למלא לפחות שם וביוגרפיה קצרה.',
+  done_h: 'תודה! קיבלנו', done_p: 'הפרטים הגיעו לח׳ליפה. אפשר לחזור לקישור הזה ולעדכן בכל רגע עד יום הפרק.', again: 'עריכה נוספת',
+  bad: 'הקישור לא תקין או שפג תוקפו. אפשר לבקש מח׳ליפה קישור חדש.', photo_err: 'העלאת התמונה נכשלה, נסה תמונה קטנה יותר.'
+ },
+ ar: {
+  dir: 'rtl', title: 'استمارة الضيف - ثورة الخلفاء', lh: 'עברית', la: 'العربية',
+  intro: (g) => `مرحبا${g.name_ar ? ' ' + g.name_ar : ''}، شكرا لانضمامك إلينا${g.episode_date ? ' يوم الجمعة ' + fmt(g.episode_date) : ''}. هذه الاستمارة تساعدنا على تقديمك كما يليق: صورة، نبذة، حساباتك على الشبكات (لنشير إليك ونشارك معك مقاطع الحلقة)، المواضيع التي تحب التحدث عنها وما تفضّل ألا نتطرق إليه. يمكنك الحفظ والعودة لاحقا، وتجاوز أي حقل لا يناسبك. تستغرق نحو 5 دقائق.`,
+  h_you: 'عنك', l_name_he: 'الاسم بالعبرية', l_name_ar: 'الاسم بالعربية', l_title: 'اللقب / الوظيفة (كما تحب أن تظهر)', l_pron: 'كيف يُلفظ اسمك؟ (إن كان هناك احتمال للخطأ)',
+  l_bio: 'نبذة قصيرة (2-4 جمل)', l_photo: 'صورتك (وجه واضح وجودة جيدة)', h_photo: 'JPG / PNG. ستظهر الصورة في الإعلان عن الحلقة.',
+  h_social: 'حساباتك على الشبكات', h_social_n: 'يكفي اسم المستخدم (مع @ أو بدونها). إنستغرام مهم جدا: من خلاله نشارك معك الريلز كـ"تعاون" ونشير إليك.',
+  l_links: 'روابط أخرى (موقع، كتاب، مقال، محاضرة، قناة...) - رابط في كل سطر',
+  h_talk: 'عن ماذا سنتحدث', l_want: 'عن ماذا تحب أن تتحدث في الحلقة؟', l_important: 'أمور مهمة لك أن تُطرح أو أن يعرفها الجمهور عنك',
+  l_avoid: 'مواضيع أو أمور لا تريد أن نتطرق إليها', l_promo: 'هل هناك ما تريد الترويج له؟ (كتاب، فعالية، مشروع)',
+  h_contact: 'التواصل والموافقة', l_phone: 'الهاتف (للتنسيق، لن يُنشر)', l_mail: 'البريد الإلكتروني (لن يُنشر)',
+  l_consent: 'أوافق على استخدام اسمي وصورتي وبيانات حساباتي للترويج للحلقة والإشارة إليّ ومشاركة المقاطع منها.',
+  save: 'حفظ مسودة', send: 'إرسال', saved: 'تم الحفظ', sending: 'جارٍ الإرسال...', err: 'تعذّر الحفظ. حاول مجددا بعد لحظة.',
+  need_consent: 'للإرسال يجب تأشير الموافقة في نهاية الاستمارة.', need_min: 'يرجى ملء الاسم ونبذة قصيرة على الأقل.',
+  done_h: 'شكرا! وصلتنا استمارتك', done_p: 'وصلت التفاصيل إلى خليفة. يمكنك العودة إلى هذا الرابط وتحديثها في أي وقت حتى يوم الحلقة.', again: 'تعديل آخر',
+  bad: 'الرابط غير صالح أو انتهت صلاحيته. اطلب من خليفة رابطا جديدا.', photo_err: 'فشل رفع الصورة، جرّب صورة أصغر.'
+ }
+};
+const FIELDS = ['name_he', 'name_ar', 'title_he', 'pron', 'bio', 'ig', 'fb', 'tt', 'x', 'yt', 'li', 'links', 'want', 'important', 'avoid', 'promo', 'phone', 'mail'];
+function fmt(d) { const [y, m, dd] = String(d).split('-'); return `${dd}.${m}.${y}`; }
+function paint() {
+  const t = TX[LANG];
+  document.documentElement.lang = LANG; document.title = t.title;
+  $('t_title').textContent = t.title; $('lh').textContent = t.lh; $('la').textContent = t.la;
+  $('lh').classList.toggle('on', LANG === 'he'); $('la').classList.toggle('on', LANG === 'ar');
+  if (G) $('intro').textContent = t.intro(G);
+  for (const k of ['h_you', 'l_name_he', 'l_name_ar', 'l_title', 'l_pron', 'l_bio', 'l_photo', 'h_photo', 'h_social', 'h_social_n', 'l_links', 'h_talk', 'l_want', 'l_important', 'l_avoid', 'l_promo', 'h_contact', 'l_phone', 'l_mail', 'l_consent']) $(k).textContent = t[k];
+  $('save').textContent = t.save; $('send').textContent = t.send;
+}
+function collect() { const d = {lang: LANG, consent: $('consent').checked}; for (const k of FIELDS) d[k] = $(k).value.trim(); return d; }
+function fill(d) { d = d || {}; for (const k of FIELDS) if (d[k] != null) $(k).value = d[k]; if (d.consent) $('consent').checked = true; if (d.lang && !P.get('l')) { LANG = d.lang; } }
+function say(txt, cls) { $('msg').textContent = txt; $('msg').className = 'msg ' + (cls || ''); }
+
+async function shrink(file) {
+  const bmp = await createImageBitmap(file, {imageOrientation: 'from-image'});
+  const s = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+  const c = document.createElement('canvas'); c.width = Math.round(bmp.width * s); c.height = Math.round(bmp.height * s);
+  c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+  return await new Promise(r => c.toBlob(r, 'image/jpeg', 0.88));
+}
+$('photo').addEventListener('change', async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try { photoBlob = await shrink(f); $('pv').src = URL.createObjectURL(photoBlob); } catch (x) { photoBlob = null; say(TX[LANG].photo_err, 'err'); }
+});
+async function submit(final) {
+  const t = TX[LANG], d = collect();
+  if (final) {
+    if (!d.consent) { say(t.need_consent, 'err'); return; }
+    if (!(d.name_he || d.name_ar) || !d.bio) { say(t.need_min, 'err'); return; }
+  }
+  $('save').disabled = $('send').disabled = true; say(t.sending);
+  try {
+    if (photoBlob) {
+      const path = `guests/${T}/photo_${Date.now()}.jpg`;
+      const up = await sb.storage.from('media').upload(path, photoBlob, {contentType: 'image/jpeg'});
+      if (up.error) throw new Error('photo: ' + up.error.message);
+      photoPath = path; photoBlob = null;
+    }
+    const r = await sb.rpc('guest_save', {p_token: T, p_data: d, p_photo: photoPath || '', p_final: !!final});
+    if (r.error || !r.data || !r.data.ok) throw new Error((r.error && r.error.message) || (r.data && r.data.error) || 'save');
+    if (final) { showDone(); } else { say(t.saved, 'ok'); }
+  } catch (e) { console.warn(e); say(String(e.message).startsWith('photo') ? t.photo_err : t.err, 'err'); }
+  $('save').disabled = $('send').disabled = false;
+}
+function showDone() {
+  const t = TX[LANG];
+  $('f').classList.add('hide'); $('bar').classList.add('hide');
+  $('doneBox').innerHTML = `<h2></h2><p></p><button class="btn sec2" type="button"></button>`;
+  $('doneBox').querySelector('h2').textContent = t.done_h; $('doneBox').querySelector('p').textContent = t.done_p;
+  const b = $('doneBox').querySelector('button'); b.textContent = t.again;
+  b.onclick = () => { $('doneBox').classList.add('hide'); $('f').classList.remove('hide'); $('bar').classList.remove('hide'); say(''); };
+  $('doneBox').classList.remove('hide');
+}
+$('lh').onclick = () => { LANG = 'he'; paint(); if (!$('doneBox').classList.contains('hide')) showDone(); };
+$('la').onclick = () => { LANG = 'ar'; paint(); if (!$('doneBox').classList.contains('hide')) showDone(); };
+$('save').onclick = () => submit(false);
+$('send').onclick = () => submit(true);
+
+(async () => {
+  paint();
+  if (!T) { $('bad').textContent = TX[LANG].bad; $('bad').classList.remove('hide'); return; }
+  const r = await sb.rpc('guest_get', {p_token: T});
+  if (r.error || !r.data) { $('bad').textContent = TX[LANG].bad; $('bad').classList.remove('hide'); return; }
+  G = r.data; fill(G.data);
+  if (!$('name_he').value && G.name_he) $('name_he').value = G.name_he;
+  if (!$('name_ar').value && G.name_ar) $('name_ar').value = G.name_ar;
+  photoPath = G.photo_path || '';
+  if (photoPath) { /* photo already stored; guest may replace it */ $('h_photo').dataset.has = 1; }
+  paint();
+  $('f').classList.remove('hide'); $('bar').classList.remove('hide');
+  if (G.status === 'submitted') { showDone(); }
+})();
+</script>
+</body>
+</html>
