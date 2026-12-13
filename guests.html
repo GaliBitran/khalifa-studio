@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow">
+<title>אורחי הפרק - סטודיו ח׳ליפה</title><link rel="icon" href="favicon.png">
+<style>
+:root{--bg:#f6f1e7;--card:#fffdf8;--line:#e0d6c2;--tx:#1d2433;--mut:#6b6558;--gold:#b8860b;--navy:#1d2a44;--ok:#1f7a4d;--warn:#b25b00}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 "Heebo","Segoe UI",Arial,sans-serif}
+.wrap{max-width:860px;margin:0 auto;padding:18px 14px 60px}
+h1{font-size:24px;margin:6px 0 2px;color:var(--navy)}.sub{color:var(--mut);margin-bottom:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin:12px 0}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+input{font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;min-height:44px;flex:1 1 160px}
+button,a.b{font:inherit;padding:9px 14px;border-radius:10px;border:1px solid var(--navy);background:var(--navy);color:#fff;cursor:pointer;min-height:44px;text-decoration:none;display:inline-flex;align-items:center}
+button.l,a.l{background:transparent;color:var(--navy)}
+.badge{padding:2px 10px;border-radius:999px;font-size:13px;font-weight:700}
+.s-new{background:#eee;color:#555}.s-sent{background:#fff1d6;color:var(--warn)}.s-draft{background:#fff1d6;color:var(--warn)}.s-submitted{background:#d9f2e4;color:var(--ok)}
+.nm{font-size:18px;font-weight:700}.mut{color:var(--mut);font-size:14px}
+.det{margin-top:10px;border-top:1px dashed var(--line);padding-top:10px;display:none}.det.on{display:block}
+.det dt{font-weight:700;color:var(--navy);margin-top:8px}.det dd{margin:0;white-space:pre-wrap}
+.det img{max-width:200px;border-radius:12px;display:block;margin-top:6px}
+.msg{min-height:22px;color:var(--ok)}
+</style></head>
+<body><div class="wrap">
+<h1>אורחי הפרק</h1><div class="sub">כל אורח מקבל קישור אישי לטופס (עברית וערבית). את הקישור אתה שולח לו, אנחנו לא פונים לאורחים.</div>
+<div id="login" class="card" style="display:none">כדי לראות את הדף צריך להיכנס. <a class="b" href="/">כניסה לסטודיו</a> ואחרי הכניסה לחזור לדף הזה.</div>
+<div id="app" style="display:none">
+  <div class="card"><b>אורח חדש</b>
+    <div class="row" style="margin-top:8px"><input id="n_he" placeholder="שם בעברית"><input id="n_ar" placeholder="الاسم بالعربية (לא חובה)"><input id="n_date" type="date"><input id="n_topic" placeholder="נושא הפרק (לא חובה)"><button id="add">יצירת קישור</button></div>
+    <div class="msg" id="msg"></div></div>
+  <div id="list"></div>
+</div></div>
+<script type="module">
+import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+const sb = createClient('https://awyrzbtpsewribfdcahu.supabase.co', 'sb_publishable_2N8HG3dOswvjL-YXzCmrRQ_sxU5nlp-');
+const $ = id => document.getElementById(id), ST = {new: 'נוצר', sent: 'נשלח לאורח', draft: 'בטיוטה', submitted: 'מולא'};
+const link = (g, l) => `${location.origin}/guest.html?t=${g.token}` + (l === 'ar' ? '&l=ar' : '');
+const FL = {name_he: 'שם בעברית', name_ar: 'שם בערבית', title_he: 'תואר', pron: 'הגייה', bio: 'ביוגרפיה', ig: 'אינסטגרם', fb: 'פייסבוק', tt: 'טיקטוק', x: 'X', yt: 'יוטיוב', li: 'לינקדאין', links: 'קישורים', want: 'על מה לדבר', important: 'חשוב לו', avoid: 'לא לגעת', promo: 'מקדם', phone: 'טלפון', mail: 'מייל'};
+function nextFri() { const d = new Date(); d.setDate(d.getDate() + ((5 - d.getDay() + 7) % 7 || 7)); return d.toISOString().slice(0, 10); }
+function inv(g) { return `היי ${g.name_he || ''}, כאן ח׳ליפה. ממש שמח שאת/ה מצטרף/ת ל"שישי דרוזי". כדי שנציג אותך כמו שצריך ונוכל לתייג אותך ולשתף איתך את הקטעים מהפרק, אשמח אם תמלא/י את הטופס הקצר הזה (5 דקות): ${link(g)}\n\nمرحبا ${g.name_ar || ''}، هنا خليفة. يسعدني جدا انضمامك إلى "ثورة الخلفاء". لكي نقدّمك كما يليق ونشير إليك ونشارك معك مقاطع الحلقة، أرجو أن تملأ هذه الاستمارة القصيرة (5 دقائق): ${link(g, 'ar')}`; }
+async function copy(t, m) { try { await navigator.clipboard.writeText(t); $('msg').textContent = m || 'הועתק'; } catch (e) { prompt('העתק:', t); } }
+async function load() {
+  const { data, error } = await sb.from('guests').select('*').order('episode_date', { ascending: false }).order('created_at', { ascending: false });
+  if (error) { $('list').textContent = 'שגיאה בטעינה'; return; }
+  $('list').innerHTML = '';
+  for (const g of data) {
+    const d = g.data || {}, el = document.createElement('div'); el.className = 'card';
+    el.innerHTML = `<div class="row"><span class="nm"></span><span class="badge s-${g.status}">${ST[g.status] || g.status}</span><span class="mut" style="margin-inline-start:auto">פרק ${(g.episode_date || '').split('-').reverse().join('.')}</span></div>
+      <div class="mut" id="m"></div><div class="row" style="margin-top:8px"><button class="b1">העתק הודעה לאורח</button><button class="l b2">קישור עברית</button><button class="l b3">קישור ערבית</button><button class="l b4">סימנתי ששלחתי</button><button class="l b5">פרטים</button></div><div class="det"></div>`;
+    el.querySelector('.nm').textContent = g.name_he || g.id;
+    el.querySelector('#m').textContent = [g.opened_at ? 'האורח פתח את הקישור' : 'עוד לא נפתח', d.ig ? 'אינסטגרם: @' + String(d.ig).replace(/^@/, '') : ''].filter(Boolean).join(' | ');
+    el.querySelector('.b1').onclick = () => copy(inv(g), 'ההודעה הועתקה - אפשר להדביק לאורח');
+    el.querySelector('.b2').onclick = () => copy(link(g), 'הקישור הועתק');
+    el.querySelector('.b3').onclick = () => copy(link(g, 'ar'), 'הקישור בערבית הועתק');
+    el.querySelector('.b4').onclick = async () => { await sb.rpc('guest_update', { p_id: g.id, p_name_he: null, p_name_ar: null, p_date: null, p_topic: null, p_status: g.status === 'new' ? 'sent' : g.status }); load(); };
+    const det = el.querySelector('.det');
+    el.querySelector('.b5').onclick = async () => {
+      det.classList.toggle('on'); if (det.dataset.f) return; det.dataset.f = 1;
+      let h = '<dl>'; for (const k in FL) if (d[k]) h += `<dt>${FL[k]}</dt><dd></dd>`; h += '</dl>';
+      det.innerHTML = Object.keys(d).length ? h : '<span class="mut">האורח עוד לא מילא</span>';
+      let i = 0; for (const k in FL) if (d[k]) det.querySelectorAll('dd')[i++].textContent = d[k];
+      if (g.photo_path) { const u = await sb.storage.from('media').createSignedUrl(g.photo_path, 600); if (u.data) det.insertAdjacentHTML('afterbegin', `<img src="${u.data.signedUrl}" alt="">`); }
+    };
+    $('list').appendChild(el);
+  }
+}
+$('add').onclick = async () => {
+  const he = $('n_he').value.trim(); if (!he) { $('msg').textContent = 'חסר שם'; return; }
+  const r = await sb.rpc('guest_create', { p_name_he: he, p_name_ar: $('n_ar').value.trim() || null, p_date: $('n_date').value || null, p_topic: $('n_topic').value.trim() || null });
+  if (r.error) { $('msg').textContent = 'שגיאה: ' + r.error.message; return; }
+  $('n_he').value = $('n_ar').value = $('n_topic').value = ''; $('msg').textContent = 'נוצר. לחץ "העתק הודעה לאורח" ושלח לו.'; load();
+};
+(async () => {
+  $('n_date').value = nextFri();
+  const { data: { session } } = await sb.auth.getSession();
+  if (!session) { $('login').style.display = 'block'; return; }
+  $('app').style.display = 'block'; load();
+})();
+</script></body></html>
