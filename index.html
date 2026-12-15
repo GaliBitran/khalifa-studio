@@ -1891,6 +1891,7 @@ function khItemScreen() {
     it.status_note && it.stage !== 'review' && h('div', { class: 'note' }, it.status_note),
     it.stage === 'review' && !ed && h('div', { class: 'robn' }, ic('lock', 16), h('span', {}, full ? 'כתבה מלאה ליוטיוב מאושרת על ידי גלי. תצוגה בלבד.' : S.khPreview ? 'תצוגת ח׳ליפה - לצפייה בלבד, אי אפשר לבצע פעולות בשמו.' : 'האישור ותיקון הערבית באחריות ח׳ליפה. תצוגה בלבד.')),
     isAdmView() && it.stage === 'scheduled' && h('div', { class: 'card' }, h('h3', {}, 'ביטול תזמון'), h('p', { class: 'meta' }, 'מתוזמן ל-' + fmtD(it.scheduled_at) + '. שינוי שעה - בלוח הלו״ז.'), h('button', { class: 'btn ghost', disabled: S.busy, onclick: () => sendAction('unschedule', {}) }, 'בטל תזמון והחזר לאישור')),
+    !isAdmView() && canAct(it) && ['approved', 'building', 'scheduled'].includes(it.stage) && h('div', { class: 'card' }, h('h3', {}, 'להוריד - לא לפרסם'), h('p', { class: 'meta' }, 'מבטל מיד כל תזמון קיים של הקטע הזה. מה שכבר עלה בפועל לא נמחק אוטומטית.'), h('button', { class: 'btn ghost', disabled: S.busy, onclick: async () => { if (!confirm('להוריד את הקטע ולבטל את כל התזמונים שלו?')) return; const r = await sendAction('reject', { reason: 'הורדה מהאתר' }, it.id); if (r?.ok) { await khGoNext(it.id, 'הקטע הורד והתזמונים בוטלו.'); } } }, 'הורד ובטל תזמון')),
     sensBox(it), reworkBox(it),
     it.stage === 'review' && !pk && statusBox(it),
     building && h('div', { class: 'build' }, h('span', { class: 'spin' }), 'הסרטון נבנה מחדש עם התיקונים. זה לוקח כמה דקות, והסרטון כאן יתחלף לבד.'),
