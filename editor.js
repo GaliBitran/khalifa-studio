@@ -49,6 +49,12 @@ const CSS = `
 .er textarea{width:100%;display:block;border:2px solid #1677c7;border-radius:8px;padding:5px 8px;font:inherit;background:#fff;resize:none;overflow:hidden;line-height:inherit}
 .er-ar textarea,.er-ar.ed textarea{font-family:"Noto Naskh Arabic",serif;font-size:19px;line-height:1.7}
 .er-head .er-he{font-weight:700}
+.er-a{flex:none;display:flex;flex-direction:column;gap:4px;align-self:flex-start}
+.er-a button{border:1px solid var(--line,#ded7c6);background:var(--card,#fffdf8);border-radius:8px;padding:2px 8px;min-height:32px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap}
+.er-a button.bad{color:#b3261e}
+.er-a .er-a2{display:flex;gap:4px}
+.er.new .er-he,.er.new .er-ar{background:var(--changed,#fff3c4)}
+.ed-tools button:disabled{opacity:.4;cursor:not-allowed}
 .ed-empty{padding:30px;text-align:center;color:var(--ink2,#4b5563)}
 .ed-ro .er-he,.ed-ro .er-ar{cursor:default}
 @media(max-width:820px){
@@ -88,6 +94,11 @@ export function mountEditor(root, o) {
   const prevOverflow = document.documentElement.style.overflow; document.documentElement.style.overflow = 'hidden';
   let es = !!o.endSlide, origEs = !!o.origEndSlide, fx = o.audioFx || [], origFx = (o.origAudioFx || []).map((x) => JSON.stringify(x)), caps = o.caps, orig = o.orig || [], head = o.head, origHead = o.origHead || { he: [], ar: '' };
   const st = { follow: true, active: -1, loop: false, loopIdx: -1, pauseType: true, editing: null, userScrollUntil: 0, hits: [], hitPos: -1, saving: false, raf: 0, saveBusy: false };
+  const SO = !!o.structOk && !o.ro;         // 17.12: split / merge / delete / add line (translation + news items only)
+  const idOrig = () => { if (caps.some((c) => c.o === undefined)) { const same = caps.length === orig.length; caps.forEach((c, i) => { if (c.o === undefined) c.o = same ? i : null; }); } };
+  idOrig();
+  let hist = [], redo = [], preSnap = null;
+  const snap = () => JSON.stringify(caps);
   const he2e = (c) => o.pk ? (c.he || '') : (c.he || '').replace(/ \/\/ /g, '\n');
   const e2he = (v) => o.pk ? v : v.split('\n').map((x) => x.trim()).filter(Boolean).join(' // ');
   const e2ar = (v) => o.pk ? v : v.replace(/\s*\n\s*/g, ' ').trim();
@@ -119,7 +130,7 @@ export function mountEditor(root, o) {
   const mkc = (lbl, init, fn) => { const l = el('label'); const c = document.createElement('input'); c.type = 'checkbox'; c.checked = init; c.onchange = () => fn(c.checked); l.append(c, lbl); return l; };
   const loopBtn = mkc('חזור על השורה', false, (on) => { st.loop = on; st.loopIdx = on ? Math.max(0, st.active) : -1; });
   opts.append(mkc('עקוב אחרי הניגון', true, (on) => { st.follow = on; if (on) followActive(true); }), mkc('עצור ניגון כשמקלידים', true, (on) => { st.pauseType = on; }), loopBtn);
-  const helpBox = el('div', 'ed-help'); helpBox.innerHTML = '<kbd>רווח</kbd> / <kbd>K</kbd> ניגון · <kbd>←</kbd> <kbd>→</kbd> 5 שנ׳ (עם Shift: שנייה) · <kbd>J</kbd> <kbd>L</kbd> 10 שנ׳ · <kbd>↑</kbd> <kbd>↓</kbd> שורה קודמת/הבאה · <kbd>[</kbd> <kbd>]</kbd> מהירות · <kbd>E</kbd> עריכת השורה הנוכחית (ערבית) · בתוך שורה: <kbd>Enter</kbd> לשורה הבאה, <kbd>Shift+Enter</kbd> ירידת שורה, <kbd>Esc</kbd> יציאה, <kbd>Ctrl/⌘+S</kbd> שמירה';
+  const helpBox = el('div', 'ed-help'); helpBox.innerHTML = '<kbd>רווח</kbd> / <kbd>K</kbd> ניגון · <kbd>←</kbd> <kbd>→</kbd> 5 שנ׳ (עם Shift: שנייה) · <kbd>J</kbd> <kbd>L</kbd> 10 שנ׳ · <kbd>↑</kbd> <kbd>↓</kbd> שורה קודמת/הבאה · <kbd>[</kbd> <kbd>]</kbd> מהירות · <kbd>E</kbd> עריכת השורה הנוכחית (ערבית) · בתוך שורה: <kbd>Enter</kbd> לשורה הבאה, <kbd>Shift+Enter</kbd> ירידת שורה, <kbd>Esc</kbd> יציאה, <kbd>Ctrl/⌘+S</kbd> שמירה' + (SO ? '<br>בכל שורה: <b>✂ פיצול</b> (במקום הסמן, או בנקודה שהסרטון עומד בה), <b>איחוד</b> עם הבאה, <b>+ שורה</b>, <b>מחיקה</b>, <b>התחלה/סוף כאן</b>. <kbd>Ctrl/⌘+Z</kbd> לביטול. הכול נשמר רק אחרי "שמור ובנה מחדש".' : '');
   help.onclick = () => helpBox.classList.toggle('on');
   let fxRedraw = null;
 
@@ -162,23 +173,33 @@ export function mountEditor(root, o) {
   const side = el('div', 'ed-side'); const tools = el('div', 'ed-tools');
   const q = document.createElement('input'); q.type = 'text'; q.placeholder = 'חיפוש בכתוביות (עברית / ערבית)';
   const qc = el('span', 'cnt'); const qp = mkb('▲', 'תוצאה קודמת', () => hit(-1)), qn = mkb('▼', 'תוצאה הבאה', () => hit(1));
-  tools.append(q, qp, qn, qc);
+  const mkt = (txt, tip, fn) => { const b = el('button', '', txt); b.title = tip; b.onclick = fn; return b; };
+  const bUndo = mkt('↶ בטל', 'ביטול הפעולה האחרונה (Ctrl/⌘+Z)', () => undo()), bRedo = mkt('↷ חזור', 'החזרת הפעולה שבוטלה (Ctrl/⌘+Shift+Z)', () => redoF()), bAdd = mkt('+ שורה בנקודה הנוכחית', 'הוספת כתובית חדשה בנקודה שבה הסרטון עומד', () => addHere());
+  tools.append(q, qp, qn, qc, ...(SO ? [bUndo, bRedo, bAdd] : []));
   const list = el('div', 'ed-list'); list.setAttribute('role', 'list');
   side.append(tools, list); main.append(play, side); root.append(top, stat, main);
 
   // ---------- rows ----------
   const rows = []; let headRow = null;
-  const changedCap = (i) => { const c = caps[i], g = orig[i] || {}; return (c.he || '') !== (g.he || '') || (c.ar || '') !== (g.ar || ''); };
+  const changedCap = (i) => { const c = caps[i]; if (c.o === undefined) idOrig(); const g = c.o == null ? null : orig[c.o]; if (!g) return true; return (c.he || '') !== (g.he || '') || (c.ar || '') !== (g.ar || '') || (g.s != null && (Math.abs(c.s - g.s) > 0.006 || Math.abs(c.e - g.e) > 0.006)); };
+  const deletedCount = () => { const u = new Set(caps.map((c) => c.o).filter((x) => x != null)); return Math.max(0, orig.length - u.size); };
   const headChanged = () => !!head && ((head.he || []).join('|') !== (origHead.he || []).join('|') || (head.ar || '') !== (origHead.ar || ''));
   const fxChanged = () => fx.length !== origFx.length || fx.some((x, i) => JSON.stringify(x) !== origFx[i]);
-  const changedCount = () => { let n = 0; for (let i = 0; i < caps.length; i++) if (changedCap(i)) n++; return n + (headChanged() ? 1 : 0) + (o.audioFx && fxChanged() ? 1 : 0) + (o.endSlideOk && es !== origEs ? 1 : 0); };
-  function updTop() { const n = changedCount(); chg.textContent = n ? 'שונו: ' + n : 'לא שונה'; chg.disabled = !n; save.disabled = o.ro || st.saveBusy || !n; }
+  const changedCount = () => { let n = 0; for (let i = 0; i < caps.length; i++) if (changedCap(i)) n++; return n + (SO ? deletedCount() : 0) + (headChanged() ? 1 : 0) + (o.audioFx && fxChanged() ? 1 : 0) + (o.endSlideOk && es !== origEs ? 1 : 0); };
+  function updTop() { const n = changedCount(); chg.textContent = n ? 'שונו: ' + n : 'לא שונה'; chg.disabled = !n; save.disabled = o.ro || st.saveBusy || !n; if (SO) { bUndo.disabled = !hist.length; bRedo.disabled = !redo.length; bAdd.disabled = st.saveBusy; } }
   function mkRow(i) {
     const c = caps[i]; const r = el('div', 'er'); r.dataset.i = i; r.setAttribute('role', 'listitem');
     const t = el('button', 'er-t'); t.append(document.createTextNode(fmt(c.s)), el('span', 'er-n', '#' + (i + 1))); t.title = 'קפיצה לשורה והפעלה';
     t.onclick = (e) => { e.stopPropagation(); seekTo(c.s + 0.01); v.play().catch(() => { }); };
     const b = el('div', 'er-b'); const he = el('div', 'er-he'); he.textContent = he2e(c); he.dataset.k = 'he'; const ar = el('div', 'er-ar'); ar.textContent = c.ar || ''; ar.dataset.k = 'ar'; ar.lang = 'ar'; ar.dir = 'rtl';
-    b.append(he, ar); r.append(t, b); r.classList.toggle('chg', changedCap(i));
+    b.append(he, ar); r.append(t, b); r.classList.toggle('chg', changedCap(i)); r.classList.toggle('new', c.o == null);
+    if (SO) {
+      const a = el('div', 'er-a'); const ab = (txt, tip, fn, cls) => { const x = el('button', cls || '', txt); x.type = 'button'; x.title = tip; x.onmousedown = (e) => e.preventDefault(); x.onclick = (e) => { e.stopPropagation(); fn(); }; return x; };
+      const a2 = el('div', 'er-a2'); a2.append(ab('התחלה כאן', 'קביעת תחילת הכתובית לנקודה שבה הסרטון עומד', () => setEdge(i, 's')), ab('סוף כאן', 'קביעת סוף הכתובית לנקודה שבה הסרטון עומד', () => setEdge(i, 'e')));
+      const a1 = el('div', 'er-a2'); a1.append(ab('✂ פיצול', 'פיצול הכתובית במקום הסמן (אם מקלידים בה), או בנקודה שבה הסרטון עומד, או באמצע', () => split(i)), ab('איחוד', 'איחוד עם הכתובית הבאה', () => merge(i)));
+      const a3 = el('div', 'er-a2'); a3.append(ab('+ שורה', 'הוספת כתובית ריקה אחרי השורה הזאת', () => addAfter(i)), ab('מחיקה', 'מחיקת הכתובית (הסרטון לא נחתך, רק הכתובית נעלמת)', () => del(i), 'bad'));
+      a.append(a1, a3, a2); r.append(a);
+    }
     r.onclick = (e) => { const k = e.target.closest && e.target.closest('[data-k]'); seekTo(c.s + 0.01); if (k && !o.ro) startEdit(i, k.dataset.k); };
     return r;
   }
@@ -210,9 +231,9 @@ export function mountEditor(root, o) {
     ta.value = isHead ? (k === 'hhe' ? (head.he || []).join('\n') : (head.ar || '')) : (k === 'he' ? he2e(caps[i]) : (caps[i].ar || ''));
     box.textContent = ''; box.append(ta); st.editing = { i, k, ta, box }; root.classList.add('ed-typing');
     grow(ta); ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length);
-    let typed = false;
+    let typed = false; const pre0 = snap();
     ta.addEventListener('input', () => {
-      if (!typed) { typed = true; if (st.pauseType && !v.paused) v.pause(); }
+      if (!typed) { typed = true; if (SO && !isHead) { hist.push(pre0); if (hist.length > 80) hist.shift(); redo = []; } if (st.pauseType && !v.paused) v.pause(); }
       const val = ta.value;
       if (isHead) { if (k === 'hhe') head.he = val.split('\n').map((x) => x.trim()).filter(Boolean); else head.ar = val.trim(); row.classList.toggle('chg', headChanged()); }
       else { if (k === 'he') caps[i].he = e2he(val); else caps[i].ar = e2ar(val); row.classList.toggle('chg', changedCap(i)); }
@@ -231,6 +252,89 @@ export function mountEditor(root, o) {
     const { i, k, box } = ed;
     if (i < 0) box.textContent = k === 'hhe' ? (head.he || []).join('\n') : (head.ar || '');
     else box.textContent = k === 'he' ? he2e(caps[i]) : (caps[i].ar || '');
+  }
+
+
+  // ---------- structure operations (17.12): split / merge / delete / add. Every one is undoable; caps is mutated IN PLACE (the page's draft shares the array) ----------
+  const r2 = (x) => Math.round(x * 100) / 100;
+  const dur0 = () => (isFinite(v.duration) && v.duration > 0 ? v.duration : (caps.length ? caps[caps.length - 1].e : 0));
+  const wordsOf = (t) => (t || '').replace(/\s*\/\/\s*/g, ' ').split(/\s+/).filter(Boolean);
+  function rebreak(words) {          // <=40 chars: one line; longer: two balanced lines (the server re-breaks anything that is still too long)
+    const t = words.join(' '); if (t.length <= 40 || words.length < 2) return t;
+    let best = 1, bd = 1e9; for (let k = 1; k < words.length; k++) { const L = words.slice(0, k).join(' ').length, R = t.length - L - 1; const d = Math.abs(L - R) + (L < R ? 0 : 0.5); if (d < bd) { bd = d; best = k; } }
+    return words.slice(0, best).join(' ') + ' // ' + words.slice(best).join(' ');
+  }
+  const flash = (text, kind) => { setStatus(text, kind || 'warn'); clearTimeout(flash._t); flash._t = setTimeout(() => { if (stat.textContent === text) setStatus('', ''); o.onStatusReset && o.onStatusReset(); }, 7000); };
+  function commit(pre, focusIdx, edit) {
+    hist.push(pre); if (hist.length > 80) hist.shift(); redo = [];
+    st.active = -1; build(); o.onChange && o.onChange(); tick(true);
+    if (focusIdx != null && caps[focusIdx]) { scrollToRow(focusIdx, true); if (edit) startEdit(focusIdx, 'he'); }
+  }
+  function restoreSnap(js) { caps.splice(0, caps.length, ...JSON.parse(js)); st.active = -1; if (st.editing) stopEdit(); build(); o.onChange && o.onChange(); tick(true); }
+  function undo() { if (!hist.length) return; redo.push(snap()); restoreSnap(hist.pop()); }
+  function redoF() { if (!redo.length) return; hist.push(snap()); restoreSnap(redo.pop()); }
+  function split(i) {
+    const c = caps[i]; let pos = -1, fromTime = false;
+    const ed = st.editing && st.editing.i === i && st.editing.k === 'he' ? st.editing : null;
+    const hw = wordsOf(he2e(c)); if (hw.length < 2) return flash('אין מה לפצל בכתובית של מילה אחת. אפשר להוסיף כתובית חדשה ב"+ שורה".');
+    let kL;                                      // words on the left
+    if (ed && ed.ta.selectionStart > 0 && ed.ta.selectionStart < ed.ta.value.length) {
+      const val = ed.ta.value, cur = ed.ta.selectionStart; let acc = 0, k = 0;
+      const re = /\S+/g; let m; while ((m = re.exec(val))) { const mid = (m.index + m.index + m[0].length) / 2; if (cur >= mid) k++; acc++; }
+      kL = Math.max(1, Math.min(hw.length - 1, k)); pos = 1;
+    } else {
+      const t = v.currentTime;
+      if (t > c.s + 0.4 && t < c.e - 0.4) { fromTime = true; kL = Math.max(1, Math.min(hw.length - 1, Math.round(hw.length * (t - c.s) / (c.e - c.s)))); }
+      else kL = Math.max(1, Math.floor(hw.length / 2));
+    }
+    const lt = hw.slice(0, kL).join(' ').length, rt = hw.slice(kL).join(' ').length;
+    let ts = fromTime ? r2(v.currentTime) : r2(c.s + (c.e - c.s) * lt / (lt + rt));
+    ts = r2(Math.max(c.s + 0.2, Math.min(c.e - 0.2, ts)));
+    const aw = (c.ar || '').split(/\s+/).filter(Boolean); const kA = aw.length > 1 ? Math.max(1, Math.min(aw.length - 1, Math.round(aw.length * lt / (lt + rt)))) : aw.length;
+    const pre = snap(); const oldE = c.e;
+    const left = { ...c, e: ts, he: rebreak(hw.slice(0, kL)), ar: aw.slice(0, kA).join(' ') };
+    const right = { s: ts, e: oldE, he: rebreak(hw.slice(kL)), ar: aw.slice(kA).join(' '), o: null };
+    caps.splice(i, 1, left, right); commit(pre, i + 1, false);
+    flash('הכתובית פוצלה בשניים' + (right.ar ? '' : '. צריך להשלים ערבית בכתובית החדשה') + '. הסרטון ייבנה מחדש כשתלחץ "שמור ובנה מחדש".', 'ok');
+  }
+  function merge(i) {
+    if (i >= caps.length - 1) return flash('אין כתובית הבאה לאיחוד.');
+    const a = caps[i], b = caps[i + 1], pre = snap();
+    const parts = [...(a.he || '').split(' // '), ...(b.he || '').split(' // ')].map((x) => x.trim()).filter(Boolean);
+    const he = parts.length <= 2 ? parts.join(' // ') : rebreak(wordsOf(parts.join(' ')));
+    const m = { ...a, e: b.e, he, ar: [a.ar, b.ar].filter(Boolean).join(' ') };
+    caps.splice(i, 2, m); commit(pre, i, false);
+    flash('שתי הכתוביות אוחדו. אם הערבית ארוכה מדי היא תפוצל אוטומטית בבנייה.', 'ok');
+  }
+  function del(i) {
+    if (caps.length < 2) return flash('אי אפשר למחוק את הכתובית האחרונה.');
+    const pre = snap(); caps.splice(i, 1); commit(pre, Math.min(i, caps.length - 1), false);
+    flash('הכתובית נמחקה (הסרטון עצמו לא נחתך). אפשר לבטל בכפתור "בטל".', 'ok');
+  }
+  function insertAt(j, s, e) {
+    const pre = snap(); caps.splice(j, 0, { s: r2(s), e: r2(e), he: '', ar: '', o: null }); commit(pre, j, true);
+    flash('נוספה כתובית ריקה. צריך למלא עברית וערבית לפני השמירה.', 'ok');
+  }
+  function addAfter(i) {
+    const c = caps[i], nx = caps[i + 1], end = Math.min(c.e + 2, nx ? nx.s : dur0());
+    if (end - c.e < 0.4) return flash('אין רווח פנוי אחרי הכתובית הזאת. אפשר לפצל כתובית קיימת.');
+    insertAt(i + 1, c.e, end);
+  }
+  function addHere() {
+    const t = r2(v.currentTime); let j = 0; while (j < caps.length && caps[j].s <= t) j++;
+    const prev = caps[j - 1], nx = caps[j];
+    if (prev && t < prev.e - 0.05) return flash('הנקודה הנוכחית נמצאת בתוך כתובית קיימת. כדי להוסיף - עמוד על רווח בין כתוביות, או פצל את הכתובית.');
+    const end = Math.min(t + 2, nx ? nx.s : dur0());
+    if (end - t < 0.4) return flash('אין כאן רווח פנוי להוספת כתובית. אפשר לפצל כתובית קיימת.');
+    insertAt(j, t, end);
+  }
+  function setEdge(i, k) {
+    const c = caps[i], t = r2(v.currentTime), pv = caps[i - 1], nx = caps[i + 1];
+    if (k === 's') { if (t >= c.e - 0.2) return flash('תחילת הכתובית חייבת להיות לפני הסוף שלה.'); if (pv && t < pv.s + 0.2) return flash('נקודה מוקדמת מדי: היא נמצאת לפני תחילת הכתובית הקודמת.'); }
+    else { if (t <= c.s + 0.2) return flash('סוף הכתובית חייב להיות אחרי ההתחלה שלה.'); if (nx && t > nx.e - 0.2) return flash('נקודה מאוחרת מדי: היא אחרי סוף הכתובית הבאה.'); }
+    const pre = snap();
+    if (k === 's') { c.s = t; if (pv && pv.e > t) pv.e = t; } else { c.e = t; if (nx && nx.s < t) nx.s = t; }
+    commit(pre, i, false);
   }
 
   // ---------- player ----------
@@ -301,6 +405,7 @@ export function mountEditor(root, o) {
   function onKey(e) {
     if (!document.getElementById('edRoot')) return;
     if ((e.metaKey || e.ctrlKey) && e.code === 'KeyS') { e.preventDefault(); doSave(); return; }
+    if (SO && (e.metaKey || e.ctrlKey) && e.code === 'KeyZ' && !['input', 'textarea'].includes((e.target.tagName || '').toLowerCase())) { e.preventDefault(); if (e.shiftKey) redoF(); else undo(); return; }
     const tag = (e.target.tagName || '').toLowerCase(); if (['input', 'textarea', 'select'].includes(tag) || e.metaKey || e.ctrlKey || e.altKey) return;
     switch (e.code) {
       case 'Space': case 'KeyK': e.preventDefault(); toggle(); return;
@@ -330,7 +435,7 @@ export function mountEditor(root, o) {
   function destroy() { cancelAnimationFrame(st.raf); clearInterval(renewT); document.removeEventListener('keydown', onKey); v.pause(); v.removeAttribute('src'); v.load(); root.replaceChildren(); root.remove(); document.documentElement.style.overflow = prevOverflow; }
   function setVideo(url) { const t = v.currentTime, was = !v.paused, sp = v.playbackRate; v.src = url; v.addEventListener('loadedmetadata', function f() { v.removeEventListener('loadedmetadata', f); v.currentTime = t; v.playbackRate = sp; if (was) v.play().catch(() => { }); }); }
   function reload(n) { if (n.endSlide != null) { es = !!n.endSlide; origEs = !!n.origEndSlide; }
-  if (n.audioFx) { fx = n.audioFx; origFx = (n.origAudioFx || []).map((x) => JSON.stringify(x)); if (fxRedraw) fxRedraw(); } caps = n.caps; orig = n.orig || orig; head = n.head || head; origHead = n.origHead || origHead; st.active = -1; build(); tick(true); }
+  if (n.audioFx) { fx = n.audioFx; origFx = (n.origAudioFx || []).map((x) => JSON.stringify(x)); if (fxRedraw) fxRedraw(); } caps = n.caps; orig = n.orig || orig; caps.forEach((c, i) => { c.o = i; }); hist = []; redo = []; head = n.head || head; origHead = n.origHead || origHead; st.active = -1; build(); tick(true); }
   updTop(); tick(true);
   return { setStatus, setVideo, reload, destroy, changedCount, _v: v };
 }
