@@ -526,6 +526,17 @@ async function setWhenFlag(it, d, note) {
   if (note) { d.texts._whenflag = texts._whenflag; S.flags[it.id] = texts._whenflag; } else { delete d.texts._whenflag; delete S.flags[it.id]; }
   S.flagOpen = null; S.msg = note ? 'הדגל נשלח לגלי. אפשר להמשיך לאשר כרגיל.' : 'הדגל הוסר.'; render();
 }
+// 17.12: persistent line = what happened to the last thing he pressed on this item (the green/red banner at the top disappears and is easy to miss)
+function lastActBox(it) {
+  const L = { approve: 'האישור', rebuild: 'בנייה מחדש עם התיקונים', note: 'ההערה', reject: 'הדחייה', decide: 'ההחלטה', reschedule: 'השינוי' };
+  const a = (S.acts || []).find(x => x.item_id === it.id && x.type !== 'unschedule');
+  if (!a) return null;
+  const t = new Date(a.created_at).toLocaleString('he-IL', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' });
+  const nm = L[a.type] || 'הפעולה';
+  if (!a.done_at) return h('div', { class: 'note' }, 'הפעולה האחרונה (' + nm + ', ' + t + ') נקלטה וממתינה לביצוע.');
+  if (a.ok) return h('div', { class: 'okmsg' }, '\u2713 ' + nm + ' שלך (' + t + ') נקלט והועבר לשלב הבא. ' + (a.result || ''));
+  return h('div', { class: 'err' }, '\u2717 ' + nm + ' שלך (' + t + ') לא עבר ולכן לא נשמר בסרטון: ' + (a.result || 'הפעולה נכשלה.') + (a.type === 'rebuild' ? ' התיקונים שהקלדת נשמרו כטיוטה - לחץ שוב "בנה מחדש עם התיקונים".' : ''));
+}
 function flagNote(d) { const f = d?.texts?._whenflag; return f ? h('div', { class: 'err' }, 'דגל מח׳ליפה על המועד: ' + f.note) : null; }
 function whenCard(it, d) {
   const line = sugLine(it, d); if (!line) return null;
@@ -595,6 +606,7 @@ async function loadAll() {
     sb.from('items').select('*').order('received_at', { ascending: false }).limit(300),
     sb.from('settings').select('*').eq('id', 1).maybeSingle(),
     sb.from('drafts').select('item_id,texts')]);
+  try { const { data: ac } = await sb.from('actions').select('id,item_id,type,ok,result,done_at,created_at').neq('type', 'login_link').gte('created_at', new Date(Date.now() - 4 * 864e5).toISOString()).order('id', { ascending: false }).limit(300); S.acts = ac || []; } catch (e) { S.acts = S.acts || []; }
   S.done = {}; S.flags = {}; for (const r of dr || []) { const x = r.texts && r.texts._done; if (x) S.done[r.item_id] = x; const f = r.texts && r.texts._whenflag; if (f) S.flags[r.item_id] = f; }
   if (error) { S.err = 'טעינת הקטעים נכשלה: ' + error.message; return; }
   S.plan = (items || []).find(i => i.id === '_plan')?.data || null; S.fin = (items || []).find(i => i.id === '_finance')?.data || null;
@@ -886,7 +898,7 @@ function itemScreen() {
     h('button', { class: 'back', onclick: async () => { clearTimeout(saveT); clearInterval(pollT); await saveDraft(); S.view = S.ret || 'list'; S.ret = null; S.msg = S.err = null; await loadAll(); render(); } }, '→ חזרה'), linkBtn(),
     S.settings?.publishing_paused && h('div', { class: 'banner' }, S.settings.publishing_paused),
     h('h2', {}, it.title || it.id), h('div', { class: 'meta' }, it.id, ' · התקבל ', fmtD(it.received_at), h('span', { class: 'pill ' + STAGE[it.stage][1] }, stageLabel(it)), it.sensitive && h('span', { class: 'pill bad' }, 'רגיש'), costTxt(it) && h('span', { class: 'kind', title: 'סכום הקריאות ל-API על המפתח של ח׳ליפה: תרגום, ניסוח ובנייה מחדש' }, costTxt(it))),
-    chips(it), statusBox(it), factBox(it),
+    chips(it), statusBox(it), lastActBox(it), factBox(it),
     S.err && h('div', { class: 'err' }, S.err), S.msg && h('div', { class: 'okmsg' }, S.msg),
     it.status_note && h('div', { class: 'note' }, it.status_note),
     sensBox(it), reworkBox(it),
