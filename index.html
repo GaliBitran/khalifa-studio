@@ -642,7 +642,7 @@ async function openByLink(id) {
 window.addEventListener('popstate', async () => {         // back / forward / pasted link
   if (!S.me) return;
   if (S.edOpen && !/^#\/edit\//.test(location.hash)) { await closeEditor(true); return; }
-  if (/^#\/edit\//.test(location.hash) && !S.edOpen) { const id = decodeURIComponent(location.hash.slice(7)); if (!S.cur || S.cur.id !== id) await openByLink(id); await openEditor(false); return; }
+  if (/^#\/edit\//.test(location.hash) && !S.edOpen) { const id = decodeURIComponent(location.hash.slice(7).split(/[?&#]/)[0]); if (!S.cur || S.cur.id !== id) await openByLink(id); await (/[?&]v=2/.test(location.hash) ? openEditor2(false) : openEditor(false)); return; }
   const id = hashItem();
   if (/^#\/manage/.test(location.hash)) { if (S.me) { clearTimeout(saveT); clearInterval(pollT); if (S.view === 'item') await saveDraft(); S.view = 'manage'; await loadAll(); render(); } return; }
   if (S.view === 'manage') { S.view = 'list'; render(); return; }
@@ -1817,11 +1817,11 @@ function edStatus() {
   if (it.preview?.fresh) return S.ed.setStatus('הסרטון נבנה מחדש עם התיקונים. כשמסיימים - "חזרה לאישור".', 'ok');
   S.ed.setStatus('', '');
 }
-async function khRebuildNow() {
+async function khRebuildNow(extra = {}) {
   const it = S.cur, d = S.draft, pk = it.pipeline === 'pkg', t = d.texts, sg = it.suggest || {};
   if (!pk) for (const k of ['telegram', 'x', 'post_he', 'post_ar']) if (!norm(t[k]) && sg[k]) t[k] = sg[k];
   const r = pk ? await sendAction('rebuild', { rev: it.rev, capt: d.caps, manual_edit: true })
-    : await sendAction('rebuild', { final_texts: true, manual_edit: true, ...(d.audio_fx ? { audio_fx: d.audio_fx } : {}), ...(d.end_slide != null && (it.data || {}).end_slide_ok ? { end_slide: d.end_slide } : {}), rev: it.rev, caps: d.caps, head_he: d.head_he, head_ar: d.head_ar, texts: { telegram: t.telegram, x: t.x, post_he: t.post_he, post_ar: t.post_ar }, nets: Object.entries(d.nets || {}).filter(([, v]) => v).map(([k]) => k) });
+    : await sendAction('rebuild', { ...extra, final_texts: true, manual_edit: true, ...(d.audio_fx ? { audio_fx: d.audio_fx } : {}), ...(d.end_slide != null && (it.data || {}).end_slide_ok ? { end_slide: d.end_slide } : {}), rev: it.rev, caps: d.caps, head_he: d.head_he, head_ar: d.head_ar, texts: { telegram: t.telegram, x: t.x, post_he: t.post_he, post_ar: t.post_ar }, nets: Object.entries(d.nets || {}).filter(([, v]) => v).map(([k]) => k) });
   if (r?.ok) {
     if (!pk && /^הטקסטים נוסחו/.test(r.result || '')) { await syncDraft(); }
     else { S.pendingBuild = { id: it.id, rev: it.rev, t: Date.now() }; const n = S.items.find(i => i.id === it.id); if (n) { n.preview = { state: 'building' }; S.cur = n; } startPoll(); }
@@ -1848,11 +1848,31 @@ async function openEditor(push = true) {
   S.edOpen = true; if (push) history.pushState(null, '', location.pathname + location.search + '#/edit/' + encodeURIComponent(it.id));
   edStatus();
 }
+// ===== 19.12 (T100 stage 1): the new full editor (editor2.js) - timeline, cuts, headline, format preview. Behind data.ed2 (config editor2 = admin | all). Save = the same 'rebuild' action + cuts.
+const ed2Ok = (it) => { const e = (it.data || {}).ed2; return !!e && it.pipeline === 'dp' && (e.scope === 'all' || (e.scope === 'admin' && S.me?.role === 'admin')); };
+async function openEditor2(push = true) {
+  const it = S.cur, d = S.draft; if (!it || !d) return;
+  let mod; try { mod = await import('./editor2.js?v=1912a'); } catch (e) { S.err = 'העורך לא נטען. רענן את הדף ונסה שוב.'; render(); return; }
+  if (S.ed) { S.ed.destroy(); S.ed = null; }
+  const ed = canAct(it) && it.stage === 'review';
+  const url = S.videoUrl || (it.video_path ? await edSignedUrl(it) : null); S.videoUrl = url;
+  const root = document.createElement('div'); document.body.append(root);
+  S.ed = await mod.mountEditor2(root, {
+    id: it.id, title: it.title || it.id, caps: d.caps, orig: edBase(it), structOk: it.pipeline === 'dp', ro: !ed || S.khPreview,
+    head: { get he() { return d.head_he; }, set he(v) { d.head_he = v; }, get ar() { return d.head_ar; }, set ar(v) { d.head_ar = v; } },
+    origHead: { he: it.head_he || [], ar: it.head_ar || '' }, info: () => (S.cur.data || {}).ed2 || {}, rev: () => S.cur.rev,
+    videoUrl: url, onChange: () => { queueSave(); },
+    onSave: (extra) => khRebuildNow(extra), onClose: () => closeEditor(), onAdvanced: () => { closeEditor(); setTimeout(() => openEditor(true), 50); } });
+  S.edOpen = true; if (push) history.pushState(null, '', location.pathname + location.search + '#/edit/' + encodeURIComponent(it.id) + '?v=2');
+  edStatus();
+}
 async function closeEditor(fromPop) {
   if (!S.ed) return; S.ed.destroy(); S.ed = null; S.edOpen = false; await saveDraft();
   if (!fromPop && /^#\/edit\//.test(location.hash)) history.replaceState(null, '', location.pathname + location.search + '#/item/' + encodeURIComponent(S.cur?.id || ''));
   render();
 }
+const edBtn2 = (it, d) => (d && d.caps && ed2Ok(it) && it.video_path && it.stage === 'review') ? h('div', { class: 'card', style: 'display:flex;gap:12px;align-items:center;flex-wrap:wrap' }, h('button', { class: 'btn blue', style: 'flex:none', onclick: () => openEditor2() }, 'עורך וידאו חדש (בטא)'),
+  h('div', { class: 'hint', style: 'flex:1;min-width:200px' }, 'ציר זמן עם חיתוך, פיצול ומחיקה של קטעים, עריכת כותרת וכתוביות, ותצוגה לפי הפורמטים.')) : null;
 const edBtn = (it, d) => (d && d.caps && d.caps.length && it.video_path) ? h('div', { class: 'card', style: 'display:flex;gap:12px;align-items:center;flex-wrap:wrap' }, h('button', { class: 'btn blue', style: 'flex:none', onclick: () => openEditor() }, canAct(it) && it.stage === 'review' && !S.khPreview ? '✎ פתח בעורך' : '✎ פתח בעורך (צפייה)'),
   h('div', { class: 'hint', style: 'flex:1;min-width:200px' }, 'לתיקונים מסיביים בכתוביות: נגן עם קדימה ואחורה, מהירות, וכל הכתוביות ברשימה אחת.')) : null;
 function khItemScreen() {
@@ -1909,7 +1929,7 @@ function khItemScreen() {
     building && h('div', { class: 'build' }, h('span', { class: 'spin' }), 'הסרטון נבנה מחדש עם התיקונים. זה לוקח כמה דקות, והסרטון כאן יתחלף לבד.'),
     it.preview?.state === 'failed' && h('div', { class: 'err' }, 'בניית הסרטון נכשלה. גלי קיבלה הודעה.'),
     h('div', { style: 'margin-top:12px' }, vid),
-    edBtn(it, d),
+    edBtn2(it, d), edBtn(it, d),
     it.source_url && h('p', { class: 'meta' }, h('a', { href: it.source_url, target: '_blank', rel: 'noopener' }, 'פתיחת המקור')),
     it.notes && h('div', { class: 'note' }, it.notes),
     factBox(it),
