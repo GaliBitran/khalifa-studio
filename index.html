@@ -611,10 +611,11 @@ async function loadAll() {
   if (error) { S.err = 'טעינת הקטעים נכשלה: ' + error.message; return; }
   S.plan = (items || []).find(i => i.id === '_plan')?.data || null; S.fin = (items || []).find(i => i.id === '_finance')?.data || null;
   S.sug = (items || []).find(i => i.id === '_suggest')?.data || {}; S.man = (items || []).find(i => i.id === '_manage')?.data || null;
-  S.pubs = (items || []).find(i => i.id === '_pubs')?.data || null; S.cal = (items || []).find(i => i.id === '_cal')?.data || null; S.mem = (items || []).find(i => i.id === '_members')?.data?.members || null; S.brief = (items || []).find(i => i.id === '_brief')?.data || null; S.srcdb = (items || []).find(i => i.id === '_sources')?.data || null; S.upl = (items || []).find(i => i.id === '_uploads')?.data || null;
+  S.pubs = (items || []).find(i => i.id === '_pubs')?.data || null; S.cal = (items || []).find(i => i.id === '_cal')?.data || null; S.mem = (items || []).find(i => i.id === '_members')?.data?.members || null; S.brief = (items || []).find(i => i.id === '_brief')?.data || null; S.srcdb = (items || []).find(i => i.id === '_sources')?.data || null; S.upl = (items || []).find(i => i.id === '_uploads')?.data || null; S.cmts = (items || []).find(i => i.id === '_comments')?.data || null;
   S.items = (items || []).filter(i => !String(i.id).startsWith('_')); S.settings = st;
   const pb = S.pendingBuild;       // the Mac syncs the 'building' state about a minute after the click: keep showing it until the video really changed
   if (pb) { const n = S.items.find(i => i.id === pb.id); if (!n || n.rev !== pb.rev || n.preview?.state === 'failed' || Date.now() - pb.t > 25 * 60e3) S.pendingBuild = null; else if (n.preview?.state !== 'building') n.preview = { state: 'building' }; }
+  for (const [oid, o] of Object.entries(S.opt || {})) { const n = S.items.find(i => i.id === oid); if (!n) continue; if (Date.now() - o.t > 12 * 60e3) { delete S.opt[oid]; continue; } if (n.stage === 'review' || n.stage === 'decision') { n.data = Object.assign({}, n.data, { optimistic: true, hold: o.type === 'approve' ? true : n.data?.hold }); n.stage = o.type === 'reject' ? 'rejected' : 'approved'; } }
   if (S.cur) { const n = S.items.find(i => i.id === S.cur.id); if (n) S.cur = n; }
 }
 async function openItem(id) { await openItem0(id); if (S.draft?.texts) delete S.draft.texts._done; }
@@ -751,6 +752,37 @@ async function sendAction(type, payload, item_id = S.cur?.id) {
     if (a?.done_at) { S.busy = false; await loadAll(); if (a.ok) { S.msg = a.result || 'בוצע.'; S.err = null; } else { S.err = a.result || 'הפעולה נכשלה.'; S.msg = null; } render(); return a; }
   }
   S.busy = false; S.msg = 'הפעולה נרשמה ועדיין לא בוצעה (המחשב המבצע עסוק). אל תלחץ שוב - היא תתבצע לבד. בדוק את הסטטוס בעוד כמה דקות.'; await loadAll(); render(); return null;
+}
+
+// 20.12 (Gali + Khalifa): "מאושר לשיגור" / "לא מאושר" leave the waiting list AT ONCE (optimistic); the Mac confirms in the background. A refusal brings the item back with the reason.
+S.opt = S.opt || {};
+function toast(msg, bad) {
+  let box = document.getElementById('khtoast'); if (!box) { box = document.createElement('div'); box.id = 'khtoast'; box.style.cssText = 'position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:9999;max-width:92vw;display:flex;flex-direction:column;gap:8px'; document.body.append(box); }
+  const t = document.createElement('div'); t.textContent = msg; t.style.cssText = `padding:12px 18px;border-radius:10px;color:#fff;font-weight:700;box-shadow:0 4px 18px #0004;background:${bad ? '#B42318' : '#1D6B3A'};direction:rtl;white-space:pre-wrap`;
+  box.append(t); setTimeout(() => t.remove(), bad ? 20000 : 5000);
+}
+async function sendActionOpt(type, payload, item_id = S.cur?.id, okMsg = '') {
+  if (S.khPreview) { S.err = 'זו תצוגת ח׳ליפה - לצפייה בלבד. אי אפשר לבצע פעולות בשמו.'; S.msg = null; render(); return null; }
+  S.err = S.msg = null; clearTimeout(saveT); await saveDraft();
+  const { data, error } = await sb.from('actions').insert({ item_id, type, payload, user_email: S.me.email }).select().single();
+  if (error) { S.err = 'הפעולה לא נשלחה: ' + error.message; render(); return null; }
+  const it0 = S.items.find(i => i.id === item_id);
+  S.optNext = { from: item_id, id: khNextId(item_id) };      // the item after this one, computed before it leaves the waiting list
+  S.opt[item_id] = { type, action: data.id, t: Date.now() };
+  if (it0) { it0.data = Object.assign({}, it0.data, { optimistic: true, hold: type === 'approve' ? true : it0.data?.hold }); it0.stage = type === 'reject' ? 'rejected' : 'approved'; }
+  (async () => {
+    for (let i = 0; i < 200; i++) {
+      await new Promise(r => setTimeout(r, 3000));
+      const { data: a } = await sb.from('actions').select('done_at,ok,result').eq('id', data.id).single();
+      if (!a?.done_at) continue;
+      delete S.opt[item_id]; await loadAll();
+      if (!a.ok) toast(`${it0?.title || item_id}: ${type === 'approve' ? 'האישור לא עבר' : 'הפעולה לא עברה'} - הקטע חזר לרשימה.\n${a.result || ''}`, true);
+      else if (a.result && /בנוי|בנייה|מחדש|שגיאה|לא/.test(a.result) && type === 'approve') toast(`${it0?.title || item_id}: ${a.result}`, false);
+      render(); return;
+    }
+    delete S.opt[item_id]; await loadAll(); render();
+  })();
+  return { ok: true, optimistic: true, result: okMsg };
 }
 
 // ---------- screens ----------
@@ -1593,6 +1625,7 @@ const MENU = [
   { k: 'arch', lb: 'ארכיון', ic: 'archive', c: '#5F6B7A', own: 'kh' },
   { k: 'brief', lb: 'בריפינג', ic: 'brief', c: '#7C3AED', own: 'kh' },
   { k: 'srcs', lb: 'מקורות', ic: 'srcs', c: '#0E7490', own: 'kh' },
+  { k: 'cmts', lb: 'תגובות', ic: 'cmts', c: '#B4236B', own: 'kh' },
   { k: 'sched', lb: 'שיבוץ', ic: 'hourglass', c: '#C2255C', own: 'gali' },
   { k: 'cal', lb: 'לוח לו״ז', ic: 'calendar', c: '#3B5BDB', own: 'gali' },
   { k: 'pubs', lb: 'פרסומים', ic: 'send', c: '#B25B00', own: 'gali' },
@@ -1600,7 +1633,7 @@ const MENU = [
   { k: 'fin', lb: 'כספים', ic: 'coin', c: '#0B7A55', own: 'gali' },
   { k: 'users', lb: 'משתמשים', ic: 'users', c: '#0E7490', own: 'gali' }];
 const MKEY = Object.fromEntries(MENU.map(m => [m.k, m]));
-IC.brief = '<path d="M5 3h14v18H5z"/><path d="M9 8h6M9 12h6M9 16h4"/>'; IC.srcs = '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>';   // KH_BRIEF_PATCH
+IC.cmts = '<path d="M4 4h16v12H9l-5 4z"/><path d="M8 9h8M8 12h5"/>'; IC.brief = '<path d="M5 3h14v18H5z"/><path d="M9 8h6M9 12h6M9 16h4"/>'; IC.srcs = '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>';   // KH_BRIEF_PATCH
 S.kf = '';      // 08.12 (Gali): a hidden kind filter made the counts differ from the lists - the filter no longer survives a reload
 // 07.12 roles (Gali): the three users see EVERY window. Responsibility: approvals / Arabic corrections = Khalifa (editor); schedule / planning / users = Gali (admin).
 // Full YouTube reports = Gali. Everything the viewer does not own is read-only with a short explanation. The worker enforces the same split (perm_check) - this is only the visible half.
@@ -1635,10 +1668,13 @@ function khAge(iso) {
   if (!iso) return ''; const m = Math.max(0, Math.round((Date.now() - new Date(iso)) / 60e3));
   if (m < 60) return `לפני ${m} דק׳`; if (m < 36 * 60) return `לפני ${Math.round(m / 60)} שעות`; return `לפני ${Math.round(m / 1440)} ימים`;
 }
+const plannedAt = i => i.scheduled_at || i.data?.planned_at || null;
 function khState(i) {
   const b = bucketOf(i);
   if (b === 'arch') return i.stage === 'rejected' ? ['לא אושר', 'bad'] : ['עלה', 'ok'];
-  if (b === 'sched') return ['אושר, ממתין ללו״ז של גלי', 'ok']; if (b === 'inway') return ['אושר, בדרך לפרסום', 'ok'];
+  const pl = plannedAt(i);      // 20.12: his approval = in the queue; the system places it in the next free window and shows the time
+  if (i.data?.optimistic) return ['אושר, נכנס לתור...', 'ok'];
+  if (b === 'sched') return [pl ? 'אושר, בתור - מתוכנן ל-' + fmtD(pl) : 'אושר, בתור - ייכנס לחלון הפנוי הבא', 'ok']; if (b === 'inway') return [pl ? 'אושר, בדרך - יוצא ב-' + fmtD(pl) : 'אושר, בדרך לפרסום', 'ok'];
   if (b === 'attn') return ['אצל גלי לטיפול', 'warn']; if (b === 'fix') return ['בתיקון', 'warn']; return ['ממתין לאישור', ''];
 }
 function khThumb(it) {
@@ -1653,13 +1689,13 @@ function navKey() {
   const v = S.view;
   if (v === 'item' && S.ret) return ({ manage: 'sched', attn: 'attn', cal: 'cal', pubs: 'pubs' })[S.ret] || '';
   if (v === 'item' && S.cur) { const b = bucketOf(S.cur); return ({ wait: 'wait', fix: 'fix', arch: 'arch', attn: 'attn', sched: 'sched', inway: 'sched' })[b] || 'arch'; }
-  return ({ brief: 'brief', srcs: 'srcs', list: S.ktab, manage: 'sched', cal: 'cal', timeline: 'cal', attn: 'attn', pubs: 'pubs', finance: 'fin', users: 'users' })[v] || '';
+  return ({ brief: 'brief', srcs: 'srcs', cmts: 'cmts', list: S.ktab, manage: 'sched', cal: 'cal', timeline: 'cal', attn: 'attn', pubs: 'pubs', finance: 'fin', users: 'users' })[v] || '';
 }
 async function go(k) {
   clearTimeout(saveT); clearInterval(pollT); if (S.view === 'item') await saveDraft();
   S.msg = S.err = null; S.link = null; S.ret = null;
-  if (['wait', 'fix', 'arch'].includes(k)) { S.view = 'list'; S.ktab = k; } else S.view = ({ brief: 'brief', srcs: 'srcs', sched: 'manage', cal: 'cal', attn: 'attn', pubs: 'pubs', fin: 'finance', users: 'users' })[k] || 'list';
-  if (['list', 'manage', 'cal', 'attn', 'pubs', 'brief', 'srcs'].includes(S.view)) await loadAll();
+  if (['wait', 'fix', 'arch'].includes(k)) { S.view = 'list'; S.ktab = k; } else S.view = ({ brief: 'brief', srcs: 'srcs', cmts: 'cmts', sched: 'manage', cal: 'cal', attn: 'attn', pubs: 'pubs', fin: 'finance', users: 'users' })[k] || 'list';
+  if (['list', 'manage', 'cal', 'attn', 'pubs', 'brief', 'srcs', 'cmts'].includes(S.view)) await loadAll();
   render(); window.scrollTo(0, 0);
 }
 function setKf(k) {
@@ -1698,18 +1734,18 @@ function shell() {
         h('button', { class: 'hbtn quiet', title: 'יציאה', onclick: async () => { await sb.auth.signOut(); location.reload(); } }, ic('logout', 18), h('span', { class: 'tx' }, 'יציאה')))),
     h('nav', { class: 'menu' }, ['kh', 'gali'].map(o => h('div', { class: 'mg mg-' + o }, h('div', { class: 'mgl' }, h('i'), grpLb[o]), h('div', { class: 'mgi' }, grp(o).map(m => h('button', { class: 'mi' + (cur === m.k ? ' on' : ''), style: `--mc:${m.c}`, onclick: () => go(m.k) }, h('span', { class: 'mt' }, ic(m.ic, 20), cnt[m.k] > 0 ? h('i', { class: 'bdg' }, cnt[m.k]) : null), h('span', { class: 'ml' }, m.lb))))))),
     h('div', { class: 'mgh' }, grpHint),
-    ['pubs', 'brief', 'srcs'].includes(S.view) ? null : chipBar(), ['pubs', 'brief', 'srcs'].includes(S.view) || !S.kf ? null : h('div', { class: 'kfnote' }, `מוצג רק: ${kindOf(S.kf).lb}. המספרים בתפריט הם של הסוג הזה בלבד. `, h('button', { class: 'lnk', onclick: () => setKf('') }, 'הצג את הכול'))));
+    ['pubs', 'brief', 'srcs', 'cmts'].includes(S.view) ? null : chipBar(), ['pubs', 'brief', 'srcs', 'cmts'].includes(S.view) || !S.kf ? null : h('div', { class: 'kfnote' }, `מוצג רק: ${kindOf(S.kf).lb}. המספרים בתפריט הם של הסוג הזה בלבד. `, h('button', { class: 'lnk', onclick: () => setKf('') }, 'הצג את הכול'))));
 }
 const pageTitle = (nk, sub) => { const m = MKEY[nk], mine = (m.own === 'gali') === isAdmView();
   return h('div', { class: 'ptw' }, h('div', { class: 'pt', style: `--mc:${m.c}` }, h('span', { class: 'ptic' }, ic(m.ic, 26)), h('div', { class: 'ptt' }, h('h2', {}, m.lb), sub ? h('div', { class: 'meta' }, sub) : null), h('span', { class: 'own ' + m.own }, h('i'), OWN[m.own])),
-    !mine && nk !== 'brief' && nk !== 'srcs' && h('div', { class: 'robn' }, ic('lock', 16), h('span', {}, 'תצוגה בלבד. ' + (RO_TXT[nk] || '')))); };      // 09.12: briefing/sources screens are fully usable in both views
+    !mine && nk !== 'brief' && nk !== 'srcs' && nk !== 'cmts' && h('div', { class: 'robn' }, ic('lock', 16), h('span', {}, 'תצוגה בלבד. ' + (RO_TXT[nk] || '')))); };      // 09.12: briefing/sources screens are fully usable in both views
 const emptyState = (nk, big, small) => h('div', { class: 'empty', style: `--mc:${MKEY[nk]?.c || '#b4a97f'}` }, ic(MKEY[nk]?.ic || 'check', 34), h('b', {}, big), small || '');
 
 // ---------- item rows ----------
 function rowCard(i) {
   const adm = isAdmView(), b = bucketOf(i), k = kindOf(i.kind);
   const [lb, cl] = adm ? (b === 'wait' ? ['ממתין לח׳ליפה', ''] : selfHeals(i) ? ['המערכת מנסה שוב לבד', 'warn'] : [stageLabel(i), STAGE[i.stage]?.[1] || '']) : khState(i);
-  const when = b === 'arch' ? (i.stage === 'published' ? 'עלה ' + fmtD(i.published_at) : 'נגנז ' + fmtD(i.updated_at)) : (b === 'sched' || b === 'inway') && i.scheduled_at ? 'מתוזמן ל-' + fmtD(i.scheduled_at) : 'התקבל ' + khAge(i.received_at);
+  const when = b === 'arch' ? (i.stage === 'published' ? 'עלה ' + fmtD(i.published_at) : 'נגנז ' + fmtD(i.updated_at)) : (b === 'sched' || b === 'inway') && plannedAt(i) ? 'מתוכנן ל-' + fmtD(plannedAt(i)) : 'התקבל ' + khAge(i.received_at);
   return h('div', { class: 'card rc', style: `--kc:${k.c};--kf:${k.fg || '#fff'}` },
     h('button', { class: 'rc-main', onclick: () => openItem(i.id) }, khThumb(i),
       h('div', { class: 'rc-txt' },
@@ -1801,7 +1837,7 @@ function khWhy() {
 function khRefresh() { const w = document.getElementById('why'); if (w) w.textContent = khWhy(); document.querySelectorAll('#bar [data-need]').forEach(x => x.disabled = S.busy || !!khWhy()); const rb = document.getElementById('rb'); if (rb && S.cur) rb.disabled = S.busy || S.cur.preview?.state === 'building' || !dirty(); }
 function khNextId(cur) { const l = khList('wait').filter(x => x.id !== cur), all = khList('wait'), k = all.findIndex(x => x.id === cur); if (!l.length) return null; return (k >= 0 && all[k + 1] && all[k + 1].id !== cur) ? all[k + 1].id : l[0].id; }
 async function khGoNext(cur, msg) {
-  const n = khNextId(cur); clearTimeout(saveT); clearInterval(pollT);
+  const n = (S.optNext && S.optNext.from === cur) ? (S.optNext.id || null) : khNextId(cur); S.optNext = null; clearTimeout(saveT); clearInterval(pollT);
   if (n) { await openItem(n); if (msg) { S.msg = msg; render(); } return; }
   S.view = 'list'; S.ktab = 'wait'; S.msg = (msg ? msg + ' ' : '') + 'אין עוד קטעים שממתינים לך.'; S.err = null; render();
 }
@@ -1903,16 +1939,16 @@ function khItemScreen() {
   const approve = async () => {
     const why = khWhy(); if (why) { S.err = why; return render(); }
     let r;
-    if (pk) r = await sendAction('approve', { approval_only: true, rev: it.rev, ack: S.ack, playlist: full ? (t._pl || dt.playlist?.id) : undefined, nets: dt.offered || [], texts: t, capt: d.caps });
+    if (pk) r = await sendActionOpt('approve', { approval_only: true, rev: it.rev, ack: S.ack, playlist: full ? (t._pl || dt.playlist?.id) : undefined, nets: dt.offered || [], texts: t, capt: d.caps });
     else {
       const changed = norm(t.post_he) !== norm(d.kh0.he) || norm(t.post_ar) !== norm(d.kh0.ar);
       const tg = (changed || !norm(t.telegram)) ? t.post_he.trim() : t.telegram;      // 08.12: Telegram = Hebrew only (was HE+AR)
       if (!S.pick || S.pick.id !== it.id) S.pick = { id: it.id, weight: dt.weight || 'neutral', scoop: !!dt.scoop?.on };
-      r = await sendAction('approve', { approval_only: true, weight: S.pick.weight, scoop: !!S.pick.scoop, when: 'auto', when_suggested: false, after_build: true, rev: it.rev, ack: S.ack, texts: { telegram: tg, x: t.x, post_he: t.post_he, post_ar: t.post_ar }, nets: Object.entries(d.nets).filter(([, v]) => v).map(([k]) => k), caps: d.caps, head_he: d.head_he, head_ar: d.head_ar });
+      r = await sendActionOpt('approve', { approval_only: true, weight: S.pick.weight, scoop: !!S.pick.scoop, when: 'auto', when_suggested: false, after_build: true, rev: it.rev, ack: S.ack, texts: { telegram: tg, x: t.x, post_he: t.post_he, post_ar: t.post_ar }, nets: Object.entries(d.nets).filter(([, v]) => v).map(([k]) => k), caps: d.caps, head_he: d.head_he, head_ar: d.head_ar });
     }
-    if (r?.ok) { S.kRej = false; await khGoNext(it.id, 'אושר לשיגור.'); }
+    if (r?.ok) { S.kRej = false; await khGoNext(it.id, 'אושר ונכנס לתור. המערכת תשבץ אותו לחלון הפנוי הבא.'); }
   };
-  const reject = async () => { const w = (document.getElementById('rejwhy')?.value || '').trim(); const r = await sendAction('reject', { reason: w }, it.id); if (r?.ok) { S.kRej = false; await khGoNext(it.id, 'סומן כלא מאושר.'); } };
+  const reject = async () => { const w = (document.getElementById('rejwhy')?.value || '').trim(); const r = await sendActionOpt('reject', { reason: w }, it.id); if (r?.ok) { S.kRej = false; await khGoNext(it.id, 'סומן כלא מאושר.'); } };
   const next = async () => { await saveDraft(); await khGoNext(it.id, ''); };
   if (!S.pick || S.pick.id !== it.id) S.pick = { id: it.id, weight: dt.weight || 'neutral', scoop: !!dt.scoop?.on };
   const [stLb, stCl] = khState(it);
@@ -2101,6 +2137,7 @@ function render() {
     else if (v === 'cal') scr = calScreen();
     else if (v === 'pubs') scr = isAdmView() ? pubsScreen() : khListScreen();
     else if (v === 'brief') scr = window.KH?.briefScreen ? window.KH.briefScreen() : khListScreen();
+    else if (v === 'cmts') scr = window.KH?.cmtsScreen ? window.KH.cmtsScreen() : khListScreen();
     else if (v === 'srcs') scr = window.KH?.srcsScreen ? window.KH.srcsScreen() : khListScreen();
     else if (v === 'timeline') scr = timelineScreen();
     else if (v === 'attn') scr = attnScreen();
@@ -2126,8 +2163,9 @@ setInterval(async () => { if (S.me && ['list', 'cal', 'attn'].includes(S.view) &
 if (/error(_code|_description)?=/.test(H0)) { S.err = /signup|not.allowed|access_denied|user.not.found/i.test(decodeURIComponent(H0)) ? 'החשבון הזה לא מורשה לאתר. נכנסים רק עם חשבון Google שהוגדר מראש.' : /state/i.test(decodeURIComponent(H0)) ? 'עבר יותר מדי זמן מאז שנפתח דף הכניסה. לחצו שוב על כניסה עם Google.' : 'הכניסה נכשלה. נסו שוב, ואם זה חוזר פנו לגלי.'; history.replaceState(null, '', location.pathname); }
 try { matchMedia('(max-width:700px)').addEventListener('change', () => { if (S.me) render(); }); } catch (e) { }
 window.KH = { S, h, ic, sendAction, pageTitle, loadAll, render, canEdit, isAdmView };   // KH_BRIEF_PATCH
-if (/^#\/brief/.test(location.hash)) S.view = 'brief'; else if (/^#\/sources/.test(location.hash)) S.view = 'srcs';
+if (/^#\/brief/.test(location.hash)) S.view = 'brief'; else if (/^#\/sources/.test(location.hash)) S.view = 'srcs'; else if (/^#\/comments/.test(location.hash)) S.view = 'cmts';
 import('./brief.js?v=4').then(m => m.init(window.KH)).catch(e => console.error('brief.js', e));
+import('./comments.js?v=1').then(m => m.init(window.KH)).catch(e => console.error('comments.js', e));
 boot();
 </script>
 </body>
