@@ -71,6 +71,7 @@ textarea:focus,input:focus{outline:2px solid var(--blue);border-color:var(--blue
 .chip{font-size:13px;border-radius:999px;padding:3px 10px;background:#eee9da;color:var(--ink2)}
 .chip.ok{background:#dff3e8;color:var(--ok)}.chip.warn{background:#fdecd2;color:var(--warn)}.chip.bad{background:#fbe1de;color:var(--bad)}.chip.off{opacity:.55;text-decoration:line-through}
 .banner{background:#fdecd2;border:1px solid #f1cf9a;color:#7a3e00;border-radius:12px;padding:10px 14px;margin:12px 0;font-weight:700}
+.fixbar{margin:8px 0 2px}.fx-steps{display:flex;gap:4px;font-size:.72rem;color:var(--muted,#667);margin-bottom:4px}.fx-steps span{flex:1;text-align:center;padding:2px 0;border-bottom:3px solid #d8dee6}.fx-steps .done{border-color:#2e7d32;color:#2e7d32}.fx-steps .cur{border-color:#e8710a;color:#e8710a;font-weight:700}.fx-track{height:7px;border-radius:5px;background:#e6ebf0;overflow:hidden}.fx-fill{height:100%;background:#e8710a;transition:width .6s}.relrow{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0}.relb{border:1px solid var(--line,#ccd);background:#fff;border-radius:18px;padding:7px 12px;font:inherit;font-size:.85rem;cursor:pointer}.relb.sel{background:#1b5e20;color:#fff;border-color:#1b5e20}
 .build{background:var(--blue-soft);border:1px solid #b9d9f1;border-radius:12px;padding:12px;margin:10px 0}
 .spin{display:inline-block;width:14px;height:14px;border:2px solid var(--blue);border-top-color:transparent;border-radius:50%;animation:sp 1s linear infinite;vertical-align:-2px;margin-inline-end:6px}
 @keyframes sp{to{transform:rotate(360deg)}}
@@ -777,7 +778,7 @@ async function sendActionOpt(type, payload, item_id = S.cur?.id, okMsg = '') {
       if (!a?.done_at) continue;
       delete S.opt[item_id]; await loadAll();
       if (!a.ok) toast(`${it0?.title || item_id}: ${type === 'approve' ? 'האישור לא עבר' : 'הפעולה לא עברה'} - הקטע חזר לרשימה.\n${a.result || ''}`, true);
-      else if (a.result && /בנוי|בנייה|מחדש|שגיאה|לא/.test(a.result) && type === 'approve') toast(`${it0?.title || item_id}: ${a.result}`, false);
+      else if (a.result && type === 'approve') toast(`${it0?.title || item_id}: ${a.result}`, false);
       render(); return;
     }
     delete S.opt[item_id]; await loadAll(); render();
@@ -1742,6 +1743,16 @@ const pageTitle = (nk, sub) => { const m = MKEY[nk], mine = (m.own === 'gali') =
 const emptyState = (nk, big, small) => h('div', { class: 'empty', style: `--mc:${MKEY[nk]?.c || '#b4a97f'}` }, ic(MKEY[nk]?.ic || 'check', 34), h('b', {}, big), small || '');
 
 // ---------- item rows ----------
+const REL = [['next', 'בסלוט הפנוי הבא'], ['asap', 'מיד כשהרינדור נגמר'], ['now', 'שגר עכשיו'], ['at', 'תזמן לשעה...']];
+S.rel = S.rel || { mode: 'next', at: '' };
+function fixBar(i) {      // 21.12: honest progress of a fix (steps from the Mac + elapsed vs the typical duration of earlier fixes)
+  const f = i.data?.fix; if (!f) return null;
+  const t0 = f.since ? new Date(String(f.since).replace(' ', 'T')).getTime() : Date.now(), el = Math.max(0, (Date.now() - t0) / 1000);
+  const pct = f.step >= 3 ? Math.min(95, Math.max(12, Math.round(100 * el / (f.eta_s || 420)))) : 6, mins = Math.max(1, Math.round((f.eta_s || 420) / 60));
+  return h('div', { class: 'fixbar' }, h('div', { class: 'fx-steps' }, (f.steps || []).map((x, k) => h('span', { class: k + 1 < f.step ? 'done' : k + 1 === f.step ? 'cur' : '' }, x))),
+    h('div', { class: 'fx-track' }, h('div', { class: 'fx-fill', style: 'width:' + pct + '%' })),
+    h('div', { class: 'meta' }, f.what + (f.since ? ' · התחיל ' + khAge(new Date(t0).toISOString()) : '') + (f.step >= 3 ? ` · בדרך כלל כ-${mins} דקות` : ' · ממתין בתור העיבוד') + '. כשיחזור תקבל הודעה בטלגרם.'));
+}
 function rowCard(i) {
   const adm = isAdmView(), b = bucketOf(i), k = kindOf(i.kind);
   const [lb, cl] = adm ? (b === 'wait' ? ['ממתין לח׳ליפה', ''] : selfHeals(i) ? ['המערכת מנסה שוב לבד', 'warn'] : [stageLabel(i), STAGE[i.stage]?.[1] || '']) : khState(i);
@@ -1751,7 +1762,7 @@ function rowCard(i) {
       h('div', { class: 'rc-txt' },
         h('div', { class: 'rc-top' }, kindBadge(i.kind), i.sensitive && h('span', { class: 'pill bad' }, 'רגיש'), adm && h('span', { class: 'idtag' }, i.id)),
         h('div', { class: 't' }, i.title || i.id), h('div', { class: 'meta' }, when),
-        h('div', {}, h('span', { class: 'pill ' + cl, style: 'margin-inline-start:0' }, lb), i.stage === 'rework' && h('span', { class: 'pill warn' }, 'Claude מטפל בהערה')),
+        h('div', {}, h('span', { class: 'pill ' + cl, style: 'margin-inline-start:0' }, lb), i.stage === 'rework' && h('span', { class: 'pill warn' }, 'Claude מטפל בהערה')), b === 'fix' && !adm ? fixBar(i) : null,
         adm && costTxt(i) && h('div', { class: 'meta' }, costTxt(i)),
         adm && b !== 'wait' && b !== 'arch' ? chips(i) : null, adm && i.status_note && b !== 'wait' ? h('div', { class: 'meta' }, calmNote(i.status_note)) : null),
       ic('chev', 20, 'rc-go')));
@@ -1944,9 +1955,10 @@ function khItemScreen() {
       const changed = norm(t.post_he) !== norm(d.kh0.he) || norm(t.post_ar) !== norm(d.kh0.ar);
       const tg = (changed || !norm(t.telegram)) ? t.post_he.trim() : t.telegram;      // 08.12: Telegram = Hebrew only (was HE+AR)
       if (!S.pick || S.pick.id !== it.id) S.pick = { id: it.id, weight: dt.weight || 'neutral', scoop: !!dt.scoop?.on };
-      r = await sendActionOpt('approve', { approval_only: true, weight: S.pick.weight, scoop: !!S.pick.scoop, when: 'auto', when_suggested: false, after_build: true, rev: it.rev, ack: S.ack, texts: { telegram: tg, x: t.x, post_he: t.post_he, post_ar: t.post_ar }, nets: Object.entries(d.nets).filter(([, v]) => v).map(([k]) => k), caps: d.caps, head_he: d.head_he, head_ar: d.head_ar });
+      if (S.rel.mode === 'at' && !S.rel.at) { S.err = 'בחר שעה לשיגור.'; return render(); }
+      r = await sendActionOpt('approve', { release: S.pick.scoop ? undefined : S.rel.mode, at: S.rel.mode === 'at' && S.rel.at ? new Date(S.rel.at).toISOString() : undefined, approval_only: true, weight: S.pick.weight, scoop: !!S.pick.scoop, when: 'auto', when_suggested: false, after_build: true, rev: it.rev, ack: S.ack, texts: { telegram: tg, x: t.x, post_he: t.post_he, post_ar: t.post_ar }, nets: Object.entries(d.nets).filter(([, v]) => v).map(([k]) => k), caps: d.caps, head_he: d.head_he, head_ar: d.head_ar });
     }
-    if (r?.ok) { S.kRej = false; await khGoNext(it.id, 'אושר ונכנס לתור. המערכת תשבץ אותו לחלון הפנוי הבא.'); }
+    if (r?.ok) { S.kRej = false; await khGoNext(it.id, 'האישור נשלח למערכת - תוך כמה שניות יופיע כאן אישור קליטה עם השעה, ותקבל גם הודעה בטלגרם.'); }
   };
   const reject = async () => { const w = (document.getElementById('rejwhy')?.value || '').trim(); const r = await sendActionOpt('reject', { reason: w }, it.id); if (r?.ok) { S.kRej = false; await khGoNext(it.id, 'סומן כלא מאושר.'); } };
   const next = async () => { await saveDraft(); await khGoNext(it.id, ''); };
@@ -1960,7 +1972,7 @@ function khItemScreen() {
     it.stage === 'review' && !ed && h('div', { class: 'robn' }, ic('lock', 16), h('span', {}, full ? 'כתבה מלאה ליוטיוב מאושרת על ידי גלי. תצוגה בלבד.' : S.khPreview ? 'תצוגת ח׳ליפה - לצפייה בלבד, אי אפשר לבצע פעולות בשמו.' : 'האישור ותיקון הערבית באחריות ח׳ליפה. תצוגה בלבד.')),
     isAdmView() && it.stage === 'scheduled' && h('div', { class: 'card' }, h('h3', {}, 'ביטול תזמון'), h('p', { class: 'meta' }, 'מתוזמן ל-' + fmtD(it.scheduled_at) + '. שינוי שעה - בלוח הלו״ז.'), h('button', { class: 'btn ghost', disabled: S.busy, onclick: () => sendAction('unschedule', {}) }, 'בטל תזמון והחזר לאישור')),
     !isAdmView() && canAct(it) && ['approved', 'building', 'scheduled'].includes(it.stage) && h('div', { class: 'card' }, h('h3', {}, 'להוריד - לא לפרסם'), h('p', { class: 'meta' }, 'מבטל מיד כל תזמון קיים של הקטע הזה. מה שכבר עלה בפועל לא נמחק אוטומטית.'), h('button', { class: 'btn ghost', disabled: S.busy, onclick: async () => { if (!confirm('להוריד את הקטע ולבטל את כל התזמונים שלו?')) return; const r = await sendAction('reject', { reason: 'הורדה מהאתר' }, it.id); if (r?.ok) { await khGoNext(it.id, 'הקטע הורד והתזמונים בוטלו.'); } } }, 'הורד ובטל תזמון')),
-    sensBox(it), reworkBox(it),
+    sensBox(it), reworkBox(it), fixBar(it),
     it.stage === 'review' && !pk && statusBox(it),
     building && h('div', { class: 'build' }, h('span', { class: 'spin' }), 'הסרטון נבנה מחדש עם התיקונים. זה לוקח כמה דקות, והסרטון כאן יתחלף לבד.'),
     it.preview?.state === 'failed' && h('div', { class: 'err' }, 'בניית הסרטון נכשלה. גלי קיבלה הודעה.'),
@@ -1986,7 +1998,11 @@ function khItemScreen() {
       S.err && h('div', { class: 'err', style: 'flex-basis:100%;margin:0 0 4px;font-weight:700;max-height:34vh;overflow:auto' }, '⚠ ' + S.err),
       S.kRej && h('div', { style: 'flex-basis:100%;display:flex;gap:8px' }, h('input', { type: 'text', id: 'rejwhy', placeholder: 'מה לא בסדר? (לא חובה)' }), h('button', { class: 'btn bad', style: 'flex:none', disabled: S.busy, onclick: reject }, 'שלח - לא מאושר')),
       h('div', { style: 'flex-basis:100%;display:flex;justify-content:space-between;gap:8px' }, h('span', { class: 'meta', id: 'why' }), h('span', { class: 'meta', id: 'saved' })),
-      h('button', { class: 'btn ok', 'data-need': '1', onclick: approve }, S.pick?.scoop && !pk ? 'מאושר - לשגר עכשיו' : 'מאושר לשיגור'),
+      !pk && !S.pick?.scoop && h('div', { style: 'flex-basis:100%' }, h('div', { class: 'meta' }, 'איך לשגר אחרי האישור:'),
+        h('div', { class: 'relrow' }, REL.map(([k, lb]) => h('button', { class: 'relb' + (S.rel.mode === k ? ' sel' : ''), onclick: () => { S.rel.mode = k; render(); } }, lb))),
+        S.rel.mode === 'at' && (() => { const e = h('input', { type: 'datetime-local' }); e.value = S.rel.at || ''; e.addEventListener('input', () => { S.rel.at = e.value; }); return e; })(),
+        h('div', { class: 'hint' }, ({ next: 'נכנס לסלוט הפנוי הבא לפי הלוח, ותקבל הודעה עם השעה.', asap: 'אם יש תיקונים שצריכים רינדור - יוצא מיד כשהוא נגמר (בכפוף לשבת, שעות הערוץ ומרווח 12 דקות).', now: 'יוצא מיד (בכפוף לשבת, שעות הערוץ ומרווח 12 דקות מהפוסט הקודם).', at: 'יוצא בשעה שבחרת (לא בשבת, לא בלילה).' })[S.rel.mode])),
+      h('button', { class: 'btn ok', 'data-need': '1', onclick: approve }, S.pick?.scoop && !pk ? 'מאושר - לשגר עכשיו' : 'מאושר לשיגור' + (pk ? '' : ' - ' + (REL.find(r => r[0] === S.rel.mode) || [])[1])),
       h('button', { class: 'btn bad', disabled: S.busy, onclick: () => { S.kRej = !S.kRej; render(); } }, 'לא מאושר'),
       h('button', { class: 'btn ghost', disabled: S.busy, onclick: next }, 'הבא'))),
     canAct(it) && it.stage === 'rejected' && h('div', { class: 'card' }, h('h3', {}, 'הקטע לא אושר'), h('p', { class: 'meta' }, it.status_note || ''), h('button', { class: 'btn ghost', disabled: S.busy, onclick: async () => { const r = await sendAction('reject', { restore: true }); if (r?.ok) { S.view = 'list'; S.ktab = 'wait'; render(); } } }, 'החזר לבדיקה')));
