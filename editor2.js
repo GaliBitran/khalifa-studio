@@ -69,6 +69,10 @@ const CSS = `
 .e2-spl{position:absolute;top:24px;height:72px;width:0;border-left:2px dashed #14171c;pointer-events:none}
 .e2-ph{position:absolute;top:0;bottom:0;width:2px;background:#e11d48;pointer-events:none;z-index:5}
 .e2-ph:before{content:'';position:absolute;top:0;left:-5px;border:6px solid transparent;border-top-color:#e11d48}
+.e2-col .r{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:7px 0}.e2-col .r>span{min-width:92px;font-size:14px}
+.e2-col .sw{width:28px;height:28px;border-radius:50%;border:2px solid #14171c33;cursor:pointer;padding:0;flex:none}.e2-col .sw.on{border-color:#14171c;box-shadow:0 0 0 2px #fff inset}
+.e2-col input[type=color]{width:38px;height:30px;padding:0;border:1px solid #ccc;border-radius:6px;background:#fff;cursor:pointer}
+.e2-smp{background:#0b0c10;border-radius:8px;padding:9px;text-align:center;font-weight:800;font-size:17px;line-height:1.35}.e2-smp div:last-child{font-size:15px}
 @media(max-width:820px){.e2-body{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr) auto}.e2-prev{grid-row:1;border-inline-end:none;border-bottom:1px solid #ddd6c4;max-height:46vh}.e2-side{grid-row:2}.e2-tl{grid-row:3}.e2-frame{max-width:150px!important}.e2-prev{padding-top:6px}.e2-scroll{height:168px}}`;
 
 const fmt = (s) => { s = Math.max(0, s || 0); const m = Math.floor(s / 60), x = s - m * 60; return m + ':' + (x < 10 ? '0' : '') + x.toFixed(1); };
@@ -82,12 +86,13 @@ export async function mountEditor2(root, o) {
   let layout = null; try { layout = await (await fetch('layout.json?v=1912')).json(); } catch (e) { layout = null; }
   let caps = o.caps, orig = o.orig || [], head = o.head, origHead = o.origHead || { he: [], ar: '' };
   const SO = !!o.structOk && !o.ro, CUT = !!o.cutOk && !o.ro;
-  let fx = o.audioFx || null, origFx = (o.origAudioFx || []).map((x) => JSON.stringify(x)), es = !!o.endSlide, origEs = !!o.origEndSlide, drawFx = null;
+  let fx = o.audioFx || null, origFx = (o.origAudioFx || []).map((x) => JSON.stringify(x)), es = !!o.endSlide, origEs = !!o.origEndSlide, drawFx = null, drawCol = null;
+  let col = { ...(o.colors || {}) }, origCol = { ...(o.origColors || {}) }; const defCol = o.defColors || null, SEP = o.pk ? '\n' : ' // ', ONE = o.pk ? 24 : 40;
   const SP = [0.5, 0.75, 1, 1.25, 1.5, 2];
   const S = { dur: (o.info && o.info().dur) || 0, cuts: [], splits: [], sel: null, pps: 14, fmt: 'src', hist: [], redo: [], act: -1, raf: 0, busy: false };
   const LS = () => 'e2:' + o.id + ':' + (o.rev ? o.rev() : '');
-  if (CUT) try { const j = JSON.parse(localStorage.getItem(LS()) || 'null'); if (j && Array.isArray(j.cuts)) { S.cuts = j.cuts; S.splits = j.splits || []; } } catch (e) { }
-  const persist = () => { try { localStorage.setItem(LS(), JSON.stringify({ cuts: S.cuts, splits: S.splits })); } catch (e) { } };
+  if (CUT) try { const j = JSON.parse(localStorage.getItem(LS()) || 'null'); if (j && Array.isArray(j.cuts)) { S.cuts = j.cuts; S.splits = j.splits || []; if (j.col) { col = j.col; o.onColors && o.onColors({ ...col }); } } } catch (e) { }
+  const persist = () => { try { localStorage.setItem(LS(), JSON.stringify({ cuts: S.cuts, splits: S.splits, col: colChanged() ? col : null })); } catch (e) { } };
   const idOrig = () => { if (caps.some((c) => c.o === undefined)) { const same = caps.length === orig.length; caps.forEach((c, i) => { if (c.o === undefined) c.o = same ? i : null; }); } };
   idOrig();
   const he2e = (c) => o.pk ? (c.he || '') : (c.he || '').replace(/ \/\/ /g, '\n');
@@ -140,7 +145,7 @@ export async function mountEditor2(root, o) {
   const find = el('div', 'e2-find'), q = document.createElement('input'), qc = el('span'); q.type = 'text'; q.placeholder = 'חיפוש בכתוביות (עברית / ערבית)';
   const qb = (txt, tip, d) => { const b = el('button', '', txt); b.title = tip; b.onclick = () => hit(d); return b; }; find.append(q, qb('▲', 'תוצאה קודמת', -1), qb('▼', 'תוצאה הבאה', 1), qc);
   q.oninput = () => doSearch(); q.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); hit(e.shiftKey ? -1 : 1); } };
-  side.append(hh, heT, arT, ch, find, ...(SO ? [bAdd] : []), list, ...(!o.ro && (fx || o.endSlideOk) ? [fxPanel()] : []));
+  side.append(hh, heT, arT, ...(!o.ro && defCol ? [colPanel()] : []), ...(!o.ro && (fx || o.endSlideOk) ? [fxPanel()] : []), ch, find, ...(SO ? [bAdd] : []), list);
   // timeline
   const tl = el('div', 'e2-tl');
   const tlbar = el('div', 'e2-tlbar'); const info = el('span', '', '');
@@ -151,6 +156,33 @@ export async function mountEditor2(root, o) {
   const wave = document.createElement('canvas'); vt.append(wave);
   inn.append(rul, vt, ct, ph); scroll.append(inn); tl.append(tlbar, scroll);
   body.append(prev, side, tl); root.append(top, stat, body);
+
+  // ----- caption colours (28.12): the whole video, Hebrew / Arabic / (episode reels) the word being spoken -----
+  function colPanel() {
+    const box = el('details', 'e2-fx e2-col'); box.append(el('summary', '', 'צבע כתוביות'));
+    const smp = el('div', 'e2-smp'), body = el('div'), PAL = ['#FFFFFF', '#FFD400', '#FFC857', '#FF9F1C', '#FF6B6B', '#FF8AD8', '#C9A0FF', '#62C6FF', '#7CFC9A', '#EBEBEB'];
+    const LB = { he: 'עברית', ar: 'ערבית', hl: 'המילה שנאמרת' }, get = (k) => (col[k] || defCol[k] || '#FFFFFF').toUpperCase();
+    const lum = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((x) => x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4).reduce((a, x, i) => a + x * [0.2126, 0.7152, 0.0722][i], 0);
+    const set = (k, c) => {
+      c = c.toUpperCase(); if (c === get(k)) return; if (lum(c) < 0.1) { setStatus('הצבע כהה מדי ולא ייקרא על הסרטון. בחר צבע בהיר יותר.', 'bad'); drawCol(); return; }
+      pushH(); if (c === (defCol[k] || '').toUpperCase()) delete col[k]; else col[k] = c; setStatus('', ''); colDone();
+    };
+    drawCol = () => {
+      body.replaceChildren(); smp.replaceChildren();
+      for (const k of ['he', 'ar', 'hl']) {
+        if (!defCol[k]) continue; const w = el('div', 'r'); w.dataset.k = k; w.append(el('span', '', LB[k]));
+        for (const c of PAL) { const b = el('button', 'sw' + (c === get(k) ? ' on' : '')); b.type = 'button'; b.style.background = c; b.title = c; b.setAttribute('aria-label', LB[k] + ' ' + c); b.onclick = () => set(k, c); w.append(b); }
+        const i = document.createElement('input'); i.type = 'color'; i.value = get(k).toLowerCase(); i.title = 'צבע אחר'; i.setAttribute('aria-label', LB[k] + ' - צבע אחר'); i.onchange = () => set(k, i.value); w.append(i); body.append(w);
+      }
+      const a = el('div'), b = el('div', '', 'هكذا سيبدو النص'); a.style.color = get('he'); b.style.color = get('ar'); a.append('כך ייראו ');
+      const m = el('span', '', 'הכתוביות'); if (defCol.hl) m.style.color = get('hl'); a.append(m); smp.append(a, b);
+      cbB.style.color = get('he'); cbI.style.color = get('ar');
+      if (Object.keys(col).length) { const b0 = el('button', '', 'חזרה לצבעים הרגילים'); b0.type = 'button'; b0.onclick = () => { pushH(); col = {}; colDone(); }; body.append(b0); }
+    };
+    box.append(smp, body); if (o.pk) box.append(el('div', 'e2-note', 'בסרטון עצמו הצבע יופיע אחרי "בנה גרסה לצפייה".')); drawCol(); return box;
+  }
+  function colDone() { if (drawCol) drawCol(); o.onColors && o.onColors({ ...col }); persist(); redraw(); o.onChange && o.onChange(); }
+  function colChanged() { const k = (c) => ['he', 'ar', 'hl'].map((x) => (c[x] || '').toUpperCase()).join(); return !!defCol && k(col) !== k(origCol); }
 
   // ----- audio ranges (mute / lower) + end slide: applied in the build. Times are of the video as shown; the server shifts them when parts are cut -----
   function fxPanel() {
@@ -181,10 +213,10 @@ export async function mountEditor2(root, o) {
   const capsChanged = () => { let n = 0; for (let i = 0; i < caps.length; i++) { const c = caps[i], g = c.o == null ? null : orig[c.o]; if (!g || (c.he || '') !== (g.he || '') || (c.ar || '') !== (g.ar || '') || (g.s != null && (Math.abs(c.s - g.s) > 0.006 || Math.abs(c.e - g.e) > 0.006))) n++; } const u = new Set(caps.map((c) => c.o).filter((x) => x != null)); return n + Math.max(0, orig.length - u.size); };
   const headChanged = () => !!head && ((head.he || []).join('|') !== (origHead.he || []).join('|') || (head.ar || '') !== (origHead.ar || ''));
   const fxChanged = () => !!fx && (fx.length !== origFx.length || fx.some((x, i) => JSON.stringify(x) !== origFx[i]));
-  const changedCount = () => S.cuts.length + capsChanged() + (headChanged() ? 1 : 0) + (fxChanged() ? 1 : 0) + (es !== origEs ? 1 : 0);
-  const snap = () => JSON.stringify({ cuts: S.cuts, splits: S.splits, caps: caps.map((c) => ({ s: c.s, e: c.e, he: c.he, ar: c.ar, o: c.o })), he: head ? [...(head.he || [])] : [], ar: head ? head.ar : '' });
+  const changedCount = () => S.cuts.length + capsChanged() + (headChanged() ? 1 : 0) + (fxChanged() ? 1 : 0) + (es !== origEs ? 1 : 0) + (colChanged() ? 1 : 0);
+  const snap = () => JSON.stringify({ col, cuts: S.cuts, splits: S.splits, caps: caps.map((c) => ({ s: c.s, e: c.e, he: c.he, ar: c.ar, o: c.o })), he: head ? [...(head.he || [])] : [], ar: head ? head.ar : '' });
   const pushH = () => { S.hist.push(snap()); if (S.hist.length > 80) S.hist.shift(); S.redo = []; };
-  const restore = (j) => { const d = JSON.parse(j); S.cuts = d.cuts; S.splits = d.splits; caps.length = 0; d.caps.forEach((c) => caps.push(c)); if (head) { head.he = d.he; head.ar = d.ar; } S.sel = null; persist(); fillHead(); drawList(); redraw(); o.onChange && o.onChange(); };
+  const restore = (j) => { const d = JSON.parse(j); S.cuts = d.cuts; S.splits = d.splits; caps.length = 0; d.caps.forEach((c) => caps.push(c)); if (head) { head.he = d.he; head.ar = d.ar; } S.sel = null; if (d.col && JSON.stringify(d.col) !== JSON.stringify(col)) { col = d.col; if (drawCol) drawCol(); o.onColors && o.onColors({ ...col }); } persist(); fillHead(); drawList(); redraw(); o.onChange && o.onChange(); };
   const undo = () => { if (!S.hist.length) return; S.redo.push(snap()); restore(S.hist.pop()); };
   const redoF = () => { if (!S.redo.length) return; S.hist.push(snap()); restore(S.redo.pop()); };
   bUndo.onclick = undo; bRedo.onclick = redoF;
@@ -196,6 +228,7 @@ export async function mountEditor2(root, o) {
     const m = []; for (const c of S.cuts) { if (m.length && c[0] <= m[m.length - 1][1] + 0.001) m[m.length - 1][1] = Math.max(m[m.length - 1][1], c[1]); else m.push([...c]); } S.cuts = m;
     S.splits = S.splits.filter((t) => !cutAt(t)); S.sel = null; persist(); redraw(); o.onChange && o.onChange();
     const c = cutAt(v.currentTime); if (c) seek(c[1]);
+    const part = caps.filter((x) => [a, b].some((t) => t > x.s + 0.15 && t < x.e - 0.15)); if (part.length) setStatus('החיתוך עובר באמצע כתובית (' + part.map((x) => fmt(x.s)).join(', ') + '). כדאי להתאים את הנוסח שלה למה שנשאר.', 'warn');
   }
   function doSplit() { if (!CUT) return; const t = R2(v.currentTime); if (cutAt(t) || t < 0.1 || t > S.dur - 0.1 || S.splits.some((x) => Math.abs(x - t) < 0.05)) return; pushH(); S.splits.push(t); S.splits.sort((a, b) => a - b); persist(); redraw(); }
   function clipAround(t) { const pts = [0, ...S.splits, S.dur]; for (let i = 0; i < pts.length - 1; i++) if (t >= pts[i] && t < pts[i + 1]) return [pts[i], pts[i + 1]]; return null; }
@@ -331,9 +364,9 @@ export async function mountEditor2(root, o) {
   function capsDone(i) { S.act = -2; drawList(); redraw(); o.onChange && o.onChange(); if (caps[i]) focusRow(i); }
   const wordsOf = (t) => String(t || '').split(/\s+/).filter(Boolean);
   function lines2(w) {      // up to 40 characters: one line, longer: two balanced lines
-    const t = w.join(' '); if (t.length <= 40 || w.length < 2) return t; let best = 1, bd = 1e9;
+    const t = w.join(' '); if (t.length <= ONE || w.length < 2) return t; let best = 1, bd = 1e9;
     for (let k = 1; k < w.length; k++) { const L = w.slice(0, k).join(' ').length, R = t.length - L - 1, d = Math.abs(L - R) + (L < R ? 0 : 0.5); if (d < bd) { bd = d; best = k; } }
-    return w.slice(0, best).join(' ') + ' // ' + w.slice(best).join(' ');
+    return w.slice(0, best).join(' ') + SEP + w.slice(best).join(' ');
   }
   function splitCap(i, pos) {
     const c = caps[i], w = wordsOf(he2e(c)), t = v.currentTime; if (w.length < 2 || c.e - c.s < 0.4) return setStatus('אין מה לפצל בכתובית הזאת.', 'warn');
@@ -346,8 +379,8 @@ export async function mountEditor2(root, o) {
   }
   function mergeCap(i) {
     const a = caps[i], b = caps[i + 1]; if (!b) return; pushH();
-    const p = [...(a.he || '').split(' // '), ...(b.he || '').split(' // ')].map((x) => x.trim()).filter(Boolean);
-    caps.splice(i, 2, { ...a, e: b.e, he: p.length <= 2 ? p.join(' // ') : lines2(wordsOf(p.join(' '))), ar: [a.ar, b.ar].filter(Boolean).join(' ') }); capsDone(i); setStatus('שתי הכתוביות אוחדו.', 'ok');
+    const p = [...(a.he || '').split(SEP), ...(b.he || '').split(SEP)].map((x) => x.trim()).filter(Boolean);
+    caps.splice(i, 2, { ...a, e: b.e, he: p.length <= 2 ? p.join(SEP) : lines2(wordsOf(p.join(' '))), ar: [a.ar, b.ar].filter(Boolean).join(' ') }); capsDone(i); setStatus('שתי הכתוביות אוחדו.', 'ok');
   }
   let hits = [], hitPos = -1;
   function doSearch() {
@@ -367,12 +400,15 @@ export async function mountEditor2(root, o) {
   async function doSave(confirmBig) {
     if (o.ro || S.busy || !changedCount()) return; S.busy = true; redraw();
     try {
-      const r = await o.onSave({ cuts: S.cuts.map(([a, b]) => [R2(a), R2(b)]), confirm_big: !!confirmBig });
+      const r = await o.onSave({ cuts: S.cuts.map(([a, b]) => [R2(a), R2(b)]), ...(colChanged() ? { cap_colors: col } : {}), confirm_big: !!confirmBig });
       if (r && r.ok === false && /מסיר \d+% מהסרטון/.test(r.result || '') && confirm((r.result || '') + '\nלהמשיך?')) { S.busy = false; return doSave(true); }
     } catch (e) { setStatus('השמירה נכשלה: ' + (e && e.message || e), 'bad'); }
     S.busy = false; redraw();
   }
-  function close() { o.onClose && o.onClose(); }
+  async function close() {      // cuts and colours exist only after a build: never let them get lost on the way back to the approval screen
+    if (!o.ro && !S.busy && (S.cuts.length || colChanged()) && confirm('יש חיתוכים או צבעים שעוד לא נבנו בסרטון.\nלבנות עכשיו גרסה לצפייה?')) { await doSave(); if (S.cuts.length && /bad/.test(stat.className)) return; }
+    o.onClose && o.onClose();
+  }
   function onKey(e) {
     if ((e.ctrlKey || e.metaKey) && e.code === 'KeyS') { e.preventDefault(); if (document.activeElement) document.activeElement.blur(); doSave(); return; }
     const tg = e.target && e.target.tagName; if (tg === 'TEXTAREA' || tg === 'INPUT' || tg === 'SELECT') return; const k = ({ KeyS: 's', KeyK: 'k', KeyZ: 'z', KeyJ: 'j', KeyL: 'l', BracketLeft: '[', BracketRight: ']' })[e.code] || e.key;   // לפי מקש פיזי: עובד גם במקלדת עברית וערבית
@@ -388,6 +424,7 @@ export async function mountEditor2(root, o) {
   function reload(n) {
     caps = n.caps; orig = n.orig || orig; caps.forEach((c, i) => { c.o = i; }); head = n.head || head; origHead = n.origHead || origHead;
     if (n.audioFx && fx) { fx = n.audioFx; origFx = (n.origAudioFx || []).map((x) => JSON.stringify(x)); if (drawFx) drawFx(); } if (n.endSlide != null) es = !!n.endSlide; origEs = !!n.origEndSlide;
+    if (n.colors) { col = { ...n.colors }; origCol = { ...n.colors }; if (drawCol) drawCol(); }
     try { localStorage.removeItem(LS()); } catch (e) { } S.cuts = []; S.splits = []; S.sel = null; S.hist = []; S.redo = []; const i2 = o.info && o.info(); if (i2 && i2.dur) S.dur = i2.dur; fillHead(); drawList(); layoutTl();
   }
   v.addEventListener('loadedmetadata', () => { o.vw = v.videoWidth; o.vh = v.videoHeight; if (v.duration) S.dur = v.duration; drawFrame(); layoutTl(); });

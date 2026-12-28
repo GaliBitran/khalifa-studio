@@ -695,9 +695,11 @@ async function openItem0(id) {
 }
 let saveT = null;
 function queueSave() { clearTimeout(saveT); saveT = setTimeout(saveDraft, 900); const s = document.getElementById('saved'); if (s) s.textContent = 'שומר...'; refreshBar(); }
-const dirty = () => { const it = S.cur, d = S.draft; if (!it || !d) return false; if (it.pipeline === 'pkg') return JSON.stringify((d.caps || []).map(c => [c.he, c.ar])) !== JSON.stringify(((it.data || {}).capt || []).map(c => [c.he, c.ar])); return JSON.stringify((d.caps || []).map(c => [c.he, c.ar, c.s, c.e])) !== JSON.stringify((it.caps || []).map(c => [c.he, c.ar, c.s, c.e])) || (d.head_he || []).join('|') !== (it.head_he || []).join('|') || (d.head_ar || '') !== (it.head_ar || ''); };
+const dirty = () => { const it = S.cur, d = S.draft; if (!it || !d) return false; if (it.pipeline === 'pkg') return JSON.stringify((d.caps || []).map(c => [c.he, c.ar, c.s, c.e])) !== JSON.stringify(((it.data || {}).capt || []).map(c => [c.he, c.ar, c.s, c.e])); return JSON.stringify((d.caps || []).map(c => [c.he, c.ar, c.s, c.e])) !== JSON.stringify((it.caps || []).map(c => [c.he, c.ar, c.s, c.e])) || (d.head_he || []).join('|') !== (it.head_he || []).join('|') || (d.head_ar || '') !== (it.head_ar || ''); };
 const relKeys = d => { const n = d.nets || {}, p = !!(n.ig_story || n.fb_story || n.tiktok); return { telegram: !!n.telegram, x: !!n.x, post_he: p, post_ar: p }; };
 const textsDirty = () => { const it = S.cur, d = S.draft; if (!it || !d || it.pipeline === 'pkg' || !it.data?.texts) return false; const r = relKeys(d); return Object.keys(r).some(k => r[k] && norm(d.texts[k]) && norm(d.texts[k]) !== norm(it.data.texts[k])); };
+const edPend = it => { try { const j = JSON.parse(localStorage.getItem('e2:' + it.id + ':' + it.rev) || 'null'); return !!j && ((j.cuts || []).length > 0 || !!j.col); } catch (e) { return false; } };      // 28.12: cuts / colours made in the editor and not built yet
+const EDPEND = 'יש חיתוכים או צבעים מהעורך שעוד לא נבנו בסרטון. פתח בעורך ולחץ "בנה גרסה לצפייה", או בטל אותם שם.';
 const needBuild = () => dirty();     // 07.12: only caption/headline changes (burned into the video) need a build; companion texts are final as typed
 function videoStatus(it) {          // one clear status per video (Khalifa 06.12: "I have no idea what the status of this video is")
   const pause = S.settings?.publishing_paused;
@@ -728,7 +730,8 @@ function adoptTexts(it, d) {         // Claude worded his guidance again: the bo
 }
 async function syncDraft() {      // the Mac rebuilt the video: new captions/headline/video, the texts he wrote stay
   const it = S.cur, d = S.draft; if (!it || !d || d.rev === it.rev) return false;
-  if (it.pipeline === 'pkg') { d.rev = it.rev; d.caps = ((it.data || {}).capt || []).map(c => ({ ...c })); d.texts = { ...(it.data.texts || {}), ...d.texts, ...{} }; S.videoUrl = null; if (it.video_path) { const { data: u } = await sb.storage.from('media').createSignedUrl(it.video_path, 3600); S.videoUrl = u?.signedUrl || null; } return true; }
+  d.col = null;
+  if (it.pipeline === 'pkg') { { const fx = (it.data || {}).audio_fx; d.audio_fx = Array.isArray(fx) ? fx.map(x => ({ ...x })) : undefined; } d.rev = it.rev; d.caps = ((it.data || {}).capt || []).map(c => ({ ...c })); d.texts = { ...(it.data.texts || {}), ...d.texts, ...{} }; S.videoUrl = null; if (it.video_path) { const { data: u } = await sb.storage.from('media').createSignedUrl(it.video_path, 3600); S.videoUrl = u?.signedUrl || null; } return true; }
   d.rev = it.rev; d.head_he = [...(it.head_he || [])]; d.head_ar = it.head_ar || ''; d.caps = (it.caps || []).map(c => ({ ...c })); S.videoUrl = null;
   { const fx = (it.data || {}).audio_fx; d.audio_fx = Array.isArray(fx) ? fx.map(x => ({ ...x })) : undefined; d.end_slide = null; }      // the server may have moved the sound ranges (cuts)
   adoptTexts(it, d);
@@ -888,7 +891,7 @@ function startPoll() {           // while the video is being rebuilt: look every
     if (S.view !== 'item' || S.busy) return;
     const was = S.cur.preview?.state; await loadAll();
     const ch = await syncDraft();
-    if (S.ed && ch) { S.ed.reload({ caps: S.draft.caps, orig: edBase(S.cur), audioFx: S.draft.audio_fx, origAudioFx: (S.cur.data || {}).audio_fx || [], endSlide: S.draft.end_slide, origEndSlide: !!(S.cur.data || {}).end_slide, head: undefined, origHead: { he: S.cur.head_he || [], ar: S.cur.head_ar || '' } }); if (S.videoUrl) S.ed.setVideo(S.videoUrl); }
+    if (S.ed && ch) { S.ed.reload({ colors: (S.cur.data || {}).cap_colors || {}, caps: S.draft.caps, orig: edBase(S.cur), audioFx: S.draft.audio_fx, origAudioFx: (S.cur.data || {}).audio_fx || [], endSlide: S.draft.end_slide, origEndSlide: !!(S.cur.data || {}).end_slide, head: undefined, origHead: { he: S.cur.head_he || [], ar: S.cur.head_ar || '' } }); if (S.videoUrl) S.ed.setVideo(S.videoUrl); }
     if (S.ed) edStatus();
     if (S.cur.preview?.state !== was || ch) { render(); startPoll(); }
   }, 15000);
@@ -941,7 +944,7 @@ function itemScreen() {
     it.status_note && h('div', { class: 'note' }, it.status_note),
     sensBox(it), reworkBox(it),
     building && h('div', { class: 'build' }, h('span', { class: 'spin' }), 'הסרטון נבנה מחדש עם התיקונים. זה לוקח כמה דקות. אפשר לסגור את הדף: כשהוא מוכן יישלח מייל עם קישור לסרטון ולמסך האישור.'),
-    it.preview?.state === 'failed' && h('div', { class: 'err' }, 'בניית הסרטון נכשלה. גלי קיבלה הודעה. אפשר לנסות שוב.'),
+    it.preview?.state === 'failed' && h('div', { class: 'err' }, 'בניית הסרטון נכשלה. הקלוד של גלי קיבל הודעה. אפשר לנסות שוב.'),
     h('div', { style: 'margin-top:12px' }, vid),
     !it.built && !building && h('p', { class: 'hint' }, 'זה סרטון המקור. הסרטון עם הכתוביות והכותרת נבנה עכשיו, ותראה אותו כאן לפני שמאשרים.'),
     it.built && !isDirty && !building && ed && h('p', { class: 'hint' }, 'זה הסרטון הסופי כפי שיעלה. כל תיקון בכתוביות, בכותרת או בטקסטים מצריך "בנה מחדש עם התיקונים" לפני האישור - אף גרסה ישנה לא יוצאת.'),
@@ -1146,6 +1149,7 @@ function pkgChecks() {
   const it = S.cur, d = S.draft, dt = it.data || {}, t = d.texts, on = Object.entries(d.nets).filter(([, v]) => v).map(([k]) => k);
   if (it.preview?.state === 'building') return 'הסרטון נבנה מחדש. אפשר לאשר כשהוא מוכן.';
   if (it.rework && (it.rework.state === 'queued' || it.rework.state === 'working')) return 'הפריט בטיפול לפי ההערה שלך.';
+  if (it.stage === 'review' && edPend(it)) return EDPEND;
   if (dirty()) return 'יש תיקוני כתוביות שעוד לא נבנו. לחץ "בנה מחדש" וצפה בסרטון.';
   if (!on.length && !dt.approval_only) return 'סמן לפחות רשת אחת לפרסום.';
   if (on.includes('x')) { if (autoFixX(d, it)) setTimeout(render, 0); if (!norm(t.x)) return 'חסר טקסט ל-X ואין ממה להפיק אותו - כתוב משפט קצר בעברית.'; }
@@ -1187,7 +1191,7 @@ function pkgScreen() {
     it.status_note && h('div', { class: 'note' }, it.status_note),
     sensBox(it), reworkBox(it),
     building && h('div', { class: 'build' }, h('span', { class: 'spin' }), 'הסרטון נבנה מחדש עם הכתוביות המתוקנות. זה לוקח כמה דקות והוא יתחלף לבד.'),
-    it.preview?.state === 'failed' && h('div', { class: 'err' }, 'בניית הסרטון נכשלה. גלי קיבלה הודעה.'),
+    it.preview?.state === 'failed' && h('div', { class: 'err' }, 'בניית הסרטון נכשלה. הקלוד של גלי קיבל הודעה.'),
     h('div', { style: 'margin-top:12px' }, vid),
     h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;margin:10px 0' }, S.coverUrl && h('a', { class: 'btn ghost', href: S.coverUrl, target: '_blank', rel: 'noopener', style: 'text-decoration:none' }, 'שער'),
       dt.srt_he && h('button', { class: 'btn ghost', onclick: () => dl(it.id + '.he.srt', dt.srt_he) }, 'SRT עברית'), dt.srt_ar && h('button', { class: 'btn ghost', onclick: () => dl(it.id + '.ar.srt', dt.srt_ar) }, 'SRT ערבית')),
@@ -1275,7 +1279,7 @@ function manageScreen() {
   const nxt = all.filter(r => r.st === 'sched' && r.at && r.at >= nowS).sort((a, b) => a.at.localeCompare(b.at))[0];
   const sumRow = h('div', { class: 'sumrow' },
     h('div', { class: 'sb' }, h('span', { class: 'who' }, 'אצל ח׳ליפה - לאישור'), h('b', {}, String(cnt('wait'))), h('small', {}, cnt('wait') ? kindSummary(all.filter(r => r.st === 'wait').map(r => r.it)) : 'אין כלום שממתין לו')),
-    h('div', { class: 'sb' }, h('span', { class: 'who' }, 'אצל גלי - מחכה למועד'), h('b', {}, String(cnt('hold'))), h('small', {}, cnt('hold') ? kindSummary(all.filter(r => r.st === 'hold').map(r => r.it)) : 'אין כלום שמחכה למועד')),
+    h('div', { class: 'sb' }, h('span', { class: 'who' }, 'אצל הקלוד של גלי - מחכה למועד'), h('b', {}, String(cnt('hold'))), h('small', {}, cnt('hold') ? kindSummary(all.filter(r => r.st === 'hold').map(r => r.it)) : 'אין כלום שמחכה למועד')),
     h('div', { class: 'sb' }, h('span', { class: 'who' }, 'משובצים - מתוזמנים'), h('b', {}, String(cnt('sched'))), h('small', {}, nxt ? `הבא: ${fmtL(nxt.at)} - ${(nxt.it.title || nxt.it.id).slice(0, 28)}` : 'אין עתידי')));
   const sel = Object.keys(M.sel).filter(k => M.sel[k]);
   const sel1 = (k, v) => h('select', { onchange: e => { M[k] = e.target.value; render(); } }, h('option', { value: '' }, v), ...(k === 'ch' ? CHANNELS.map(c => h('option', { value: c, selected: M.ch === c }, c)) : Object.entries(MST).map(([c, x]) => h('option', { value: c, selected: M.st === c }, x[0]))));
@@ -1619,7 +1623,7 @@ function byKind(list, fn) {
   return [...g.entries()].sort((a, b) => KORDER(a[0]) - KORDER(b[0])).map(([k, arr]) => h('section', { class: 'kgrp', style: `--kc:${kindOf(k).c}` }, h('h3', { class: 'kgh' }, kindBadge(k), h('span', { class: 'kgn' }, arr.length)), arr.map(fn)));
 }
 const kindSummary = list => { const o = {}; for (const i of list) { const l = kindOf(i.kind).lb; o[l] = (o[l] || 0) + 1; } return Object.entries(o).map(([l, n]) => `${l} ${n}`).join(' · '); };
-const calmNote = n => { n = String(n || '').replace(/\s*גלי מטפלת\.?/g, '').trim();
+const calmNote = n => { n = String(n || '').replace(/\s*(?:גלי מטפלת|הקלוד של גלי מטפל בזה)\.?/g, '').trim();
   if (/בניית גרסת הטיקטוק/.test(n)) return 'גרסת הטיקטוק עוד לא מוכנה (המחשב היה עמוס). המערכת מנסה שוב לבד, אין צורך בפעולה שלך.';
   if (/אחסון הסרטון/.test(n)) return 'הסרטון עוד לא הועלה לאחסון. המערכת מנסה שוב לבד, אין צורך בפעולה שלך.';
   return n.replace(/נכשל[הת]?/g, 'לא הושלם').replace(/\.?$/, '.'); };
@@ -1685,7 +1689,7 @@ function khState(i) {
   const pl = plannedAt(i);      // 20.12: his approval = in the queue; the system places it in the next free window and shows the time
   if (i.data?.optimistic) return ['אושר, נכנס לתור...', 'ok'];
   if (b === 'sched') return [pl ? 'אושר, בתור - מתוכנן ל-' + fmtD(pl) : 'אושר, בתור - ייכנס לחלון הפנוי הבא', 'ok']; if (b === 'inway') return [pl ? 'אושר, בדרך - יוצא ב-' + fmtD(pl) : 'אושר, בדרך לפרסום', 'ok'];
-  if (b === 'attn') return ['אצל גלי לטיפול', 'warn']; if (b === 'fix') return ['בתיקון', 'warn']; return ['ממתין לאישור', ''];
+  if (b === 'attn') return ['בטיפול הקלוד של גלי', 'warn']; if (b === 'fix') return ['בתיקון', 'warn']; return ['ממתין לאישור', ''];
 }
 function khThumb(it) {
   const box = h('div', { class: 'kh-th' }); if (!it.video_path) return box;
@@ -1731,7 +1735,7 @@ function shell() {
   const st = S.settings || {}, seen = st.worker_seen_at ? (Date.now() - new Date(st.worker_seen_at)) / 60e3 : 1e9, adm = true, cur = navKey();
   const cnt = Object.fromEntries(['wait', 'fix', 'sched', 'attn'].map(b => [b, bucketAll(b).filter(kindOk).length]));      // same filter as the lists, so a number always equals what opens
   const items = MENU.filter(m => !['pubs', 'dash'].includes(m.k) || isAdmView()); const grp = o => items.filter(m => m.own === o);
-  const adm0 = isAdmView(), grpLb = { kh: adm0 ? `מחכה לאישור של ח׳ליפה (${cnt.wait})` : `מחכה לך - לאישור (${cnt.wait})`, gali: adm0 ? `מחכה לך - לשיבוץ (${cnt.sched})` : `אצל גלי - לשיבוץ (${cnt.sched})` },
+  const adm0 = isAdmView(), grpLb = { kh: adm0 ? `מחכה לאישור של ח׳ליפה (${cnt.wait})` : `מחכה לך - לאישור (${cnt.wait})`, gali: adm0 ? `מחכה לך - לשיבוץ (${cnt.sched})` : `אצל הקלוד של גלי - לשיבוץ (${cnt.sched})` },
     grpHint = adm0 ? 'ח׳ליפה מאשר קטעים בקבוצה הראשונה. אחרי האישור הקטע מחכה לך: היכנסי ל״שיבוץ״ או ל״לוח לו״ז״ כדי לקבוע מתי הוא עולה.' : 'לחץ על ״ממתין לאישור״ כדי לבדוק ולאשר. הלשוניות של גלי (שיבוץ, לו״ז ועוד) הן לצפייה בלבד.';
   return h('header', { class: 'top2' }, h('div', { class: 'in' },
     h('div', { class: 'hd' },
@@ -1900,6 +1904,7 @@ function khWhy() {
   const it = S.cur, d = S.draft, t = d.texts, dt = it.data || {}, sg = it.suggest || {};
   if (it.preview?.state === 'building') return 'הסרטון נבנה מחדש. אפשר לאשר כשהוא מוכן.';
   if (it.rework && (it.rework.state === 'queued' || it.rework.state === 'working')) return 'הפריט בטיפול לפי ההערה שלך.';
+  if (it.stage === 'review' && edPend(it)) return EDPEND;
   if (it.pipeline === 'pkg') {
     if (dirty()) return 'יש תיקוני כתוביות שעוד לא נבנו. לחץ "בנה מחדש" וצפה בסרטון.';
     if (it.kind === 'news_full') { if (!norm(t.yt_title)) return 'חסרה כותרת.'; if (t.yt_title.length > 100) return 'הכותרת ארוכה מ-100 תווים.'; if (!norm(t.yt_desc)) return 'חסר תיאור.'; return ''; }
@@ -1933,7 +1938,7 @@ function edStatus() {
 async function khRebuildNow(extra = {}) {
   const it = S.cur, d = S.draft, pk = it.pipeline === 'pkg', t = d.texts, sg = it.suggest || {};
   if (!pk) for (const k of ['x', 'post_he', 'post_ar', ...((it.data || {}).tgq ? [] : ['telegram'])]) if (!norm(t[k]) && sg[k]) t[k] = sg[k];
-  const r = pk ? await sendAction('rebuild', { rev: it.rev, capt: d.caps, manual_edit: true })
+  const r = pk ? await sendAction('rebuild', { ...extra, ...(d.audio_fx ? { audio_fx: d.audio_fx } : {}), rev: it.rev, capt: d.caps, manual_edit: true })
     : await sendAction('rebuild', { ...extra, final_texts: true, manual_edit: true, ...(d.audio_fx ? { audio_fx: d.audio_fx } : {}), ...(d.end_slide != null && (it.data || {}).end_slide_ok ? { end_slide: d.end_slide } : {}), rev: it.rev, caps: d.caps, head_he: d.head_he, head_ar: d.head_ar, texts: { telegram: (it.data || {}).tgq ? tgSend(it, d) : t.telegram, x: t.x, post_he: t.post_he, post_ar: t.post_ar }, nets: Object.entries(d.nets || {}).filter(([, v]) => v).map(([k]) => k) });
   if (r?.ok) {
     if (!pk && /^הטקסטים נוסחו/.test(r.result || '')) { await syncDraft(); }
@@ -1942,17 +1947,18 @@ async function khRebuildNow(extra = {}) {
   edStatus(); if (!r?.ok && S.err) S.ed?.setStatus(S.err, 'bad');
   return r;
 }
-// ===== 28.12 (Gali): ONE editor for every item (editor2.js: timeline, cuts, captions, headline, sound). Cutting needs data.ed2 (built dp items); episode reels edit captions only. editor.js = the old one, not used any more.
+// ===== 28.12 (Gali): ONE editor for every item (editor2.js: timeline, cuts, captions, headline, sound). Cutting needs data.ed2 (built dp items); episode reels with a project on the Mac get all of it too. editor.js = the old one, not used any more.
 async function openEditor(push = true) {
   const it = S.cur, d = S.draft; if (!it || !d) return;
-  let mod; try { mod = await import('./editor2.js?v=2812c'); } catch (e) { S.err = 'העורך לא נטען. רענן את הדף ונסה שוב.'; render(); return; }
+  let mod; try { mod = await import('./editor2.js?v=2812d'); } catch (e) { S.err = 'העורך לא נטען. רענן את הדף ונסה שוב.'; render(); return; }
   if (S.ed) { S.ed.destroy(); S.ed = null; }
   const pk = it.pipeline === 'pkg', ed = canAct(it) && it.stage === 'review';
   const url = S.videoUrl || (it.video_path ? await edSignedUrl(it) : null); S.videoUrl = url;
   const root = document.createElement('div'); document.body.append(root);
   S.ed = await mod.mountEditor2(root, {
-    id: it.id, title: it.title || it.id, caps: d.caps, orig: edBase(it), pk, structOk: it.pipeline === 'dp', cutOk: it.pipeline === 'dp' && !!(it.data || {}).ed2, ro: !ed || S.khPreview,
-    audioFx: (!pk && Array.isArray((it.data || {}).audio_fx)) ? (d.audio_fx = d.audio_fx || it.data.audio_fx.map(x => ({ ...x }))) : undefined, origAudioFx: (it.data || {}).audio_fx || [],
+    id: it.id, title: it.title || it.id, caps: d.caps, orig: edBase(it), pk, structOk: it.pipeline === 'dp' || !!(it.data || {}).ed2, cutOk: ['dp', 'pkg'].includes(it.pipeline) && !!(it.data || {}).ed2,
+    defColors: (it.data || {}).cap_def, colors: d.col || (it.data || {}).cap_colors || {}, origColors: (it.data || {}).cap_colors || {}, onColors: (c) => { d.col = c; }, ro: !ed || S.khPreview,
+    audioFx: (Array.isArray((it.data || {}).audio_fx)) ? (d.audio_fx = d.audio_fx || it.data.audio_fx.map(x => ({ ...x }))) : undefined, origAudioFx: (it.data || {}).audio_fx || [],
     endSlideOk: !pk && !!(it.data || {}).end_slide_ok, endSlide: d.end_slide != null ? d.end_slide : !!(it.data || {}).end_slide, origEndSlide: !!(it.data || {}).end_slide, onEndSlide: (v) => { d.end_slide = v; },
     head: pk ? null : { get he() { return d.head_he; }, set he(v) { d.head_he = v; }, get ar() { return d.head_ar; }, set ar(v) { d.head_ar = v; } },
     origHead: { he: it.head_he || [], ar: it.head_ar || '' }, info: () => (S.cur.data || {}).ed2 || {}, rev: () => S.cur.rev,
@@ -1967,7 +1973,7 @@ async function closeEditor(fromPop) {
   render();
 }
 const edBtn = (it, d) => (d && d.caps && (d.caps.length || (it.data || {}).ed2) && it.video_path) ? h('div', { class: 'card', style: 'display:flex;gap:12px;align-items:center;flex-wrap:wrap' }, h('button', { class: 'btn blue', style: 'flex:none', onclick: () => openEditor() }, canAct(it) && it.stage === 'review' && !S.khPreview ? '✎ פתח בעורך' : '✎ פתח בעורך (צפייה)'),
-  h('div', { class: 'hint', style: 'flex:1;min-width:200px' }, (it.data || {}).ed2 && it.pipeline === 'dp' ? 'ציר זמן אחד לכול: חיתוך ומחיקה של קטעים, כתוביות, כותרת ואודיו.' : 'כל הכתוביות ברשימה אחת, עם ציר זמן, חיפוש ומהירות ניגון.')) : null;
+  h('div', { class: 'hint', style: 'flex:1;min-width:200px' }, (it.data || {}).ed2 ? 'ציר זמן אחד לכול: פיצול ומחיקה של קטעי וידאו, פיצול ואיחוד כתוביות, צבע כתוביות ואודיו.' : 'כל הכתוביות ברשימה אחת, עם ציר זמן, חיפוש ומהירות ניגון.')) : null;
 function khItemScreen() {
   const it = S.cur;
   if (it.stage === 'decision' || (it.stage === 'problem' && it.question)) return decisionScreen();
@@ -2022,7 +2028,7 @@ function khItemScreen() {
     sensBox(it), reworkBox(it), fixBar(it),
     it.stage === 'review' && !pk && statusBox(it),
     building && h('div', { class: 'build' }, h('span', { class: 'spin' }), 'הסרטון נבנה מחדש עם התיקונים. זה לוקח כמה דקות. אפשר לסגור את הדף: כשהוא מוכן יישלח מייל עם קישור לסרטון ולמסך האישור.'),
-    it.preview?.state === 'failed' && h('div', { class: 'err' }, 'בניית הסרטון נכשלה. גלי קיבלה הודעה.'),
+    it.preview?.state === 'failed' && h('div', { class: 'err' }, 'בניית הסרטון נכשלה. הקלוד של גלי קיבל הודעה.'),
     h('div', { style: 'margin-top:12px' }, vid),
     edBtn(it, d),
     it.source_url && h('p', { class: 'meta' }, h('a', { href: it.source_url, target: '_blank', rel: 'noopener' }, 'פתיחת המקור')),
