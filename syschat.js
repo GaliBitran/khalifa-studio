@@ -66,9 +66,9 @@ export function init(KH) {
     paint(true); return !r.error;
   }
   function build() {
-    const ta = h('textarea', { class: 'cta', rows: 2, maxlength: MAX, dir: 'auto', placeholder: 'כתוב לסוכן...', 'aria-label': 'הודעה לסוכן' });
+    const ta = h('textarea', { class: 'cta', rows: 2, maxlength: MAX, dir: 'rtl', placeholder: 'כתוב לסוכן...', 'aria-label': 'הודעה לסוכן' });
     ta.value = ls(DRAFT);
-    const grow = () => { ta.style.height = 'auto'; ta.style.height = Math.min(180, ta.scrollHeight + 4) + 'px'; };
+    const grow = () => { ta.dir = ta.value ? 'auto' : 'rtl'; ta.style.height = 'auto'; ta.style.height = Math.min(180, ta.scrollHeight + 4) + 'px'; };
     ta.addEventListener('input', () => { ls(DRAFT, ta.value); grow(); });
     const go = () => { const t = ta.value; if (!t.trim()) return; ta.value = ''; ls(DRAFT, ''); grow(); send(t); };
     ta.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && matchMedia('(hover:hover)').matches) { e.preventDefault(); go(); } });
@@ -90,7 +90,8 @@ export function init(KH) {
     return C.root;
   };
   const css = document.createElement('style');
-  css.textContent = `.hbtn.chatb{position:relative;border-color:#0F766E;color:#0F766E}.hbtn.chatb.on{background:#0F766E;border-color:#0F766E;color:#fff}.chdot{position:absolute;top:-4px;inset-inline-start:-4px;width:12px;height:12px;border-radius:50%;background:#D92D20;border:2px solid #fff}
+  css.textContent = `.chatw .ptw .own{display:none}.hbtn.chatb .chs{display:none}@media (max-width:700px){.hbtn.chatb .chl{display:none}.hbtn.chatb .chs{display:inline}.hd .wdot .tx{display:none}}
+.hbtn.chatb{position:relative;border-color:#0F766E;color:#0F766E}.hbtn.chatb.on{background:#0F766E;border-color:#0F766E;color:#fff}.chdot{position:absolute;top:-4px;inset-inline-start:-4px;width:12px;height:12px;border-radius:50%;background:#D92D20;border:2px solid #fff}
 .chatc{padding:0;overflow:hidden;display:flex;flex-direction:column}.chh{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line)}.chh>div{flex:1;min-width:0}.chh b{display:block;font-size:17px;line-height:1.2}.chh small{color:var(--ink2);font-size:13px}
 .cav{flex:none;width:38px;height:38px;border-radius:50%;background:#0F766E;color:#fff;display:grid;place-items:center;font-weight:700;font-size:18px}
 .clog{height:clamp(260px,52vh,620px);overflow-y:auto;overscroll-behavior:contain;padding:14px;display:flex;flex-direction:column;gap:10px;background:#f7f5ef}
