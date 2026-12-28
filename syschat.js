@@ -80,7 +80,7 @@ export function init(KH) {
         h('div', { class: 'cqs' }, QUICK.map(([l, t]) => h('button', { class: 'cq', onclick: () => { ta.value = t; ls(DRAFT, t); grow(); ta.focus(); ta.setSelectionRange(t.length, t.length); } }, l))),
         h('div', { class: 'crow' }, ta, h('button', { class: 'btn blue csend', onclick: go }, 'שליחה'))) : h('p', { class: 'meta' }, 'צפייה בלבד.'),
       h('details', { class: 'chelp' }, h('summary', {}, 'מה הסוכן יכול לעשות מכאן'),
-        h('div', { class: 'meta' }, 'לבדוק את מצב המערכת ולענות, להוריד או להחזיר קטע לפי המספר שלו (למשל T169), ולפתוח משימה על תקלה או בקשה. שינויים במערכת עצמה נפתחים כמשימה וגלי מקבלת התראה. סרטון חדש לתרגום שולחים דרך ״בקשה חדשה״.')));
+        h('div', { class: 'meta' }, 'לבדוק את מצב המערכת ולענות, להוריד או להחזיר קטע לפי המספר שלו (למשל T169), ולפתוח משימה על תקלה או בקשה. שינויים במערכת עצמה נפתחים כמשימה, והמצב שלה מופיע כאן. סרטון חדש לתרגום שולחים דרך ״בקשה חדשה״.')));
     return h('div', { class: 'wrap chatw' }, KH.pageTitle('chat', 'תקלות, שאלות ובקשות על המערכת'), box);
   }
   KH.chatScreen = () => {
