@@ -750,7 +750,7 @@ async function sendAction(type, payload, item_id = S.cur?.id) {
   for (let i = 0; i < 150; i++) {                     // the Mac polls every minute (07.12: wait up to 10 min, was 4)
     await new Promise(r => setTimeout(r, 4000));
     const { data: a } = await sb.from('actions').select('done_at,ok,result').eq('id', data.id).single();
-    if (a?.done_at) { S.busy = false; await loadAll(); if (a.ok) { S.msg = a.result || 'בוצע.'; S.err = null; } else { S.err = a.result || 'הפעולה נכשלה.'; S.msg = null; } render(); return a; }
+    if (a?.done_at) { S.busy = false; await loadAll(); if (a.ok) { S.msg = String(a.result || '').startsWith('TGDRAFT:') ? 'הטיוטה מוכנה.' : a.result || 'בוצע.'; S.err = null; } else { S.err = a.result || 'הפעולה נכשלה.'; S.msg = null; } render(); return a; }
   }
   S.busy = false; S.msg = 'הפעולה נרשמה ועדיין לא בוצעה (המחשב המבצע עסוק). אל תלחץ שוב - היא תתבצע לבד. בדוק את הסטטוס בעוד כמה דקות.'; await loadAll(); render(); return null;
 }
@@ -862,7 +862,7 @@ function checks() {              // early feedback only; the Mac re-checks every
   if (it.preview?.state === 'building') return it.preview?.approve_after ? 'האישור כבר נשלח - יתבצע לבד כשהבנייה מסתיימת.' : 'הסרטון נבנה מחדש. אפשר לאשר כשהתצוגה המקדימה מוכנה.';
   if (!it.built) return 'הסרטון עוד לא נבנה. חכה לתצוגה המקדימה (או לחץ "בנה סרטון").';
   if (!on.length) return 'סמן לפחות רשת אחת לפרסום.';
-  if (d.nets.telegram) { const v = norm(t.telegram); if (!v) return 'כדי לאשר צריך לכתוב את הטקסט לטלגרם.'; }
+  if (d.nets.telegram) { const v = norm(t.telegram); if (!v && !it.data?.tgq) return 'כדי לאשר צריך לכתוב את הטקסט לטלגרם.'; const w = tgWhy(it, d); if (w) return w; }
   if (postOn(d)) { if (!norm(t.post_he)) return 'חסר טקסט הפוסט בעברית (טיקטוק וסטורי).'; }
   return '';
 }
@@ -893,6 +893,7 @@ function itemScreen() {
   if (S.cur.stage === 'decision' || (S.cur.stage === 'problem' && S.cur.question)) return decisionScreen();
   if (S.cur.pipeline === 'pkg') return pkgScreen();
   const it = S.cur, d = S.draft, ed = canEdit() && it.stage === 'review', ro = !ed, building = it.preview?.state === 'building';
+  tgInit(it, d);
   const vid = S.videoUrl ? h('video', { src: S.videoUrl, controls: true, playsinline: true, preload: 'metadata' }) : h('div', { class: 'note' }, 'אין תצוגת וידאו לקטע הזה.');
   const ta = (val, on, extra = {}) => { const t = h('textarea', { rows: extra.rows || 2, readonly: ro, ...extra }); t.value = val || ''; t.addEventListener('input', () => { on(t.value, t); queueSave(); }); return t; };
   const orig = it.caps || [];
@@ -917,11 +918,11 @@ function itemScreen() {
     let whenIso = 'auto';          // 07.12: no question "when" - the Mac picks the next free slot inside the publishing windows
     const sameSug = !!when.value && when.value.replace('T', ' ') === d.whenSug;      // unchanged proposal: the Mac re-validates it and falls back to the next free slot if it went stale
     if (when.value) { const dt = new Date(when.value), p = sameSug ? null : slotProblem(dt); if (p) { S.err = p; return render(); } whenIso = dt.toISOString(); }
-    const { telegram, x, post_he, post_ar } = d.texts;
+    const { x, post_he, post_ar } = d.texts, telegram = it.data?.tgq ? tgSend(it, d) : d.texts.telegram;
     await sendAction('approve', { weight: S.pick?.weight, scoop: !!S.pick?.scoop, when: whenIso, when_suggested: sameSug, after_build: true, rev: it.rev, ack: S.ack, texts: { telegram, x, post_he, post_ar }, nets: Object.entries(d.nets).filter(([, v]) => v).map(([k]) => k), caps: d.caps, head_he: d.head_he, head_ar: d.head_ar });
   };
   const rebuild = async () => {
-    const r = await sendAction('rebuild', { final_texts: true, rev: it.rev, caps: d.caps, head_he: d.head_he, head_ar: d.head_ar, texts: { telegram: d.texts.telegram, x: d.texts.x, post_he: d.texts.post_he, post_ar: d.texts.post_ar }, nets: Object.entries(d.nets).filter(([, v]) => v).map(([k]) => k) });
+    const r = await sendAction('rebuild', { final_texts: true, manual_edit: true, rev: it.rev, caps: d.caps, head_he: d.head_he, head_ar: d.head_ar, texts: { telegram: it.data?.tgq ? tgSend(it, d) : d.texts.telegram, x: d.texts.x, post_he: d.texts.post_he, post_ar: d.texts.post_ar }, nets: Object.entries(d.nets).filter(([, v]) => v).map(([k]) => k) });
     if (r?.ok && /^הטקסטים נוסחו/.test(r.result || '')) { for (let i = 0; i < 12 && S.cur.rev === it.rev; i++) { await new Promise(z => setTimeout(z, 4000)); await loadAll(); } await syncDraft(); render(); return; }
     if (r?.ok) { S.pendingBuild = { id: it.id, rev: it.rev, t: Date.now() }; const n = S.items.find(i => i.id === it.id); if (n) { n.preview = { state: 'building' }; S.cur = n; } render(); startPoll(); }
   };
@@ -935,7 +936,7 @@ function itemScreen() {
     S.err && h('div', { class: 'err' }, S.err), S.msg && h('div', { class: 'okmsg' }, S.msg),
     it.status_note && h('div', { class: 'note' }, it.status_note),
     sensBox(it), reworkBox(it),
-    building && h('div', { class: 'build' }, h('span', { class: 'spin' }), 'הסרטון נבנה מחדש עם התיקונים. זה לוקח כמה דקות, והסרטון כאן יתחלף לבד.'),
+    building && h('div', { class: 'build' }, h('span', { class: 'spin' }), 'הסרטון נבנה מחדש עם התיקונים. זה לוקח כמה דקות. אפשר לסגור את הדף: כשהוא מוכן יישלח מייל עם קישור לסרטון ולמסך האישור.'),
     it.preview?.state === 'failed' && h('div', { class: 'err' }, 'בניית הסרטון נכשלה. גלי קיבלה הודעה. אפשר לנסות שוב.'),
     h('div', { style: 'margin-top:12px' }, vid),
     !it.built && !building && h('p', { class: 'hint' }, 'זה סרטון המקור. הסרטון עם הכתוביות והכותרת נבנה עכשיו, ותראה אותו כאן לפני שמאשרים.'),
@@ -943,19 +944,20 @@ function itemScreen() {
     it.source_url && h('p', { class: 'meta' }, h('a', { href: it.source_url, target: '_blank', rel: 'noopener' }, 'פתיחת המקור')),
     it.notes && h('div', {}, h('label', {}, 'שים לב'), h('div', { class: 'note' }, it.notes)),
     it.tg_link && h('p', {}, h('a', { href: it.tg_link, target: '_blank', rel: 'noopener' }, 'הפוסט בטלגרם')),
-    ed && h('p', { class: 'hint' }, 'אפשר לאשר את ההצעה כמו שהיא, בלי לשנות כלום. אם רוצים לשנות: מה שנכתב בתיבות הטקסט הוא הנחיה לקלוד - לחץ "בנה מחדש עם התיקונים", קלוד ינסח לפי ההנחיה, תראה את התוצאה כאן ואז תאשר. '),
+    ed && h('p', { class: 'hint' }, 'אפשר לאשר את ההצעה כמו שהיא, בלי לשנות כלום. מה שנכתב בתיבות הטקסט, בכותרת ובכתוביות הוא הנוסח הסופי ועולה בדיוק כמו שהוא. שינוי בכתוביות או בכותרת מצריך "בנה מחדש עם התיקונים". '),
     ed && pickCard(it),
     ed && h('div', { class: 'card' }, h('h3', {}, 'לאן לפרסם'), h('p', { class: 'hint' }, 'סמן את הרשתות שהקטע יעלה אליהן. רשת שלא סומנה לא תקבל כלום.'), NETS.map(netRow)),
     ed && isAdm() && h('div', { class: 'card' }, h('h3', {}, 'מועד פרסום (מוצג לגלי בלבד)'), h('p', { class: 'hint' }, whenHint(it, d)), flagNote(d), when,
       h('p', { class: 'hint' }, 'זה המועד שיתוזמן באישור, לכל הרשתות שסומנו. אפשר לשנות; אם לא תשנה, ההצעה היא מה שיתוזמן.'),
       d.whenSug && h('button', { class: 'btn ghost', id: 'whenreset', style: 'padding:6px 12px;font-size:.85rem;' + (d.when === d.whenSug ? 'display:none' : ''), onclick: () => { d.when = d.whenSug; when.value = d.when.replace(' ', 'T'); document.getElementById('whenreset').style.display = 'none'; } }, 'חזרה להצעה')),
     ed && !isAdm() && whenCard(it, d),
-    (ed ? d.nets.telegram : true) && h('div', { class: 'card' }, h('h3', {}, 'טלגרם (ריבוע 1:1)'),
+    dialCard(it),
+    it.data?.tgq ? tgCard(it, d) : (ed ? d.nets.telegram : true) && h('div', { class: 'card' }, h('h3', {}, 'טלגרם (ריבוע 1:1)'),
       sg.telegram && h('div', {}, h('label', {}, 'ההצעה של קלוד ', h('span', { class: 'hint' }, '- נקודת פתיחה בלבד')), h('div', { class: 'suggest' }, sg.telegram), copyBtn(tgBox, 'telegram')),
-      h('label', {}, 'ההנחיה שלך לקלוד ', h('span', { class: 'hint' }, '- לא חייב להיות מנוסח סופית. קלוד מנסח לפי זה, ואתה רואה את הנוסח לפני האישור')), tgBox,
+      h('label', {}, 'הטקסט שיעלה ', h('span', { class: 'hint' }, '- עולה בדיוק כמו שכתוב כאן')), tgBox,
       it.final_texts?.telegram && ro && h('div', {}, h('label', {}, 'הטקסט שאושר'), h('div', { class: 'suggest' }, it.final_texts.telegram))),
     (ed ? d.nets.x : true) && h('div', { class: 'card' }, h('h3', {}, 'X (ריבוע 1:1, גרסה קצרה בלי קישור)'),
-      sg.x && h('div', {}, h('label', {}, 'ההצעה'), h('div', { class: 'suggest' }, sg.x), copyBtn(xBox, 'x')), h('label', {}, 'ההנחיה שלך'), xBox, xCount,
+      sg.x && h('div', {}, h('label', {}, 'ההצעה'), h('div', { class: 'suggest' }, sg.x), copyBtn(xBox, 'x')), h('label', {}, 'הטקסט שיעלה'), xBox, xCount,
       it.final_texts?.x && ro && h('div', {}, h('label', {}, 'הטקסט שאושר'), h('div', { class: 'suggest' }, it.final_texts.x))),
     (ed ? postOn(d) : true) && h('div', { class: 'card' }, h('h3', {}, 'טיקטוק וסטורי (9:16)'),
       h('p', { class: 'hint' }, 'הטקסט של הפוסט, עברית ואחריה ערבית. הסטורי באינסטגרם ובפייסבוק עולה עם הסרטון, והטיקטוק עם הטקסט הזה.'),
@@ -965,7 +967,7 @@ function itemScreen() {
       h('label', {}, 'פוסט בערבית'), paBox,
       it.source_url && h('p', { class: 'hint' }, 'שורת המקור עם הקישור מתווספת לבד לטלגרם ולפוסט. ב-X אין קישור.')),
     h('div', { class: 'card' }, h('h3', {}, 'כותרת על הסרטון'),
-      h('label', {}, 'עברית ', h('span', { class: 'hint' }, '- אפשר לכתוב כרצונך, המערכת מחלקת לשתי שורות ומקצרת לבד אם צריך')), ta((d.head_he || []).join('\n'), v => { d.head_he = v.split('\n').map(x => x.trim()).filter(Boolean); }, { rows: 2 }),
+      h('label', {}, 'עברית ', h('span', { class: 'hint' }, '- שתי שורות, עד 38 תווים בכל אחת. נצרב בדיוק כמו שכתוב')), ta((d.head_he || []).join('\n'), v => { d.head_he = v.split('\n').map(x => x.trim()).filter(Boolean); }, { rows: 2 }),
       h('label', {}, 'ערבית'), ta(d.head_ar, v => d.head_ar = v.trim(), { class: 'ar', lang: 'ar', rows: 1 })),
     h('div', { class: 'card' }, h('h3', {}, 'כתוביות התרגום'), h('p', { class: 'hint' }, 'אפשר לתקן כל שורה. שורה שתוקנה מסומנת בצהוב. לחיצה על הזמן קופצת לנקודה בסרטון.'), caps.length ? caps : h('p', { class: 'meta' }, 'אין כתוביות לקטע הזה.'),
       ed && h('p', {}, h('button', { class: 'btn blue', id: 'rb', style: 'width:100%', disabled: S.busy || building || (!isDirty && it.built), onclick: rebuild }, building ? 'נבנה...' : it.built ? 'בנה מחדש עם התיקונים' : 'בנה סרטון'))),
@@ -1830,6 +1832,62 @@ function attnScreen() {
   return h('div', { class: 'wrap' }, pageTitle('attn', list.length ? `${list.length} קטעים שדורשים פעולה שלך (${kindSummary(list)})` : 'רק מה שבאמת דורש פעולה שלך.'), S.err && h('div', { class: 'err' }, S.err), S.msg && h('div', { class: 'okmsg' }, S.msg),
     list.length ? byKind(list, rowCard) : emptyState('attn', 'אין כלום שדורש ממך טיפול', 'כשמשהו באמת ידרוש פעולה שלך - הוא יופיע כאן.'));
 }
+// ===== 28.12 (edit-studio task 2): the Telegram text starts from HIS answers. Rules = site/tgqa.py on the Mac (the server enforces the same; this is the early, visible version).
+const TGD = 'TGDRAFT:';
+const tgWords = t => (String(t || '').replace(/\n*[ \t]*המקור\s*:[^\n]*/g, '').replace(/https?:\/\/\S+/g, ' ').match(/[\p{L}\p{N}_׳״'"]+/gu) || []);
+const tgNovel = (t, bases) => { const w = tgWords(t); if (!w.length) return 0; const seen = new Set(bases.flatMap(tgWords)); return w.filter(x => !seen.has(x)).length / w.length; };
+const tgProps = it => ['telegram', 'post_he', 'x'].map(k => (it.suggest || {})[k]).filter(Boolean);
+function tgFrom(it, d) {      // 'draft' = worded from his answers, 'own' = he wrote it, '' = neither
+  const t = d.texts.telegram, dr = d.texts._tgdraft || it.data?.tgq?.draft || '', pr = tgProps(it);
+  if (dr && tgWords(t).length && 1 - tgNovel(t, [dr]) >= 0.4) return 'draft';
+  return pr.length && tgWords(t).length >= 4 && tgNovel(t, pr) >= 0.5 ? 'own' : '';
+}
+function tgWhy(it, d) {
+  if (!it.data?.tgq || !d.nets?.telegram) return '';
+  if (!norm(d.texts.telegram)) return 'חסר טקסט לטלגרם: ענה על השאלות ולחץ "נסח טיוטה", או הורד את הסימון מטלגרם.';
+  return tgFrom(it, d) ? '' : 'הטקסט לטלגרם לא מבוסס עליך: ענה על השאלות ולחץ "נסח טיוטה", או כתוב אותו בעצמך.';
+}
+function tgInit(it, d) {      // the model's Telegram proposal is never pre-filled
+  if (!it.data?.tgq || d.tg0) return; d.tg0 = true; const t = d.texts;
+  if (!norm(t.telegram) || norm(t.telegram) === norm(it.suggest?.telegram)) t.telegram = t._tgdraft || it.data.tgq.draft || '';
+}
+const tgSend = (it, d) => norm(d.texts.telegram) ? d.texts.telegram : (it.suggest?.telegram || '');      // empty box = the file on disk stays as it is
+function tgCard(it, d) {
+  const q = it.data?.tgq; if (!q) return null;
+  const ed = canAct(it) && it.stage === 'review' && !S.khPreview, t = d.texts, on = !!d.nets.telegram, an = t._tgq = t._tgq || { ...q.answers };
+  const inp = (val, set, ph, rows) => { const e = h('textarea', { rows, readonly: !ed, placeholder: ph || '' }); e.value = val || ''; e.addEventListener('input', () => { set(e.value); queueSave(); upd(); }); return e; };
+  const st = h('div', { class: 'hint' });
+  const upd = () => { const f = tgFrom(it, d); st.textContent = !norm(t.telegram) ? '' : f === 'draft' ? 'מבוסס על התשובות שלך. מה שכתוב כאן הוא מה שיעלה.' : f === 'own' ? 'טקסט שכתבת בעצמך. יעלה בדיוק כמו שהוא.' : 'הטקסט הזה עדיין לא מבוסס עליך, ולכן לא יעלה לטלגרם.'; const b = document.getElementById('tgchg'); if (b) b.disabled = S.busy || !norm(t.telegram); };
+  const ask = async change => {
+    const miss = q.questions.filter(x => !norm(an[x.k])).map(x => x.q);
+    if (miss.length) { S.err = 'חסרה תשובה: ' + miss.join(' | '); return render(); }
+    if (!change && tgFrom(it, d) === 'own' && !confirm('הטיוטה תחליף את הטקסט שכתבת לטלגרם. להמשיך?')) return;
+    const r = await sendAction('rebuild', { tg_qa: { answers: { ...an }, ...(change ? { change, prev: t.telegram } : {}) } }, it.id);
+    if (r?.ok && String(r.result || '').startsWith(TGD) && S.cur?.id === it.id) { t.telegram = t._tgdraft = r.result.slice(TGD.length); S.tgChange = ''; S.msg = 'הטיוטה לטלגרם מוכנה. אפשר לערוך אותה, ואז לאשר.'; queueSave(); render(); document.getElementById('tgcard')?.scrollIntoView({ block: 'center' }); }
+  };
+  const chg = h('input', { type: 'text', placeholder: 'מה לשנות בטיוטה? (לא חובה)', value: S.tgChange || '' }); chg.addEventListener('input', () => S.tgChange = chg.value);
+  upd();
+  return h('div', { class: 'card', id: 'tgcard' }, h('h3', {}, 'הטקסט לטלגרם'),
+    ed && h('label', { class: 'net', style: 'margin:0 0 8px;font-weight:400' }, h('input', { type: 'checkbox', checked: on, onchange: e => { d.nets.telegram = e.target.checked; queueSave(); render(); } }), h('span', { class: 'nm' }, 'לפרסם בטלגרם')),
+    on && [h('p', { class: 'hint' }, 'הטקסט נכתב רק ממה שתענה כאן. אפשר לענות קצר, במילים שלך.'),
+      q.questions.map(x => [h('label', {}, x.q), inp(an[x.k], v => { an[x.k] = v; }, x.ph, 2)]),
+      ed && h('p', {}, h('button', { class: 'btn blue', style: 'width:100%', disabled: S.busy, onclick: () => ask('') }, S.busy ? 'רגע...' : norm(t._tgdraft || q.draft) ? 'נסח טיוטה מחדש' : 'נסח טיוטה')),
+      h('label', {}, 'הטקסט שיעלה ', h('span', { class: 'hint' }, '- אפשר לערוך, או לכתוב כאן ישר בלי השאלות')), inp(t.telegram, v => { t.telegram = v; }, 'הטיוטה תופיע כאן', 7), st,
+      ed && norm(t._tgdraft || q.draft) && h('div', { style: 'display:flex;gap:8px;margin-top:8px' }, chg, h('button', { class: 'btn ghost', id: 'tgchg', style: 'flex:none', disabled: S.busy || !norm(t.telegram), onclick: () => { if (!norm(S.tgChange)) { S.err = 'כתוב מה לשנות.'; return render(); } ask(S.tgChange); } }, 'שנה'))].flat(3));
+}
+function dialCard(it) {      // 28.12 (task 5): the detected Arabic dialect, correctable -> the captions are translated again with it and the item returns for review
+  const x = it.data?.dialect; if (!x) return null;
+  const ed = canAct(it) && it.stage === 'review' && !S.khPreview && it.preview?.state !== 'building';
+  const sel = h('select', { disabled: !ed || S.busy, style: 'max-width:220px' }, x.options.map(([k, n]) => h('option', { value: k, selected: k === x.key }, n)));
+  const go = async () => {
+    if (sel.value === x.key) { S.err = 'בחר ניב אחר מהרשימה.'; return render(); }
+    if (!confirm('הכתוביות יתורגמו מחדש לפי הניב שבחרת, והסרטון ייבנה מחדש. תיקונים שכבר עשית בכתוביות העברית יוחלפו. להמשיך?')) return;
+    const r = await sendAction('rebuild', { dialect: sel.value, rev: it.rev }, it.id);
+    if (r?.ok) { S.pendingBuild = { id: it.id, rev: it.rev, t: Date.now() }; const n = S.items.find(i => i.id === it.id); if (n) { n.preview = { state: 'building' }; S.cur = n; } render(); startPoll(); }
+  };
+  return h('div', { class: 'card' }, h('h3', {}, 'הניב בסרטון'), h('p', { class: 'hint' }, `${x.by ? 'נקבע ידנית' : 'זוהה אוטומטית'}: ${x.name}${x.why ? ' (' + x.why + ')' : ''}. אם זה לא נכון, בחר את הניב הנכון והכתוביות יתורגמו מחדש.`),
+    h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;align-items:center' }, sel, ed && h('button', { class: 'btn ghost', disabled: S.busy, onclick: go }, 'תרגם מחדש לפי הניב')));
+}
 function khWhy() {
   const it = S.cur, d = S.draft, t = d.texts, dt = it.data || {}, sg = it.suggest || {};
   if (it.preview?.state === 'building') return 'הסרטון נבנה מחדש. אפשר לאשר כשהוא מוכן.';
@@ -1843,7 +1901,7 @@ function khWhy() {
   if (!it.built) return 'הסרטון עוד לא נבנה. חכה שיהיה מוכן.';
   if (!norm(t.post_he)) return 'חסר הטקסט בעברית.'; if (sg.post_ar && !norm(t.post_ar)) return 'חסר הטקסט בערבית.';
   if (!norm(t.x)) autoFixX(d, it); if (!norm(t.x)) return 'חסרה גרסה קצרה ל-X ואין ממה להפיק אותה.'; if (t.x.length > 280) return 'הגרסה ל-X ארוכה מ-280 תווים.';
-  return '';
+  return tgWhy(it, d);
 }
 function khRefresh() { const w = document.getElementById('why'); if (w) w.textContent = khWhy(); document.querySelectorAll('#bar [data-need]').forEach(x => x.disabled = S.busy || !!khWhy()); const rb = document.getElementById('rb'); if (rb && S.cur) rb.disabled = S.busy || S.cur.preview?.state === 'building' || !dirty(); }
 function khNextId(cur) { const l = khList('wait').filter(x => x.id !== cur), all = khList('wait'), k = all.findIndex(x => x.id === cur); if (!l.length) return null; return (k >= 0 && all[k + 1] && all[k + 1].id !== cur) ? all[k + 1].id : l[0].id; }
@@ -1866,9 +1924,9 @@ function edStatus() {
 }
 async function khRebuildNow(extra = {}) {
   const it = S.cur, d = S.draft, pk = it.pipeline === 'pkg', t = d.texts, sg = it.suggest || {};
-  if (!pk) for (const k of ['telegram', 'x', 'post_he', 'post_ar']) if (!norm(t[k]) && sg[k]) t[k] = sg[k];
+  if (!pk) for (const k of ['x', 'post_he', 'post_ar', ...((it.data || {}).tgq ? [] : ['telegram'])]) if (!norm(t[k]) && sg[k]) t[k] = sg[k];
   const r = pk ? await sendAction('rebuild', { rev: it.rev, capt: d.caps, manual_edit: true })
-    : await sendAction('rebuild', { ...extra, final_texts: true, manual_edit: true, ...(d.audio_fx ? { audio_fx: d.audio_fx } : {}), ...(d.end_slide != null && (it.data || {}).end_slide_ok ? { end_slide: d.end_slide } : {}), rev: it.rev, caps: d.caps, head_he: d.head_he, head_ar: d.head_ar, texts: { telegram: t.telegram, x: t.x, post_he: t.post_he, post_ar: t.post_ar }, nets: Object.entries(d.nets || {}).filter(([, v]) => v).map(([k]) => k) });
+    : await sendAction('rebuild', { ...extra, final_texts: true, manual_edit: true, ...(d.audio_fx ? { audio_fx: d.audio_fx } : {}), ...(d.end_slide != null && (it.data || {}).end_slide_ok ? { end_slide: d.end_slide } : {}), rev: it.rev, caps: d.caps, head_he: d.head_he, head_ar: d.head_ar, texts: { telegram: (it.data || {}).tgq ? tgSend(it, d) : t.telegram, x: t.x, post_he: t.post_he, post_ar: t.post_ar }, nets: Object.entries(d.nets || {}).filter(([, v]) => v).map(([k]) => k) });
   if (r?.ok) {
     if (!pk && /^הטקסטים נוסחו/.test(r.result || '')) { await syncDraft(); }
     else { S.pendingBuild = { id: it.id, rev: it.rev, t: Date.now() }; const n = S.items.find(i => i.id === it.id); if (n) { n.preview = { state: 'building' }; S.cur = n; } startPoll(); }
@@ -1899,7 +1957,7 @@ async function openEditor(push = true) {
 const ed2Ok = (it) => { const e = (it.data || {}).ed2; return !!e && it.pipeline === 'dp' && (e.scope === 'all' || (e.scope === 'admin' && S.me?.role === 'admin')); };
 async function openEditor2(push = true) {
   const it = S.cur, d = S.draft; if (!it || !d) return;
-  let mod; try { mod = await import('./editor2.js?v=1912a'); } catch (e) { S.err = 'העורך לא נטען. רענן את הדף ונסה שוב.'; render(); return; }
+  let mod; try { mod = await import('./editor2.js?v=2812a'); } catch (e) { S.err = 'העורך לא נטען. רענן את הדף ונסה שוב.'; render(); return; }
   if (S.ed) { S.ed.destroy(); S.ed = null; }
   const ed = canAct(it) && it.stage === 'review';
   const url = S.videoUrl || (it.video_path ? await edSignedUrl(it) : null); S.videoUrl = url;
@@ -1928,7 +1986,8 @@ function khItemScreen() {
   const d = S.draft, dt = it.data || {}, pk = it.pipeline === 'pkg', full = it.kind === 'news_full', ed = canAct(it) && it.stage === 'review', ro = !ed, building = it.preview?.state === 'building', sg = it.suggest || {};
   if (!d) return h('div', { class: 'wrap' }, h('p', { class: 'meta' }, 'טוען...'));
   const kHe = pk ? 'he' : 'post_he', kAr = pk ? 'ar' : 'post_ar', t = d.texts;
-  if (!pk && !d.kh0) for (const k of ['telegram', 'x', 'post_he', 'post_ar']) if (!norm(t[k]) && sg[k]) t[k] = sg[k];      // empty boxes start from the proposal
+  if (!pk) tgInit(it, d);
+  if (!pk && !d.kh0) for (const k of [...(dt.tgq ? [] : ['telegram']), 'x', 'post_he', 'post_ar']) if (!norm(t[k]) && sg[k]) t[k] = sg[k];      // empty boxes start from the proposal
   if (!d.kh0) d.kh0 = { he: t[kHe] || '', ar: t[kAr] || '' };
   if (d.xManual == null) d.xManual = !!norm(t.x) && norm(t.x) !== norm(deriveX(t[kHe]));
   const vid = S.videoUrl ? h('video', { src: S.videoUrl, controls: true, playsinline: true, preload: 'metadata' }) : h('div', { class: 'note' }, 'אין תצוגת וידאו לקטע הזה.');
@@ -1943,7 +2002,7 @@ function khItemScreen() {
     if ((lang === 'ar' ? c.ar !== o.ar : c.he !== o.he)) box.classList.add('changed');
     return h('div', { class: 'cap' }, h('button', { class: 'tm', onclick: () => { if (vid.tagName === 'VIDEO') { vid.currentTime = c.s; vid.play(); } } }, `▶ ${fmtT(c.s)} - ${fmtT(c.e)}`), lang === 'ar' && h('div', { class: 'meta' }, (c.he || '').replace(/ \/\/ /g, ' ')), box); });
   const rebuild = async () => {
-    const r = pk ? await sendAction('rebuild', { rev: it.rev, capt: d.caps }) : await sendAction('rebuild', { final_texts: true, rev: it.rev, caps: d.caps, head_he: d.head_he, head_ar: d.head_ar, texts: { telegram: t.telegram, x: t.x, post_he: t.post_he, post_ar: t.post_ar }, nets: Object.entries(d.nets).filter(([, v]) => v).map(([k]) => k) });
+    const r = pk ? await sendAction('rebuild', { rev: it.rev, capt: d.caps, manual_edit: true }) : await sendAction('rebuild', { final_texts: true, manual_edit: true, rev: it.rev, caps: d.caps, head_he: d.head_he, head_ar: d.head_ar, texts: { telegram: dt.tgq ? tgSend(it, d) : t.telegram, x: t.x, post_he: t.post_he, post_ar: t.post_ar }, nets: Object.entries(d.nets).filter(([, v]) => v).map(([k]) => k) });
     if (!pk && r?.ok && /^הטקסטים נוסחו/.test(r.result || '')) { for (let i = 0; i < 12 && S.cur.rev === it.rev; i++) { await new Promise(z => setTimeout(z, 4000)); await loadAll(); } await syncDraft(); render(); return; }
     if (r?.ok) { S.pendingBuild = { id: it.id, rev: it.rev, t: Date.now() }; const n = S.items.find(i => i.id === it.id); if (n) { n.preview = { state: 'building' }; S.cur = n; } render(); startPoll(); }
   };
@@ -1953,7 +2012,7 @@ function khItemScreen() {
     if (pk) r = await sendActionOpt('approve', { approval_only: true, rev: it.rev, ack: S.ack, playlist: full ? (t._pl || dt.playlist?.id) : undefined, nets: dt.offered || [], texts: t, capt: d.caps });
     else {
       const changed = norm(t.post_he) !== norm(d.kh0.he) || norm(t.post_ar) !== norm(d.kh0.ar);
-      const tg = (changed || !norm(t.telegram)) ? t.post_he.trim() : t.telegram;      // 08.12: Telegram = Hebrew only (was HE+AR)
+      const tg = dt.tgq ? tgSend(it, d) : (changed || !norm(t.telegram)) ? t.post_he.trim() : t.telegram;      // 08.12: Telegram = Hebrew only (was HE+AR)
       if (!S.pick || S.pick.id !== it.id) S.pick = { id: it.id, weight: dt.weight || 'neutral', scoop: !!dt.scoop?.on };
       if (S.rel.mode === 'at' && !S.rel.at) { S.err = 'בחר שעה לשיגור.'; return render(); }
       r = await sendActionOpt('approve', { release: S.pick.scoop ? undefined : S.rel.mode, at: S.rel.mode === 'at' && S.rel.at ? new Date(S.rel.at).toISOString() : undefined, approval_only: true, weight: S.pick.weight, scoop: !!S.pick.scoop, when: 'auto', when_suggested: false, after_build: true, rev: it.rev, ack: S.ack, texts: { telegram: tg, x: t.x, post_he: t.post_he, post_ar: t.post_ar }, nets: Object.entries(d.nets).filter(([, v]) => v).map(([k]) => k), caps: d.caps, head_he: d.head_he, head_ar: d.head_ar });
@@ -1974,7 +2033,7 @@ function khItemScreen() {
     !isAdmView() && canAct(it) && ['approved', 'building', 'scheduled'].includes(it.stage) && h('div', { class: 'card' }, h('h3', {}, 'להוריד - לא לפרסם'), h('p', { class: 'meta' }, 'מבטל מיד כל תזמון קיים של הקטע הזה. מה שכבר עלה בפועל לא נמחק אוטומטית.'), h('button', { class: 'btn ghost', disabled: S.busy, onclick: async () => { if (!confirm('להוריד את הקטע ולבטל את כל התזמונים שלו?')) return; const r = await sendAction('reject', { reason: 'הורדה מהאתר' }, it.id); if (r?.ok) { await khGoNext(it.id, 'הקטע הורד והתזמונים בוטלו.'); } } }, 'הורד ובטל תזמון')),
     sensBox(it), reworkBox(it), fixBar(it),
     it.stage === 'review' && !pk && statusBox(it),
-    building && h('div', { class: 'build' }, h('span', { class: 'spin' }), 'הסרטון נבנה מחדש עם התיקונים. זה לוקח כמה דקות, והסרטון כאן יתחלף לבד.'),
+    building && h('div', { class: 'build' }, h('span', { class: 'spin' }), 'הסרטון נבנה מחדש עם התיקונים. זה לוקח כמה דקות. אפשר לסגור את הדף: כשהוא מוכן יישלח מייל עם קישור לסרטון ולמסך האישור.'),
     it.preview?.state === 'failed' && h('div', { class: 'err' }, 'בניית הסרטון נכשלה. גלי קיבלה הודעה.'),
     h('div', { style: 'margin-top:12px' }, vid),
     edBtn2(it, d), edBtn(it, d),
@@ -1983,7 +2042,7 @@ function khItemScreen() {
     factBox(it),
     full ? h('div', { class: 'card' }, h('h3', {}, 'כותרת ותיאור'), h('label', {}, 'כותרת'), ta(t.yt_title, v => t.yt_title = v, { rows: 2 }), h('label', {}, 'תיאור'), ta(t.yt_desc, v => t.yt_desc = v, { rows: 8 }),
       h('label', {}, 'פלייליסט'), h('select', { disabled: !ed, onchange: e => { t._pl = e.target.value; queueSave(); } }, (dt.playlists || []).map(x => h('option', { value: x.id, selected: x.id === (t._pl || dt.playlist?.id) }, x.name))))
-    : h('div', { class: 'card' }, h('h3', {}, 'הטקסט לפרסום'), h('p', { class: 'hint' }, 'אותו טקסט לכל הרשתות. עברית מלאה ואחריה ערבית.'),
+    : h('div', { class: 'card' }, h('h3', {}, 'הטקסט לפרסום'), h('p', { class: 'hint' }, dt.tgq && !pk ? 'לכל הרשתות חוץ מטלגרם. עברית מלאה ואחריה ערבית. מה שתכתוב כאן יעלה בדיוק כמו שהוא.' : 'אותו טקסט לכל הרשתות. עברית מלאה ואחריה ערבית.'),
       ed && sg[kHe] && sg[kHe] !== t[kHe] && h('p', {}, h('button', { class: 'btn ghost', onclick: () => { t[kHe] = sg[kHe]; heBox.value = sg[kHe]; heBox.dispatchEvent(new Event('input')); } }, 'החזר להצעה המקורית (עברית)')),
       h('label', {}, 'עברית'), heBox, h('label', {}, 'ערבית - תיקונים כאן'), arBox,
       h('label', {}, 'גרסה קצרה ל-X ', h('span', { class: 'hint' }, d.xManual ? '- נערכה ידנית' : '- נגזרת אוטומטית מהעברית, אפשר לשנות')), xBox, xCount),
@@ -1991,6 +2050,7 @@ function khItemScreen() {
       !pk && h('div', {}, h('label', {}, 'כותרת על הסרטון (ערבית)'), ta(d.head_ar, v => d.head_ar = v.trim(), { class: 'ar', lang: 'ar', rows: 1 })), capEls('ar'),
       ed && (!pk || !!dt.project) ? h('p', {}, h('button', { class: 'btn blue', id: 'rb', style: 'width:100%', disabled: S.busy || building || !dirty(), onclick: rebuild }, building ? 'נבנה...' : 'בנה מחדש עם התיקונים')) : null),
     caps0(d) && h('details', { class: 'card' }, h('summary', { style: 'cursor:pointer;font-weight:700' }, 'תיקוני עברית בכתוביות ובכותרת'), !pk && h('div', {}, h('label', {}, 'כותרת על הסרטון (עברית)'), ta((d.head_he || []).join('\n'), v => { d.head_he = v.split('\n').map(x => x.trim()).filter(Boolean); }, { rows: 2 })), capEls('he')),
+    !pk && dialCard(it), !pk && tgCard(it, d),
     ed && !pk && h('div', { class: 'scoop' + (S.pick?.scoop && blockedNow().length ? ' warn' : '') }, h('label', { class: 'net', style: 'margin:0;border:0;padding:0' }, h('input', { type: 'checkbox', checked: !!S.pick?.scoop, onchange: e => { S.pick.scoop = e.target.checked; render(); } }), h('span', { class: 'nm' }, 'סקופ - לשגר מיד אחרי האישור')),
       h('div', { class: 'hint' }, 'חדשות מתפרצות: יוצא מיד, בלי תור, בלי שבת ובלי שעות לילה. בלי סימון - גלי קובעת מתי.')),
     noteCard(it),

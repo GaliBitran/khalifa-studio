@@ -297,8 +297,8 @@ export async function mountEditor2(root, o) {
   }
   function close() { o.onClose && o.onClose(); }
   function onKey(e) {
-    const tg = e.target && e.target.tagName; if (tg === 'TEXTAREA' || tg === 'INPUT') return; const k = e.key;
-    if (k === ' ' || k === 'k') { e.preventDefault(); toggle(); } else if (k === 's') doSplit(); else if (k === 'Delete' || k === 'Backspace') { e.preventDefault(); doDelete(); }
+    const tg = e.target && e.target.tagName; if (tg === 'TEXTAREA' || tg === 'INPUT') return; const k = ({ KeyS: 's', KeyK: 'k', KeyZ: 'z' })[e.code] || e.key;   // לפי מקש פיזי: עובד גם במקלדת עברית וערבית
+    if (k === ' ' || k === 'k') { e.preventDefault(); toggle(); } else if (k === 's' && !e.ctrlKey && !e.metaKey) doSplit(); else if (k === 'Delete' || k === 'Backspace') { e.preventDefault(); doDelete(); }
     else if (k === 'ArrowLeft') seek(v.currentTime - (e.shiftKey ? 1 : 5)); else if (k === 'ArrowRight') seek(v.currentTime + (e.shiftKey ? 1 : 5));
     else if ((e.ctrlKey || e.metaKey) && k === 'z') { e.preventDefault(); e.shiftKey ? redoF() : undo(); }
   }
