@@ -42,6 +42,13 @@ const CSS = `
 .e2-cap .bx{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
 .e2-cap .bx textarea{min-height:34px;overflow:hidden;resize:none}
 .e2-cap .x{flex:none;align-self:flex-start;border:1px solid #cfc7b2;background:#fff;border-radius:8px;min-height:34px;padding:0 8px;color:#b3261e;cursor:pointer;font:inherit}
+.e2-acts{flex:none;display:flex;flex-direction:column;gap:4px;align-self:flex-start}
+.e2-acts button{border:1px solid #cfc7b2;background:#fff;border-radius:8px;min-height:32px;padding:0 8px;cursor:pointer;font:inherit;font-size:13px}.e2-acts button.bad{color:#b3261e}
+.e2-find{display:flex;gap:6px;align-items:center;margin:0 0 6px}.e2-find input{flex:1;min-width:0}.e2-find button,.e2-fx button{border:1px solid #cfc7b2;background:#fffdf8;border-radius:8px;min-height:36px;min-width:36px;padding:0 8px;cursor:pointer;font:inherit}.e2-find span{font-size:12px;color:#6b7280;min-width:52px}
+.e2-cap.hit{box-shadow:inset 3px 0 #1677c7}
+.e2-ctl select{border:1px solid #cfc7b2;background:#fffdf8;border-radius:10px;min-height:42px;padding:0 8px;font:inherit}
+.e2-fx{margin-top:12px;border:1px solid #ddd6c4;border-radius:10px;padding:8px 10px;background:#fffdf8;font-size:14px}.e2-fx summary{cursor:pointer;font-weight:700}
+.e2-fx .r{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:8px}.e2-fx input[type=number]{width:74px;border:1px solid #cfc7b2;border-radius:8px;padding:6px;font:inherit}.e2-fx select{border:1px solid #cfc7b2;border-radius:8px;min-height:36px;font:inherit}
 .e2-tl{grid-column:1 / -1;grid-row:2;border-top:2px solid #14171c;background:#fbf9f4;direction:ltr;padding:6px 0 8px;display:flex;flex-direction:column;gap:4px;min-width:0}
 .e2-tlbar{display:flex;gap:10px;align-items:center;padding:0 10px;font-size:13px;color:#4b5563;direction:rtl;flex-wrap:wrap}
 .e2-tlbar input[type=range]{width:140px;accent-color:#1677c7}
@@ -74,10 +81,12 @@ export async function mountEditor2(root, o) {
   const prevOv = document.documentElement.style.overflow; document.documentElement.style.overflow = 'hidden';
   let layout = null; try { layout = await (await fetch('layout.json?v=1912')).json(); } catch (e) { layout = null; }
   let caps = o.caps, orig = o.orig || [], head = o.head, origHead = o.origHead || { he: [], ar: '' };
-  const SO = !!o.structOk && !o.ro;
+  const SO = !!o.structOk && !o.ro, CUT = !!o.cutOk && !o.ro;
+  let fx = o.audioFx || null, origFx = (o.origAudioFx || []).map((x) => JSON.stringify(x)), es = !!o.endSlide, origEs = !!o.origEndSlide, drawFx = null;
+  const SP = [0.5, 0.75, 1, 1.25, 1.5, 2];
   const S = { dur: (o.info && o.info().dur) || 0, cuts: [], splits: [], sel: null, pps: 14, fmt: 'src', hist: [], redo: [], act: -1, raf: 0, busy: false };
   const LS = () => 'e2:' + o.id + ':' + (o.rev ? o.rev() : '');
-  try { const j = JSON.parse(localStorage.getItem(LS()) || 'null'); if (j && Array.isArray(j.cuts)) { S.cuts = j.cuts; S.splits = j.splits || []; } } catch (e) { }
+  if (CUT) try { const j = JSON.parse(localStorage.getItem(LS()) || 'null'); if (j && Array.isArray(j.cuts)) { S.cuts = j.cuts; S.splits = j.splits || []; } } catch (e) { }
   const persist = () => { try { localStorage.setItem(LS(), JSON.stringify({ cuts: S.cuts, splits: S.splits })); } catch (e) { } };
   const idOrig = () => { if (caps.some((c) => c.o === undefined)) { const same = caps.length === orig.length; caps.forEach((c, i) => { if (c.o === undefined) c.o = same ? i : null; }); } };
   idOrig();
@@ -87,11 +96,10 @@ export async function mountEditor2(root, o) {
   // ----- skeleton -----
   const top = el('div', 'e2-top');
   const back = el('button', '', '→ חזרה לאישור'); back.onclick = () => close();
-  const title = el('h2', '', o.title || o.id); title.append(' ', el('span', 'beta', 'עורך חדש - בטא'));
-  const bUndo = el('button', '', '↶ בטל'), bRedo = el('button', '', '↷ חזור'), bAdv = el('button', '', 'כתוביות מתקדם');
-  bAdv.title = 'העורך הקודם: פיצול ואיחוד כתוביות'; bAdv.onclick = () => o.onAdvanced && o.onAdvanced();
+  const title = el('h2', '', o.title || o.id); 
+  const bUndo = el('button', '', '↶ בטל'), bRedo = el('button', '', '↷ חזור');
   const bSave = el('button', 'go', 'בנה גרסה לצפייה'); bSave.onclick = () => doSave();
-  top.append(back, title, bUndo, bRedo, ...(o.onAdvanced ? [bAdv] : []), ...(o.ro ? [] : [bSave]));
+  top.append(back, title, bUndo, bRedo, ...(o.ro ? [] : [bSave]));
   const stat = el('div', 'e2-stat');
   const body = el('div', 'e2-body');
   // preview
@@ -117,6 +125,9 @@ export async function mountEditor2(root, o) {
   const bTrimS = mk('חתוך עד כאן', 'מוחק מהתחלת הסרטון ועד הנקודה הנוכחית', () => addCut(0, v.currentTime));
   const bTrimE = mk('חתוך מכאן', 'מוחק מהנקודה הנוכחית ועד סוף הסרטון', () => addCut(v.currentTime, S.dur));
   const bClr = mk('בטל כל המחיקות', 'מחזיר את כל הקטעים שנמחקו', () => { if (S.cuts.length) { pushH(); S.cuts = []; S.splits = []; S.sel = null; persist(); redraw(); } });
+  const spd = document.createElement('select'); spd.title = 'מהירות ניגון ( [ / ] )'; SP.forEach((x) => { const op = el('option', '', 'מהירות ' + x + 'x'); op.value = x; spd.append(op); }); spd.value = 1; spd.onchange = () => { v.playbackRate = +spd.value; spd.blur(); }; ctl.append(spd);
+  if (!CUT) for (const b of [bSplit, bDel, bTrimS, bTrimE, bClr]) b.style.display = 'none';
+  if (!head) tabs.style.display = note.style.display = 'none';      // episode reels: the video already carries its captions
   prev.append(tabs, stage, note, tcur, ctl);
   // side
   const side = el('div', 'e2-side');
@@ -126,7 +137,10 @@ export async function mountEditor2(root, o) {
   const ch = el('h3', '', 'כתוביות');
   const bAdd = el('button', 'b', '+ כתובית בנקודה הנוכחית'); bAdd.onclick = () => addCap();
   const list = el('div', 'e2-list');
-  side.append(hh, heT, arT, ch, ...(SO ? [bAdd] : []), list);
+  const find = el('div', 'e2-find'), q = document.createElement('input'), qc = el('span'); q.type = 'text'; q.placeholder = 'חיפוש בכתוביות (עברית / ערבית)';
+  const qb = (txt, tip, d) => { const b = el('button', '', txt); b.title = tip; b.onclick = () => hit(d); return b; }; find.append(q, qb('▲', 'תוצאה קודמת', -1), qb('▼', 'תוצאה הבאה', 1), qc);
+  q.oninput = () => doSearch(); q.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); hit(e.shiftKey ? -1 : 1); } };
+  side.append(hh, heT, arT, ch, find, ...(SO ? [bAdd] : []), list, ...(!o.ro && (fx || o.endSlideOk) ? [fxPanel()] : []));
   // timeline
   const tl = el('div', 'e2-tl');
   const tlbar = el('div', 'e2-tlbar'); const info = el('span', '', '');
@@ -138,13 +152,36 @@ export async function mountEditor2(root, o) {
   inn.append(rul, vt, ct, ph); scroll.append(inn); tl.append(tlbar, scroll);
   body.append(prev, side, tl); root.append(top, stat, body);
 
+  // ----- audio ranges (mute / lower) + end slide: applied in the build. Times are of the video as shown; the server shifts them when parts are cut -----
+  function fxPanel() {
+    const box = el('details', 'e2-fx'); box.append(el('summary', '', 'אודיו ושקופית סיום'));
+    if (fx) {
+      const nS = document.createElement('input'), nE = document.createElement('input'), db = document.createElement('input'), mode = document.createElement('select'), lst = el('div');
+      for (const n of [nS, nE]) { n.type = 'number'; n.step = '0.1'; n.min = '0'; } db.type = 'number'; db.value = '-12'; db.min = '-40'; db.max = '12';
+      for (const [k, tx] of [['mute', 'השתק'], ['gain', 'הנמך']]) { const op = el('option', '', tx); op.value = k; mode.append(op); }
+      const dbl = el('span', '', 'דציבל'), showDb = () => { db.style.display = dbl.style.display = mode.value === 'gain' ? '' : 'none'; }; mode.onchange = showDb; showDb();
+      const bt = (txt, fn) => { const b = el('button', '', txt); b.type = 'button'; b.onclick = fn; return b; }, here = (n) => bt('כאן', () => { n.value = Math.round(v.currentTime * 10) / 10; });
+      const r1 = el('div', 'r'), r2 = el('div', 'r'); r1.append('מ-', nS, here(nS), 'עד', nE, here(nE));
+      r2.append(mode, db, dbl, bt('הוסף טווח', () => {
+        const a = parseFloat(nS.value), b = parseFloat(nE.value); if (!(a >= 0) || !(b > a) || b > S.dur + 0.5) return setStatus('טווח לא תקין: ההתחלה חייבת להיות לפני הסוף ובתוך הסרטון.', 'bad');
+        const f = { s: R2(a), e: R2(b), mode: mode.value }; if (mode.value === 'gain') f.db = Math.max(-40, Math.min(12, parseFloat(db.value) || -12));
+        fx.push(f); fx.sort((x, y) => x.s - y.s); setStatus('', ''); drawFx(); redraw(); o.onChange && o.onChange();
+      }));
+      drawFx = () => { lst.replaceChildren(); fx.forEach((f, i) => { const w = el('div', 'r'); w.append(el('span', '', fmt(f.s) + ' - ' + fmt(f.e) + ' · ' + (f.mode === 'mute' ? 'השתקה' : 'עוצמה ' + f.db + 'dB') + (origFx.includes(JSON.stringify(f)) ? ' (כבר בסרטון)' : ' (יחול בבנייה)')), bt('▶', () => { seek(Math.max(0, f.s - 1)); v.play().catch(() => { }); }), bt('מחק', () => { fx.splice(i, 1); drawFx(); redraw(); o.onChange && o.onChange(); })); lst.append(w); }); };
+      box.append(r1, r2, lst); drawFx();
+    }
+    if (o.endSlideOk) { const lb = el('label', 'r'), c = document.createElement('input'); c.type = 'checkbox'; c.checked = es; c.onchange = () => { es = c.checked; o.onEndSlide && o.onEndSlide(es); redraw(); o.onChange && o.onChange(); }; lb.append(c, 'שקופית סיום (מבזק)'); box.append(lb); }
+    return box;
+  }
+
   // ----- helpers -----
   const total = () => Math.max(S.dur, 1);
   const cutAt = (t) => S.cuts.find(([a, b]) => t >= a - 0.001 && t < b - 0.001);
   const cutSum = () => S.cuts.reduce((s, [a, b]) => s + (b - a), 0);
   const capsChanged = () => { let n = 0; for (let i = 0; i < caps.length; i++) { const c = caps[i], g = c.o == null ? null : orig[c.o]; if (!g || (c.he || '') !== (g.he || '') || (c.ar || '') !== (g.ar || '') || (g.s != null && (Math.abs(c.s - g.s) > 0.006 || Math.abs(c.e - g.e) > 0.006))) n++; } const u = new Set(caps.map((c) => c.o).filter((x) => x != null)); return n + Math.max(0, orig.length - u.size); };
   const headChanged = () => !!head && ((head.he || []).join('|') !== (origHead.he || []).join('|') || (head.ar || '') !== (origHead.ar || ''));
-  const changedCount = () => S.cuts.length + capsChanged() + (headChanged() ? 1 : 0);
+  const fxChanged = () => !!fx && (fx.length !== origFx.length || fx.some((x, i) => JSON.stringify(x) !== origFx[i]));
+  const changedCount = () => S.cuts.length + capsChanged() + (headChanged() ? 1 : 0) + (fxChanged() ? 1 : 0) + (es !== origEs ? 1 : 0);
   const snap = () => JSON.stringify({ cuts: S.cuts, splits: S.splits, caps: caps.map((c) => ({ s: c.s, e: c.e, he: c.he, ar: c.ar, o: c.o })), he: head ? [...(head.he || [])] : [], ar: head ? head.ar : '' });
   const pushH = () => { S.hist.push(snap()); if (S.hist.length > 80) S.hist.shift(); S.redo = []; };
   const restore = (j) => { const d = JSON.parse(j); S.cuts = d.cuts; S.splits = d.splits; caps.length = 0; d.caps.forEach((c) => caps.push(c)); if (head) { head.he = d.he; head.ar = d.ar; } S.sel = null; persist(); fillHead(); drawList(); redraw(); o.onChange && o.onChange(); };
@@ -154,15 +191,15 @@ export async function mountEditor2(root, o) {
   function seek(t) { t = Math.max(0, Math.min(S.dur || t, t)); v.currentTime = t; paint(); }
   function toggle() { if (v.paused) { const c = cutAt(v.currentTime); if (c) v.currentTime = c[1]; v.play().catch(() => { }); } else v.pause(); }
   function addCut(a, b) {
-    if (o.ro) return; a = R2(Math.max(0, Math.min(a, b))); b = R2(Math.min(S.dur, Math.max(a, b))); if (b - a < 0.1) return;
+    if (!CUT) return; a = R2(Math.max(0, Math.min(a, b))); b = R2(Math.min(S.dur, Math.max(a, b))); if (b - a < 0.1) return;
     pushH(); S.cuts.push([a, b]); S.cuts.sort((x, y) => x[0] - y[0]);
     const m = []; for (const c of S.cuts) { if (m.length && c[0] <= m[m.length - 1][1] + 0.001) m[m.length - 1][1] = Math.max(m[m.length - 1][1], c[1]); else m.push([...c]); } S.cuts = m;
     S.splits = S.splits.filter((t) => !cutAt(t)); S.sel = null; persist(); redraw(); o.onChange && o.onChange();
     const c = cutAt(v.currentTime); if (c) seek(c[1]);
   }
-  function doSplit() { if (o.ro) return; const t = R2(v.currentTime); if (cutAt(t) || t < 0.1 || t > S.dur - 0.1 || S.splits.some((x) => Math.abs(x - t) < 0.05)) return; pushH(); S.splits.push(t); S.splits.sort((a, b) => a - b); persist(); redraw(); }
+  function doSplit() { if (!CUT) return; const t = R2(v.currentTime); if (cutAt(t) || t < 0.1 || t > S.dur - 0.1 || S.splits.some((x) => Math.abs(x - t) < 0.05)) return; pushH(); S.splits.push(t); S.splits.sort((a, b) => a - b); persist(); redraw(); }
   function clipAround(t) { const pts = [0, ...S.splits, S.dur]; for (let i = 0; i < pts.length - 1; i++) if (t >= pts[i] && t < pts[i + 1]) return [pts[i], pts[i + 1]]; return null; }
-  function doDelete() { if (o.ro) return; if (S.sel) addCut(S.sel[0], S.sel[1]); else setStatus('סמן קודם קטע: גרור על שורת הוידאו, או פצל (S) ולחץ על הקטע שביניהם.', 'warn'); }
+  function doDelete() { if (!CUT) return; if (S.sel) addCut(S.sel[0], S.sel[1]); else setStatus('סמן קודם קטע: גרור על שורת הוידאו, או פצל (S) ולחץ על הקטע שביניהם.', 'warn'); }
   function setStatus(text, kind) { stat.className = 'e2-stat' + (text ? ' on ' + (kind || '') : ''); stat.textContent = text || ''; }
 
   // ----- timeline drawing -----
@@ -175,12 +212,14 @@ export async function mountEditor2(root, o) {
   }
   let peaks = null;
   function drawWave() {
-    const w = Math.round(total() * S.pps), h = 72; wave.width = w; wave.height = h; wave.style.width = w + 'px';
+    const full = Math.round(total() * S.pps), w = Math.min(full, 30000), h = 72; wave.width = w; wave.height = h; wave.style.width = full + 'px';      // browsers refuse wider canvases
     const g = wave.getContext('2d'); g.clearRect(0, 0, w, h); if (!peaks) return; g.fillStyle = '#4a90c2';
     for (let x = 0; x < w; x++) { const i = Math.min(peaks.length - 1, Math.floor(x / w * peaks.length)); const a = peaks[i] * (h / 2 - 4); g.fillRect(x, h / 2 - a, 1, Math.max(1, 2 * a)); }
   }
   async function loadPeaks() {
     try {
+      if (v.readyState < 1) await new Promise((ok) => { v.addEventListener('loadedmetadata', ok, { once: true }); setTimeout(ok, 8000); });
+      if (!o.videoUrl || S.dur > 600) return;      // a long report: decoding all of its sound would take hundreds of MB
       const buf = await (await fetch(o.videoUrl)).arrayBuffer(); const ac = new (window.AudioContext || window.webkitAudioContext)();
       const ab = await ac.decodeAudioData(buf); const ch0 = ab.getChannelData(0), N = Math.min(4000, Math.ceil(ab.duration * 40)), blk = Math.floor(ch0.length / N) || 1;
       const p = new Float32Array(N); let mx = 0.001;
@@ -189,6 +228,9 @@ export async function mountEditor2(root, o) {
     } catch (e) { peaks = null; }
   }
   const blocks = [];
+  function updSave() {
+    const n = changedCount(); bSave.disabled = o.ro || S.busy || !n; bSave.textContent = S.busy ? 'שולח...' : 'בנה גרסה לצפייה' + (n ? ' (' + n + ' שינויים)' : '');
+  }
   function redraw() {
     // cut / selection / split overlays on both tracks
     for (const x of [...vt.querySelectorAll('.e2-cutr,.e2-selr,.e2-spl')]) x.remove(); for (const x of [...ct.querySelectorAll('.e2-cutr,.e2-selr')]) x.remove();
@@ -207,9 +249,9 @@ export async function mountEditor2(root, o) {
     });
     const left = S.dur - cutSum();
     info.textContent = 'אורך אחרי החיתוכים: ' + fmt(left) + ' (מקור ' + fmt(S.dur) + ')' + (S.cuts.length ? ' · ' + S.cuts.length + ' מחיקות' : '');
-    bDel.disabled = o.ro || !S.sel; bSplit.disabled = o.ro; bTrimS.disabled = bTrimE.disabled = o.ro; bClr.disabled = o.ro || !S.cuts.length;
+    bDel.disabled = o.ro || !S.sel; bSplit.disabled = !CUT; bTrimS.disabled = bTrimE.disabled = o.ro; bClr.disabled = o.ro || !S.cuts.length;
     bUndo.disabled = !S.hist.length; bRedo.disabled = !S.redo.length;
-    const n = changedCount(); bSave.disabled = o.ro || S.busy || !n; bSave.textContent = S.busy ? 'שולח...' : 'בנה גרסה לצפייה' + (n ? ' (' + n + ' שינויים)' : '');
+    updSave();
     paint(true);
   }
   function edgeDrag(h, i, k) {
@@ -223,7 +265,7 @@ export async function mountEditor2(root, o) {
   // drag on the video track = select a range; click = seek + select the clip between split marks
   vt.onpointerdown = (e) => {
     if (e.button) return; vt.setPointerCapture(e.pointerId); const r = vt.getBoundingClientRect(), t0 = Math.max(0, Math.min(S.dur, (e.clientX - r.left) / S.pps)); let moved = false;
-    const mv = (ev) => { const t1 = Math.max(0, Math.min(S.dur, (ev.clientX - r.left) / S.pps)); if (Math.abs(t1 - t0) * S.pps > 4) { moved = true; S.sel = [R2(Math.min(t0, t1)), R2(Math.max(t0, t1))]; redraw(); } };
+    const mv = (ev) => { const t1 = Math.max(0, Math.min(S.dur, (ev.clientX - r.left) / S.pps)); if (CUT && Math.abs(t1 - t0) * S.pps > 4) { moved = true; S.sel = [R2(Math.min(t0, t1)), R2(Math.max(t0, t1))]; redraw(); } };
     const up = () => { vt.removeEventListener('pointermove', mv); vt.removeEventListener('pointerup', up); if (!moved) { seek(t0); S.sel = (S.splits.length && !cutAt(t0)) ? clipAround(t0) : null; redraw(); } };
     vt.addEventListener('pointermove', mv); vt.addEventListener('pointerup', up);
   };
@@ -271,14 +313,49 @@ export async function mountEditor2(root, o) {
       const fit = (x) => { x.style.height = 'auto'; x.style.height = x.scrollHeight + 'px'; }; setTimeout(() => { fit(he); fit(ar); }, 0);
       let sn = null; for (const x of [he, ar]) { x.readOnly = o.ro; x.onfocus = () => { sn = snap(); v.pause(); S.userScroll = true; }; x.onblur = () => { S.userScroll = false; };
         x.onchange = () => { if (sn) { S.hist.push(sn); S.redo = []; sn = null; } redraw(); }; }
-      he.oninput = () => { c.he = e2he(he.value); fit(he); cbB.textContent = he2e(c); o.onChange && o.onChange(); blocks[i] && (blocks[i].textContent = he2e(c).replace(/\n/g, ' ')); };
-      ar.oninput = () => { c.ar = ar.value.replace(/\s*\n\s*/g, ' ').trim(); fit(ar); cbI.textContent = c.ar; o.onChange && o.onChange(); };
+      he.oninput = () => { c.he = e2he(he.value); fit(he); cbB.textContent = he2e(c); o.onChange && o.onChange(); blocks[i] && (blocks[i].textContent = he2e(c).replace(/\n/g, ' ')); updSave(); };
+      ar.oninput = () => { c.ar = ar.value.replace(/\s*\n\s*/g, ' ').trim(); fit(ar); cbI.textContent = c.ar; o.onChange && o.onChange(); updSave(); };
       bx.append(he, ar); r.append(t, bx);
-      if (SO) { const x = el('button', 'x', '✕'); x.title = 'מחיקת הכתובית (הווידאו לא נחתך)'; x.onclick = () => { pushH(); caps.splice(i, 1); S.act = -2; drawList(); redraw(); o.onChange && o.onChange(); }; r.append(x); }
+      if (SO) {
+        const acts = el('div', 'e2-acts'), ab = (txt, tip, fn, cls) => { const b = el('button', cls || '', txt); b.type = 'button'; b.title = tip; b.onmousedown = (e) => e.preventDefault(); b.onclick = fn; acts.append(b); };      // mousedown: keep the text cursor where it is
+        ab('✂ פצל', 'מפצל את הכתובית במקום הסמן, או בנקודה שבה הסרטון עומד', () => splitCap(i, document.activeElement === he ? he.selectionStart : -1));
+        if (i < caps.length - 1) ab('אחד', 'מאחד עם הכתובית הבאה', () => mergeCap(i));
+        ab('מחק', 'מוחק את הכתובית (הווידאו לא נחתך)', () => { pushH(); caps.splice(i, 1); capsDone(Math.min(i, caps.length - 1)); }, 'bad');
+        r.append(acts);
+      }
       list.append(r);
     });
+    if (q.value) doSearch();
     if (!caps.length) list.append(el('div', 'e2-note', 'אין כתוביות בקטע.'));
   }
+  function capsDone(i) { S.act = -2; drawList(); redraw(); o.onChange && o.onChange(); if (caps[i]) focusRow(i); }
+  const wordsOf = (t) => String(t || '').split(/\s+/).filter(Boolean);
+  function lines2(w) {      // up to 40 characters: one line, longer: two balanced lines
+    const t = w.join(' '); if (t.length <= 40 || w.length < 2) return t; let best = 1, bd = 1e9;
+    for (let k = 1; k < w.length; k++) { const L = w.slice(0, k).join(' ').length, R = t.length - L - 1, d = Math.abs(L - R) + (L < R ? 0 : 0.5); if (d < bd) { bd = d; best = k; } }
+    return w.slice(0, best).join(' ') + ' // ' + w.slice(best).join(' ');
+  }
+  function splitCap(i, pos) {
+    const c = caps[i], w = wordsOf(he2e(c)), t = v.currentTime; if (w.length < 2 || c.e - c.s < 0.4) return setStatus('אין מה לפצל בכתובית הזאת.', 'warn');
+    const val = he2e(c), onTime = !(pos > 0 && pos < val.length) && t > c.s + 0.4 && t < c.e - 0.4;
+    let k = pos > 0 && pos < val.length ? wordsOf(val.slice(0, pos)).length : onTime ? Math.round(w.length * (t - c.s) / (c.e - c.s)) : Math.floor(w.length / 2); k = Math.max(1, Math.min(w.length - 1, k));
+    const part = w.slice(0, k).join(' ').length / w.join(' ').length, ts = R2(Math.max(c.s + 0.2, Math.min(c.e - 0.2, onTime ? t : c.s + (c.e - c.s) * part)));
+    const a = wordsOf(c.ar), ka = a.length > 1 ? Math.max(1, Math.min(a.length - 1, Math.round(a.length * part))) : a.length;
+    pushH(); caps.splice(i, 1, { ...c, e: ts, he: lines2(w.slice(0, k)), ar: a.slice(0, ka).join(' ') }, { s: ts, e: c.e, he: lines2(w.slice(k)), ar: a.slice(ka).join(' '), o: null }); capsDone(i + 1);
+    setStatus('הכתובית פוצלה לשתיים. כדאי לבדוק שגם הערבית התחלקה נכון.', 'ok');
+  }
+  function mergeCap(i) {
+    const a = caps[i], b = caps[i + 1]; if (!b) return; pushH();
+    const p = [...(a.he || '').split(' // '), ...(b.he || '').split(' // ')].map((x) => x.trim()).filter(Boolean);
+    caps.splice(i, 2, { ...a, e: b.e, he: p.length <= 2 ? p.join(' // ') : lines2(wordsOf(p.join(' '))), ar: [a.ar, b.ar].filter(Boolean).join(' ') }); capsDone(i); setStatus('שתי הכתוביות אוחדו.', 'ok');
+  }
+  let hits = [], hitPos = -1;
+  function doSearch() {
+    const s = q.value.trim().toLowerCase(); hits = []; hitPos = -1; caps.forEach((c, i) => { const y = !!s && (he2e(c) + '\n' + (c.ar || '')).toLowerCase().includes(s); if (y) hits.push(i); if (list.children[i]) list.children[i].classList.toggle('hit', y); });
+    qc.textContent = !s ? '' : hits.length ? hits.length + ' תוצאות' : 'אין תוצאות';
+  }
+  function hit(d) { if (!hits.length) return; hitPos = hitPos < 0 ? (d > 0 ? 0 : hits.length - 1) : (hitPos + d + hits.length) % hits.length; qc.textContent = (hitPos + 1) + '/' + hits.length; seek(caps[hits[hitPos]].s + 0.02); focusRow(hits[hitPos]); }
+  function stepCap(d) { let i = curCap(v.currentTime); if (i < 0) { i = caps.findIndex((c) => c.s > v.currentTime); if (i < 0) i = caps.length; if (d > 0) i--; } i = Math.max(0, Math.min(caps.length - 1, i + d)); if (caps[i]) { seek(caps[i].s + 0.02); focusRow(i); } }
   function focusRow(i) { const r = list.children[i]; if (r) r.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
   function addCap() {
     if (!SO) return; const t = R2(v.currentTime), nx = caps.find((c) => c.s > t); pushH(); const e = Math.min(t + 2, nx ? nx.s : S.dur);
@@ -297,8 +374,11 @@ export async function mountEditor2(root, o) {
   }
   function close() { o.onClose && o.onClose(); }
   function onKey(e) {
-    const tg = e.target && e.target.tagName; if (tg === 'TEXTAREA' || tg === 'INPUT') return; const k = ({ KeyS: 's', KeyK: 'k', KeyZ: 'z' })[e.code] || e.key;   // לפי מקש פיזי: עובד גם במקלדת עברית וערבית
+    if ((e.ctrlKey || e.metaKey) && e.code === 'KeyS') { e.preventDefault(); if (document.activeElement) document.activeElement.blur(); doSave(); return; }
+    const tg = e.target && e.target.tagName; if (tg === 'TEXTAREA' || tg === 'INPUT' || tg === 'SELECT') return; const k = ({ KeyS: 's', KeyK: 'k', KeyZ: 'z', KeyJ: 'j', KeyL: 'l', BracketLeft: '[', BracketRight: ']' })[e.code] || e.key;   // לפי מקש פיזי: עובד גם במקלדת עברית וערבית
     if (k === ' ' || k === 'k') { e.preventDefault(); toggle(); } else if (k === 's' && !e.ctrlKey && !e.metaKey) doSplit(); else if (k === 'Delete' || k === 'Backspace') { e.preventDefault(); doDelete(); }
+    else if (k === 'j') seek(v.currentTime - 10); else if (k === 'l') seek(v.currentTime + 10); else if (k === 'ArrowUp' || k === 'ArrowDown') { e.preventDefault(); stepCap(k === 'ArrowUp' ? -1 : 1); }
+    else if (k === '[' || k === ']') { const n = SP[SP.indexOf(v.playbackRate) + (k === ']' ? 1 : -1)]; if (n) { v.playbackRate = n; spd.value = n; } }
     else if (k === 'ArrowLeft') seek(v.currentTime - (e.shiftKey ? 1 : 5)); else if (k === 'ArrowRight') seek(v.currentTime + (e.shiftKey ? 1 : 5));
     else if ((e.ctrlKey || e.metaKey) && k === 'z') { e.preventDefault(); e.shiftKey ? redoF() : undo(); }
   }
@@ -307,11 +387,12 @@ export async function mountEditor2(root, o) {
   function setVideo(url) { o.videoUrl = url; const t = v.currentTime; v.src = url; v.addEventListener('loadedmetadata', function f() { v.removeEventListener('loadedmetadata', f); S.dur = v.duration || S.dur; v.currentTime = Math.min(t, S.dur); layoutTl(); }); peaks = null; loadPeaks(); }
   function reload(n) {
     caps = n.caps; orig = n.orig || orig; caps.forEach((c, i) => { c.o = i; }); head = n.head || head; origHead = n.origHead || origHead;
+    if (n.audioFx && fx) { fx = n.audioFx; origFx = (n.origAudioFx || []).map((x) => JSON.stringify(x)); if (drawFx) drawFx(); } if (n.endSlide != null) es = !!n.endSlide; origEs = !!n.origEndSlide;
     try { localStorage.removeItem(LS()); } catch (e) { } S.cuts = []; S.splits = []; S.sel = null; S.hist = []; S.redo = []; const i2 = o.info && o.info(); if (i2 && i2.dur) S.dur = i2.dur; fillHead(); drawList(); layoutTl();
   }
   v.addEventListener('loadedmetadata', () => { o.vw = v.videoWidth; o.vh = v.videoHeight; if (v.duration) S.dur = v.duration; drawFrame(); layoutTl(); });
   v.addEventListener('play', () => { const c = cutAt(v.currentTime); if (c) v.currentTime = c[1]; });
-  scroll.addEventListener('scroll', () => { });
+  let renewed = 0; v.addEventListener('error', async () => { if (!o.refreshUrl || !v.src || Date.now() - renewed < 60000) return; renewed = Date.now(); const u = await o.refreshUrl(); if (u) setVideo(u); });      // the signed link expired while the screen stayed open
   if (o.videoUrl) v.src = o.videoUrl; fillHead(); drawList(); drawFrame(); layoutTl(); tick(); loadPeaks();
   if (o.ro) setStatus('תצוגה בלבד - אין הרשאת עריכה בקטע הזה.', 'warn');
   return { setStatus, setVideo, reload, destroy, changedCount, v2: true, _v: v };

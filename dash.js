@@ -52,7 +52,7 @@ export function init(KH) {
   function dashScreen() {
     const box = h('div', {});
     const wrap = h('div', { class: 'wrap' }, KH.pageTitle('dash', 'מה קורה עכשיו במחשב של הסטודיו: סוכנים, תהליכים ומיילים. אזור של גלי בלבד.'), box);
-    const tick = async () => { if (!document.hidden) await pull(); paint(box); };
+    const tick = async () => { if (!document.hidden || !S.dash) await pull(); paint(box); };
     clearInterval(timer); paint(box); tick();
     timer = setInterval(() => { if (!document.body.contains(box)) { clearInterval(timer); return; } tick(); }, 20000);
     return wrap;
@@ -62,7 +62,8 @@ export function init(KH) {
   css.textContent = `.dssec{margin:12px 0}.dssec h3{margin:0 0 6px}.dsrow{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:9px 0;border-top:1px solid var(--line)}.dsm{min-width:0;display:flex;flex-direction:column;overflow-wrap:anywhere}.dsm small{color:var(--ink2);font-size:13px}
 .dstag{flex:none;font-size:13px;padding:3px 10px;border-radius:999px;border:1px solid var(--line);white-space:nowrap}.dstag.ok{background:#dff3e8;color:#1a7f4b;border-color:#bfe5d0}.dstag.bad{background:#fbe1de;color:#b3261e;border-color:#f2c3be}.dstag.warn{background:#fdf1d2;color:#8a6200;border-color:#f0dca0}.dstag.run{background:#e3edfb;color:#1d4f9e;border-color:#c5d8f3}
 .dssum{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.dsfresh{font-size:13px;color:var(--ink2);margin:8px 0}.dsstale{background:#b3261e;color:#fff;border-radius:var(--r);padding:14px 16px;margin:10px 0;display:flex;flex-direction:column;gap:4px}.dsstale b{font-size:18px}.dswarn{background:#fdf1d2;color:#8a6200;border-radius:10px;padding:8px 12px;margin:8px 0}.dsold{opacity:.5}
-@media (max-width:420px){.dsrow{align-items:flex-start}}`;
+@media (max-width:420px){.dsrow{align-items:flex-start}}
+@media (min-width:1001px){.menu:has(.mg-gali .mi:nth-child(7)) .mg-kh{flex:6 1 220px}.menu:has(.mg-gali .mi:nth-child(7)) .mg-gali{flex:7 1 380px}.menu:has(.mg-gali .mi:nth-child(7)) .mi{flex-basis:58px;min-width:58px}}`;
   document.head.append(css);
   if (S.me && S.view === 'dash') KH.render();
 }

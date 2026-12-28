@@ -612,7 +612,7 @@ async function loadAll() {
   if (error) { S.err = 'טעינת הקטעים נכשלה: ' + error.message; return; }
   S.plan = (items || []).find(i => i.id === '_plan')?.data || null; S.fin = (items || []).find(i => i.id === '_finance')?.data || null;
   S.sug = (items || []).find(i => i.id === '_suggest')?.data || {}; S.man = (items || []).find(i => i.id === '_manage')?.data || null;
-  S.pubs = (items || []).find(i => i.id === '_pubs')?.data || null; S.cal = (items || []).find(i => i.id === '_cal')?.data || null; S.mem = (items || []).find(i => i.id === '_members')?.data?.members || null; S.brief = (items || []).find(i => i.id === '_brief')?.data || null; S.srcdb = (items || []).find(i => i.id === '_sources')?.data || null; S.upl = (items || []).find(i => i.id === '_uploads')?.data || null; S.cmts = (items || []).find(i => i.id === '_comments')?.data || null;
+  S.pubs = (items || []).find(i => i.id === '_pubs')?.data || null; S.cal = (items || []).find(i => i.id === '_cal')?.data || null; S.mem = (items || []).find(i => i.id === '_members')?.data?.members || null; S.brief = (items || []).find(i => i.id === '_brief')?.data || null; S.srcdb = (items || []).find(i => i.id === '_sources')?.data || null; S.upl = (items || []).find(i => i.id === '_uploads')?.data || null; S.cmts = (items || []).find(i => i.id === '_comments')?.data || null; S.chat = (items || []).find(i => i.id === '_syschat')?.data || null;
   S.items = (items || []).filter(i => !String(i.id).startsWith('_')); S.settings = st;
   const pb = S.pendingBuild;       // the Mac syncs the 'building' state about a minute after the click: keep showing it until the video really changed
   if (pb) { const n = S.items.find(i => i.id === pb.id); if (!n || n.rev !== pb.rev || n.preview?.state === 'failed' || Date.now() - pb.t > 25 * 60e3) S.pendingBuild = null; else if (n.preview?.state !== 'building') n.preview = { state: 'building' }; }
@@ -646,7 +646,7 @@ async function openByLink(id) {
 window.addEventListener('popstate', async () => {         // back / forward / pasted link
   if (!S.me) return;
   if (S.edOpen && !/^#\/edit\//.test(location.hash)) { await closeEditor(true); return; }
-  if (/^#\/edit\//.test(location.hash) && !S.edOpen) { const id = decodeURIComponent(location.hash.slice(7).split(/[?&#]/)[0]); if (!S.cur || S.cur.id !== id) await openByLink(id); await (/[?&]v=2/.test(location.hash) ? openEditor2(false) : openEditor(false)); return; }
+  if (/^#\/edit\//.test(location.hash) && !S.edOpen) { const id = decodeURIComponent(location.hash.slice(7).split(/[?&#]/)[0]); if (!S.cur || S.cur.id !== id) await openByLink(id); await openEditor(false); return; }
   const id = hashItem();
   if (/^#\/manage/.test(location.hash)) { if (S.me) { clearTimeout(saveT); clearInterval(pollT); if (S.view === 'item') await saveDraft(); S.view = 'manage'; await loadAll(); render(); } return; }
   if (location.hash === '#/dashboard') { S.view = 'dash'; render(); return; }
@@ -730,6 +730,7 @@ async function syncDraft() {      // the Mac rebuilt the video: new captions/hea
   const it = S.cur, d = S.draft; if (!it || !d || d.rev === it.rev) return false;
   if (it.pipeline === 'pkg') { d.rev = it.rev; d.caps = ((it.data || {}).capt || []).map(c => ({ ...c })); d.texts = { ...(it.data.texts || {}), ...d.texts, ...{} }; S.videoUrl = null; if (it.video_path) { const { data: u } = await sb.storage.from('media').createSignedUrl(it.video_path, 3600); S.videoUrl = u?.signedUrl || null; } return true; }
   d.rev = it.rev; d.head_he = [...(it.head_he || [])]; d.head_ar = it.head_ar || ''; d.caps = (it.caps || []).map(c => ({ ...c })); S.videoUrl = null;
+  { const fx = (it.data || {}).audio_fx; d.audio_fx = Array.isArray(fx) ? fx.map(x => ({ ...x })) : undefined; d.end_slide = null; }      // the server may have moved the sound ranges (cuts)
   adoptTexts(it, d);
   if (it.video_path) { const { data: u } = await sb.storage.from('media').createSignedUrl(it.video_path, 3600); S.videoUrl = u?.signedUrl || null; }
   return true;
@@ -1632,6 +1633,7 @@ const MENU = [
   { k: 'brief', lb: 'בריפינג', ic: 'brief', c: '#7C3AED', own: 'kh' },
   { k: 'srcs', lb: 'מקורות', ic: 'srcs', c: '#0E7490', own: 'kh' },
   { k: 'cmts', lb: 'תגובות', ic: 'cmts', c: '#B4236B', own: 'kh' },
+  { k: 'chat', lb: 'שיחה עם הסוכן', ic: 'chat', c: '#0F766E', own: 'kh' },
   { k: 'sched', lb: 'שיבוץ', ic: 'hourglass', c: '#C2255C', own: 'gali' },
   { k: 'cal', lb: 'לוח לו״ז', ic: 'calendar', c: '#3B5BDB', own: 'gali' },
   { k: 'pubs', lb: 'פרסומים', ic: 'send', c: '#B25B00', own: 'gali' },
@@ -1641,7 +1643,7 @@ const MENU = [
   { k: 'dash', lb: 'דשבורד', ic: 'dash', c: '#334155', own: 'gali' }];
 const MKEY = Object.fromEntries(MENU.map(m => [m.k, m]));
 IC.dash = '<rect x="3" y="3" width="8" height="10" rx="1"/><rect x="13" y="3" width="8" height="6" rx="1"/><rect x="3" y="15" width="8" height="6" rx="1"/><rect x="13" y="11" width="8" height="10" rx="1"/>';
-IC.cmts = '<path d="M4 4h16v12H9l-5 4z"/><path d="M8 9h8M8 12h5"/>'; IC.brief = '<path d="M5 3h14v18H5z"/><path d="M9 8h6M9 12h6M9 16h4"/>'; IC.srcs = '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>';   // KH_BRIEF_PATCH
+IC.chat = '<path d="M3 5h13v9H9l-4 3v-3H3z"/><path d="M19 9h2v9h-2v3l-4-3h-4"/>'; IC.cmts = '<path d="M4 4h16v12H9l-5 4z"/><path d="M8 9h8M8 12h5"/>'; IC.brief = '<path d="M5 3h14v18H5z"/><path d="M9 8h6M9 12h6M9 16h4"/>'; IC.srcs = '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>';   // KH_BRIEF_PATCH
 S.kf = '';      // 08.12 (Gali): a hidden kind filter made the counts differ from the lists - the filter no longer survives a reload
 // 07.12 roles (Gali): the three users see EVERY window. Responsibility: approvals / Arabic corrections = Khalifa (editor); schedule / planning / users = Gali (admin).
 // Full YouTube reports = Gali. Everything the viewer does not own is read-only with a short explanation. The worker enforces the same split (perm_check) - this is only the visible half.
@@ -1697,13 +1699,13 @@ function navKey() {
   const v = S.view;
   if (v === 'item' && S.ret) return ({ manage: 'sched', attn: 'attn', cal: 'cal', pubs: 'pubs' })[S.ret] || '';
   if (v === 'item' && S.cur) { const b = bucketOf(S.cur); return ({ wait: 'wait', fix: 'fix', arch: 'arch', attn: 'attn', sched: 'sched', inway: 'sched' })[b] || 'arch'; }
-  return ({ brief: 'brief', srcs: 'srcs', cmts: 'cmts', list: S.ktab, manage: 'sched', cal: 'cal', timeline: 'cal', attn: 'attn', pubs: 'pubs', finance: 'fin', users: 'users', dash: 'dash' })[v] || '';
+  return ({ chat: 'chat', brief: 'brief', srcs: 'srcs', cmts: 'cmts', list: S.ktab, manage: 'sched', cal: 'cal', timeline: 'cal', attn: 'attn', pubs: 'pubs', finance: 'fin', users: 'users', dash: 'dash' })[v] || '';
 }
 async function go(k) {
   clearTimeout(saveT); clearInterval(pollT); if (S.view === 'item') await saveDraft();
   S.msg = S.err = null; S.link = null; S.ret = null;
-  if (['wait', 'fix', 'arch'].includes(k)) { S.view = 'list'; S.ktab = k; } else S.view = ({ brief: 'brief', srcs: 'srcs', cmts: 'cmts', sched: 'manage', cal: 'cal', attn: 'attn', pubs: 'pubs', fin: 'finance', users: 'users', dash: 'dash' })[k] || 'list';
-  if (['list', 'manage', 'cal', 'attn', 'pubs', 'brief', 'srcs', 'cmts'].includes(S.view)) await loadAll();
+  if (['wait', 'fix', 'arch'].includes(k)) { S.view = 'list'; S.ktab = k; } else S.view = ({ chat: 'chat', brief: 'brief', srcs: 'srcs', cmts: 'cmts', sched: 'manage', cal: 'cal', attn: 'attn', pubs: 'pubs', fin: 'finance', users: 'users', dash: 'dash' })[k] || 'list';
+  if (['list', 'manage', 'cal', 'attn', 'pubs', 'brief', 'srcs', 'cmts', 'chat'].includes(S.view)) await loadAll();
   render(); window.scrollTo(0, 0);
 }
 function setKf(k) {
@@ -1737,16 +1739,17 @@ function shell() {
       h('div', { class: 'hd-act' },
         h('span', { class: 'who ' + (isAdmView() ? 'gali' : 'kh'), title: 'התפקיד שלך באתר' }, S.khPreview ? 'תצוגת ח׳ליפה' : isAdmView() ? 'גלי - אחראית על הלו״ז' : S.me?.role === 'editor' ? 'ח׳ליפה - אחראי על האישורים' : 'צופה'),
         adm && h('span', { class: 'wdot', title: `ערוץ פעיל ${String(st.hours_start ?? 7).padStart(2, '0')}:00-${String(st.hours_end ?? 22).padStart(2, '0')}:00 · מרווח ${st.gap_min ?? 12} דק׳ בין פוסטים` + (st.publishing_paused ? ' · ' + st.publishing_paused : '') }, h('i', { class: seen < 5 ? 'on' : '' }), h('span', { class: 'tx' }, seen < 5 ? 'המחשב המבצע מחובר' : 'המחשב המבצע לא מחובר')),
+        h('button', { class: 'hbtn chatb' + (S.view === 'chat' ? ' on' : ''), title: 'שיחה עם הסוכן על המערכת, דיווח על תקלה', onclick: () => go('chat') }, ic('chat', 18), h('span', { class: 'txk' }, 'שיחה עם הסוכן'), window.KH?.chatUnread?.() ? h('i', { class: 'chdot' }) : null),
         canEdit() && h('button', { class: 'hbtn plus' + (S.view === 'request' ? ' on' : ''), onclick: () => { S.view = 'request'; S.msg = S.err = null; render(); window.scrollTo(0, 0); } }, ic('plus', 18), h('span', { class: 'tx' }, 'בקשה חדשה')),
         isAdm() && h('button', { class: 'hbtn pv' + (S.khPreview ? ' on' : ''), title: S.khPreview ? 'חזרה לתצוגת גלי' : 'תצוגת ח׳ליפה', onclick: () => { S.khPreview = !S.khPreview; S.view = 'list'; S.ktab = 'wait'; S.msg = S.err = null; render(); } }, ic('eye', 18), h('span', { class: 'tx' }, S.khPreview ? 'יציאה מתצוגת ח׳ליפה' : 'תצוגת ח׳ליפה')),
         h('button', { class: 'hbtn quiet', title: 'יציאה', onclick: async () => { await sb.auth.signOut(); location.reload(); } }, ic('logout', 18), h('span', { class: 'tx' }, 'יציאה')))),
     h('nav', { class: 'menu' }, ['kh', 'gali'].map(o => h('div', { class: 'mg mg-' + o }, h('div', { class: 'mgl' }, h('i'), grpLb[o]), h('div', { class: 'mgi' }, grp(o).map(m => h('button', { class: 'mi' + (cur === m.k ? ' on' : ''), style: `--mc:${m.c}`, onclick: () => go(m.k) }, h('span', { class: 'mt' }, ic(m.ic, 20), cnt[m.k] > 0 ? h('i', { class: 'bdg' }, cnt[m.k]) : null), h('span', { class: 'ml' }, m.lb))))))),
     h('div', { class: 'mgh' }, grpHint),
-    ['pubs', 'brief', 'srcs', 'cmts', 'dash'].includes(S.view) ? null : chipBar(), ['pubs', 'brief', 'srcs', 'cmts', 'dash'].includes(S.view) || !S.kf ? null : h('div', { class: 'kfnote' }, `מוצג רק: ${kindOf(S.kf).lb}. המספרים בתפריט הם של הסוג הזה בלבד. `, h('button', { class: 'lnk', onclick: () => setKf('') }, 'הצג את הכול'))));
+    ['pubs', 'brief', 'srcs', 'cmts', 'dash', 'chat'].includes(S.view) ? null : chipBar(), ['pubs', 'brief', 'srcs', 'cmts', 'dash', 'chat'].includes(S.view) || !S.kf ? null : h('div', { class: 'kfnote' }, `מוצג רק: ${kindOf(S.kf).lb}. המספרים בתפריט הם של הסוג הזה בלבד. `, h('button', { class: 'lnk', onclick: () => setKf('') }, 'הצג את הכול'))));
 }
 const pageTitle = (nk, sub) => { const m = MKEY[nk], mine = (m.own === 'gali') === isAdmView();
   return h('div', { class: 'ptw' }, h('div', { class: 'pt', style: `--mc:${m.c}` }, h('span', { class: 'ptic' }, ic(m.ic, 26)), h('div', { class: 'ptt' }, h('h2', {}, m.lb), sub ? h('div', { class: 'meta' }, sub) : null), h('span', { class: 'own ' + m.own }, h('i'), OWN[m.own])),
-    !mine && nk !== 'brief' && nk !== 'srcs' && nk !== 'cmts' && h('div', { class: 'robn' }, ic('lock', 16), h('span', {}, 'תצוגה בלבד. ' + (RO_TXT[nk] || '')))); };      // 09.12: briefing/sources screens are fully usable in both views
+    !mine && nk !== 'brief' && nk !== 'srcs' && nk !== 'cmts' && nk !== 'chat' && h('div', { class: 'robn' }, ic('lock', 16), h('span', {}, 'תצוגה בלבד. ' + (RO_TXT[nk] || '')))); };      // 09.12: briefing/sources screens are fully usable in both views
 const emptyState = (nk, big, small) => h('div', { class: 'empty', style: `--mc:${MKEY[nk]?.c || '#b4a97f'}` }, ic(MKEY[nk]?.ic || 'check', 34), h('b', {}, big), small || '');
 
 // ---------- item rows ----------
@@ -1922,7 +1925,7 @@ async function edSignedUrl(it) { const { data: u } = await sb.storage.from('medi
 function edStatus() {
   if (!S.ed || !S.cur) return; const it = S.cur;
   if (it.preview?.state === 'building') return S.ed.setStatus('הסרטון נבנה מחדש עם התיקונים. אפשר להמשיך לעבוד - הווידאו יתחלף לבד כשהבנייה נגמרת (כמה דקות).', 'warn');
-  if (it.preview?.state === 'failed') return S.ed.setStatus('בניית הסרטון נכשלה. אפשר ללחוץ שוב על "שמור ובנה מחדש".', 'bad');
+  if (it.preview?.state === 'failed') return S.ed.setStatus('בניית הסרטון נכשלה. אפשר ללחוץ שוב על "בנה גרסה לצפייה".', 'bad');
   if (S.err) return S.ed.setStatus(S.err, 'bad');
   if (it.preview?.fresh) return S.ed.setStatus('הסרטון נבנה מחדש עם התיקונים. כשמסיימים - "חזרה לאישור".', 'ok');
   S.ed.setStatus('', '');
@@ -1939,41 +1942,23 @@ async function khRebuildNow(extra = {}) {
   edStatus(); if (!r?.ok && S.err) S.ed?.setStatus(S.err, 'bad');
   return r;
 }
+// ===== 28.12 (Gali): ONE editor for every item (editor2.js: timeline, cuts, captions, headline, sound). Cutting needs data.ed2 (built dp items); episode reels edit captions only. editor.js = the old one, not used any more.
 async function openEditor(push = true) {
   const it = S.cur, d = S.draft; if (!it || !d) return;
-  let mod; try { mod = await import('./editor.js?v=1712a'); } catch (e) { S.err = 'העורך לא נטען. רענן את הדף ונסה שוב.'; render(); return; }
+  let mod; try { mod = await import('./editor2.js?v=2812b'); } catch (e) { S.err = 'העורך לא נטען. רענן את הדף ונסה שוב.'; render(); return; }
   if (S.ed) { S.ed.destroy(); S.ed = null; }
   const pk = it.pipeline === 'pkg', ed = canAct(it) && it.stage === 'review';
   const url = S.videoUrl || (it.video_path ? await edSignedUrl(it) : null); S.videoUrl = url;
   const root = document.createElement('div'); document.body.append(root);
-  S.ed = mod.mountEditor(root, {
-    id: it.id, title: it.title || it.id, caps: d.caps, orig: edBase(it), pk, structOk: !pk && it.pipeline === 'dp', ro: !ed || S.khPreview,
+  S.ed = await mod.mountEditor2(root, {
+    id: it.id, title: it.title || it.id, caps: d.caps, orig: edBase(it), structOk: it.pipeline === 'dp', cutOk: it.pipeline === 'dp' && !!(it.data || {}).ed2, ro: !ed || S.khPreview,
     audioFx: (!pk && Array.isArray((it.data || {}).audio_fx)) ? (d.audio_fx = d.audio_fx || it.data.audio_fx.map(x => ({ ...x }))) : undefined, origAudioFx: (it.data || {}).audio_fx || [],
     endSlideOk: !pk && !!(it.data || {}).end_slide_ok, endSlide: d.end_slide != null ? d.end_slide : !!(it.data || {}).end_slide, origEndSlide: !!(it.data || {}).end_slide, onEndSlide: (v) => { d.end_slide = v; },
     head: pk ? null : { get he() { return d.head_he; }, set he(v) { d.head_he = v; }, get ar() { return d.head_ar; }, set ar(v) { d.head_ar = v; } },
-    origHead: { he: it.head_he || [], ar: it.head_ar || '' },
-    videoUrl: url, refreshUrl: () => edSignedUrl(it),
-    onChange: () => { queueSave(); },
-    onSave: () => khRebuildNow(), onClose: () => closeEditor() });
-  S.edOpen = true; if (push) history.pushState(null, '', location.pathname + location.search + '#/edit/' + encodeURIComponent(it.id));
-  edStatus();
-}
-// ===== 19.12 (T100 stage 1): the new full editor (editor2.js) - timeline, cuts, headline, format preview. Behind data.ed2 (config editor2 = admin | all). Save = the same 'rebuild' action + cuts.
-const ed2Ok = (it) => { const e = (it.data || {}).ed2; return !!e && it.pipeline === 'dp' && (e.scope === 'all' || (e.scope === 'admin' && S.me?.role === 'admin')); };
-async function openEditor2(push = true) {
-  const it = S.cur, d = S.draft; if (!it || !d) return;
-  let mod; try { mod = await import('./editor2.js?v=2812a'); } catch (e) { S.err = 'העורך לא נטען. רענן את הדף ונסה שוב.'; render(); return; }
-  if (S.ed) { S.ed.destroy(); S.ed = null; }
-  const ed = canAct(it) && it.stage === 'review';
-  const url = S.videoUrl || (it.video_path ? await edSignedUrl(it) : null); S.videoUrl = url;
-  const root = document.createElement('div'); document.body.append(root);
-  S.ed = await mod.mountEditor2(root, {
-    id: it.id, title: it.title || it.id, caps: d.caps, orig: edBase(it), structOk: it.pipeline === 'dp', ro: !ed || S.khPreview,
-    head: { get he() { return d.head_he; }, set he(v) { d.head_he = v; }, get ar() { return d.head_ar; }, set ar(v) { d.head_ar = v; } },
     origHead: { he: it.head_he || [], ar: it.head_ar || '' }, info: () => (S.cur.data || {}).ed2 || {}, rev: () => S.cur.rev,
-    videoUrl: url, onChange: () => { queueSave(); },
-    onSave: (extra) => khRebuildNow(extra), onClose: () => closeEditor(), onAdvanced: () => { closeEditor(); setTimeout(() => openEditor(true), 50); } });
-  S.edOpen = true; if (push) history.pushState(null, '', location.pathname + location.search + '#/edit/' + encodeURIComponent(it.id) + '?v=2');
+    videoUrl: url, refreshUrl: () => edSignedUrl(it), onChange: () => { queueSave(); },
+    onSave: (extra) => khRebuildNow(extra), onClose: () => closeEditor() });
+  S.edOpen = true; if (push) history.pushState(null, '', location.pathname + location.search + '#/edit/' + encodeURIComponent(it.id));
   edStatus();
 }
 async function closeEditor(fromPop) {
@@ -1981,10 +1966,8 @@ async function closeEditor(fromPop) {
   if (!fromPop && /^#\/edit\//.test(location.hash)) history.replaceState(null, '', location.pathname + location.search + '#/item/' + encodeURIComponent(S.cur?.id || ''));
   render();
 }
-const edBtn2 = (it, d) => (d && d.caps && ed2Ok(it) && it.video_path && it.stage === 'review') ? h('div', { class: 'card', style: 'display:flex;gap:12px;align-items:center;flex-wrap:wrap' }, h('button', { class: 'btn blue', style: 'flex:none', onclick: () => openEditor2() }, 'עורך וידאו חדש (בטא)'),
-  h('div', { class: 'hint', style: 'flex:1;min-width:200px' }, 'ציר זמן עם חיתוך, פיצול ומחיקה של קטעים, עריכת כותרת וכתוביות, ותצוגה לפי הפורמטים.')) : null;
-const edBtn = (it, d) => (d && d.caps && d.caps.length && it.video_path) ? h('div', { class: 'card', style: 'display:flex;gap:12px;align-items:center;flex-wrap:wrap' }, h('button', { class: 'btn blue', style: 'flex:none', onclick: () => openEditor() }, canAct(it) && it.stage === 'review' && !S.khPreview ? '✎ פתח בעורך' : '✎ פתח בעורך (צפייה)'),
-  h('div', { class: 'hint', style: 'flex:1;min-width:200px' }, 'לתיקונים מסיביים בכתוביות: נגן עם קדימה ואחורה, מהירות, וכל הכתוביות ברשימה אחת.')) : null;
+const edBtn = (it, d) => (d && d.caps && (d.caps.length || (it.data || {}).ed2) && it.video_path) ? h('div', { class: 'card', style: 'display:flex;gap:12px;align-items:center;flex-wrap:wrap' }, h('button', { class: 'btn blue', style: 'flex:none', onclick: () => openEditor() }, canAct(it) && it.stage === 'review' && !S.khPreview ? '✎ פתח בעורך' : '✎ פתח בעורך (צפייה)'),
+  h('div', { class: 'hint', style: 'flex:1;min-width:200px' }, (it.data || {}).ed2 && it.pipeline === 'dp' ? 'ציר זמן אחד לכול: חיתוך ומחיקה של קטעים, כתוביות, כותרת ואודיו.' : 'כל הכתוביות ברשימה אחת, עם ציר זמן, חיפוש ומהירות ניגון.')) : null;
 function khItemScreen() {
   const it = S.cur;
   if (it.stage === 'decision' || (it.stage === 'problem' && it.question)) return decisionScreen();
@@ -2041,7 +2024,7 @@ function khItemScreen() {
     building && h('div', { class: 'build' }, h('span', { class: 'spin' }), 'הסרטון נבנה מחדש עם התיקונים. זה לוקח כמה דקות. אפשר לסגור את הדף: כשהוא מוכן יישלח מייל עם קישור לסרטון ולמסך האישור.'),
     it.preview?.state === 'failed' && h('div', { class: 'err' }, 'בניית הסרטון נכשלה. גלי קיבלה הודעה.'),
     h('div', { style: 'margin-top:12px' }, vid),
-    edBtn2(it, d), edBtn(it, d),
+    edBtn(it, d),
     it.source_url && h('p', { class: 'meta' }, h('a', { href: it.source_url, target: '_blank', rel: 'noopener' }, 'פתיחת המקור')),
     it.notes && h('div', { class: 'note' }, it.notes),
     factBox(it),
@@ -2220,6 +2203,7 @@ function render() {
     else if (v === 'dash') scr = isAdmView() && window.KH?.dashScreen ? window.KH.dashScreen() : khListScreen();
     else if (v === 'brief') scr = window.KH?.briefScreen ? window.KH.briefScreen() : khListScreen();
     else if (v === 'cmts') scr = window.KH?.cmtsScreen ? window.KH.cmtsScreen() : khListScreen();
+    else if (v === 'chat') scr = window.KH?.chatScreen ? window.KH.chatScreen() : khListScreen();
     else if (v === 'srcs') scr = window.KH?.srcsScreen ? window.KH.srcsScreen() : khListScreen();
     else if (v === 'timeline') scr = timelineScreen();
     else if (v === 'attn') scr = attnScreen();
@@ -2245,9 +2229,10 @@ setInterval(async () => { if (S.me && ['list', 'cal', 'attn'].includes(S.view) &
 if (/error(_code|_description)?=/.test(H0)) { S.err = /signup|not.allowed|access_denied|user.not.found/i.test(decodeURIComponent(H0)) ? 'החשבון הזה לא מורשה לאתר. נכנסים רק עם חשבון Google שהוגדר מראש.' : /state/i.test(decodeURIComponent(H0)) ? 'עבר יותר מדי זמן מאז שנפתח דף הכניסה. לחצו שוב על כניסה עם Google.' : 'הכניסה נכשלה. נסו שוב, ואם זה חוזר פנו לגלי.'; history.replaceState(null, '', location.pathname); }
 try { matchMedia('(max-width:700px)').addEventListener('change', () => { if (S.me) render(); }); } catch (e) { }
 window.KH = { S, h, ic, sb, sendAction, pageTitle, loadAll, render, canEdit, isAdmView };   // KH_BRIEF_PATCH
-if (/^#\/brief/.test(location.hash)) S.view = 'brief'; else if (/^#\/sources/.test(location.hash)) S.view = 'srcs'; else if (/^#\/comments/.test(location.hash)) S.view = 'cmts'; else if (/^#\/dashboard/.test(location.hash)) S.view = 'dash';
+if (/^#\/chat/.test(location.hash)) S.view = 'chat'; else if (/^#\/brief/.test(location.hash)) S.view = 'brief'; else if (/^#\/sources/.test(location.hash)) S.view = 'srcs'; else if (/^#\/comments/.test(location.hash)) S.view = 'cmts'; else if (/^#\/dashboard/.test(location.hash)) S.view = 'dash';
 import('./brief.js?v=4').then(m => m.init(window.KH)).catch(e => console.error('brief.js', e));
-import('./dash.js?v=1').then(m => m.init(window.KH)).catch(e => console.error('dash.js', e));
+import('./syschat.js?v=1').then(m => m.init(window.KH)).catch(e => console.error('syschat.js', e));
+import('./dash.js?v=2').then(m => m.init(window.KH)).catch(e => console.error('dash.js', e));
 import('./comments.js?v=1').then(m => m.init(window.KH)).catch(e => console.error('comments.js', e));
 boot();
 </script>
