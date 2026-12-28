@@ -69,7 +69,7 @@ const CSS = `
 .e2-spl{position:absolute;top:24px;height:72px;width:0;border-left:2px dashed #14171c;pointer-events:none}
 .e2-ph{position:absolute;top:0;bottom:0;width:2px;background:#e11d48;pointer-events:none;z-index:5}
 .e2-ph:before{content:'';position:absolute;top:0;left:-5px;border:6px solid transparent;border-top-color:#e11d48}
-@media(max-width:820px){.e2-body{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr) auto}.e2-prev{grid-row:1;border-inline-end:none;border-bottom:1px solid #ddd6c4;max-height:46vh}.e2-side{grid-row:2}.e2-tl{grid-row:3}.e2-frame{max-width:200px}.e2-scroll{height:168px}}`;
+@media(max-width:820px){.e2-body{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr) auto}.e2-prev{grid-row:1;border-inline-end:none;border-bottom:1px solid #ddd6c4;max-height:46vh}.e2-side{grid-row:2}.e2-tl{grid-row:3}.e2-frame{max-width:150px!important}.e2-prev{padding-top:6px}.e2-scroll{height:168px}}`;
 
 const fmt = (s) => { s = Math.max(0, s || 0); const m = Math.floor(s / 60), x = s - m * 60; return m + ':' + (x < 10 ? '0' : '') + x.toFixed(1); };
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
@@ -90,8 +90,8 @@ export async function mountEditor2(root, o) {
   const persist = () => { try { localStorage.setItem(LS(), JSON.stringify({ cuts: S.cuts, splits: S.splits })); } catch (e) { } };
   const idOrig = () => { if (caps.some((c) => c.o === undefined)) { const same = caps.length === orig.length; caps.forEach((c, i) => { if (c.o === undefined) c.o = same ? i : null; }); } };
   idOrig();
-  const he2e = (c) => (c.he || '').replace(/ \/\/ /g, '\n');
-  const e2he = (v) => v.split('\n').map((x) => x.trim()).filter(Boolean).join(' // ');
+  const he2e = (c) => o.pk ? (c.he || '') : (c.he || '').replace(/ \/\/ /g, '\n');
+  const e2he = (v) => o.pk ? v : v.split('\n').map((x) => x.trim()).filter(Boolean).join(' // ');
 
   // ----- skeleton -----
   const top = el('div', 'e2-top');
@@ -314,7 +314,7 @@ export async function mountEditor2(root, o) {
       let sn = null; for (const x of [he, ar]) { x.readOnly = o.ro; x.onfocus = () => { sn = snap(); v.pause(); S.userScroll = true; }; x.onblur = () => { S.userScroll = false; };
         x.onchange = () => { if (sn) { S.hist.push(sn); S.redo = []; sn = null; } redraw(); }; }
       he.oninput = () => { c.he = e2he(he.value); fit(he); cbB.textContent = he2e(c); o.onChange && o.onChange(); blocks[i] && (blocks[i].textContent = he2e(c).replace(/\n/g, ' ')); updSave(); };
-      ar.oninput = () => { c.ar = ar.value.replace(/\s*\n\s*/g, ' ').trim(); fit(ar); cbI.textContent = c.ar; o.onChange && o.onChange(); updSave(); };
+      ar.oninput = () => { c.ar = o.pk ? ar.value : ar.value.replace(/\s*\n\s*/g, ' ').trim(); fit(ar); cbI.textContent = c.ar; o.onChange && o.onChange(); updSave(); };
       bx.append(he, ar); r.append(t, bx);
       if (SO) {
         const acts = el('div', 'e2-acts'), ab = (txt, tip, fn, cls) => { const b = el('button', cls || '', txt); b.type = 'button'; b.title = tip; b.onmousedown = (e) => e.preventDefault(); b.onclick = fn; acts.append(b); };      // mousedown: keep the text cursor where it is
