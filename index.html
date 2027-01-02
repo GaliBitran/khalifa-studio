@@ -612,7 +612,7 @@ async function loadAll() {
   if (error) { S.err = 'טעינת הקטעים נכשלה: ' + error.message; return; }
   S.plan = (items || []).find(i => i.id === '_plan')?.data || null; S.fin = (items || []).find(i => i.id === '_finance')?.data || null;
   S.sug = (items || []).find(i => i.id === '_suggest')?.data || {}; S.man = (items || []).find(i => i.id === '_manage')?.data || null;
-  S.pubs = (items || []).find(i => i.id === '_pubs')?.data || null; S.cal = (items || []).find(i => i.id === '_cal')?.data || null; S.mem = (items || []).find(i => i.id === '_members')?.data?.members || null; S.brief = (items || []).find(i => i.id === '_brief')?.data || null; S.srcdb = (items || []).find(i => i.id === '_sources')?.data || null; S.upl = (items || []).find(i => i.id === '_uploads')?.data || null; S.cmts = (items || []).find(i => i.id === '_comments')?.data || null; S.chat = (items || []).find(i => i.id === '_syschat')?.data || null;
+  S.pubs = (items || []).find(i => i.id === '_pubs')?.data || null; S.cal = (items || []).find(i => i.id === '_cal')?.data || null; S.mem = (items || []).find(i => i.id === '_members')?.data?.members || null; S.brief = (items || []).find(i => i.id === '_brief')?.data || null; S.srcdb = (items || []).find(i => i.id === '_sources')?.data || null; S.upl = (items || []).find(i => i.id === '_uploads')?.data || null; S.cmts = (items || []).find(i => i.id === '_comments')?.data || null; S.chat = (items || []).find(i => i.id === '_syschat')?.data || null; S.reqs = (items || []).find(i => i.id === '_requests')?.data || null;
   S.items = (items || []).filter(i => !String(i.id).startsWith('_')); S.settings = st;
   const pb = S.pendingBuild;       // the Mac syncs the 'building' state about a minute after the click: keep showing it until the video really changed
   if (pb) { const n = S.items.find(i => i.id === pb.id); if (!n || n.rev !== pb.rev || n.preview?.state === 'failed' || Date.now() - pb.t > 25 * 60e3) S.pendingBuild = null; else if (n.preview?.state !== 'building') n.preview = { state: 'building' }; }
@@ -1631,6 +1631,7 @@ const selfHeals = i => i.stage === 'problem' && /בניית גרסת הטיקט�
 const kindBadge = k => { const x = kindOf(k); return h('span', { class: 'kb', style: `--kc:${x.c};--kf:${x.fg || '#fff'}` }, ic(x.ic, 13), x.lb); };
 // menu: same items, same order, same place on every screen, for all three users. own = who is responsible (label on the screen; actions stay with the owner).
 const MENU = [
+  { k: 'reqs', lb: 'בקשות', ic: 'reqs', c: '#0B7285', own: 'kh' },
   { k: 'wait', lb: 'ממתין לאישור', ic: 'inbox', c: '#1D6FE0', own: 'kh' },
   { k: 'fix', lb: 'בתיקון', ic: 'wrench', c: '#E8710A', own: 'kh' },
   { k: 'arch', lb: 'ארכיון', ic: 'archive', c: '#5F6B7A', own: 'kh' },
@@ -1647,7 +1648,7 @@ const MENU = [
   { k: 'dash', lb: 'דשבורד', ic: 'dash', c: '#334155', own: 'gali' }];
 const MKEY = Object.fromEntries(MENU.map(m => [m.k, m]));
 IC.dash = '<rect x="3" y="3" width="8" height="10" rx="1"/><rect x="13" y="3" width="8" height="6" rx="1"/><rect x="3" y="15" width="8" height="6" rx="1"/><rect x="13" y="11" width="8" height="10" rx="1"/>';
-IC.chat = '<path d="M3 5h13v9H9l-4 3v-3H3z"/><path d="M19 9h2v9h-2v3l-4-3h-4"/>'; IC.cmts = '<path d="M4 4h16v12H9l-5 4z"/><path d="M8 9h8M8 12h5"/>'; IC.brief = '<path d="M5 3h14v18H5z"/><path d="M9 8h6M9 12h6M9 16h4"/>'; IC.srcs = '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>';   // KH_BRIEF_PATCH
+IC.chat = '<path d="M3 5h13v9H9l-4 3v-3H3z"/><path d="M19 9h2v9h-2v3l-4-3h-4"/>'; IC.reqs = '<path d="M9 6h12M9 12h12M9 18h12"/><path d="M3 6l1 1 2-2M3 12l1 1 2-2M3 18l1 1 2-2"/>'; IC.cmts = '<path d="M4 4h16v12H9l-5 4z"/><path d="M8 9h8M8 12h5"/>'; IC.brief = '<path d="M5 3h14v18H5z"/><path d="M9 8h6M9 12h6M9 16h4"/>'; IC.srcs = '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>';   // KH_BRIEF_PATCH
 S.kf = '';      // 08.12 (Gali): a hidden kind filter made the counts differ from the lists - the filter no longer survives a reload
 // 07.12 roles (Gali): the three users see EVERY window. Responsibility: approvals / Arabic corrections = Khalifa (editor); schedule / planning / users = Gali (admin).
 // Full YouTube reports = Gali. Everything the viewer does not own is read-only with a short explanation. The worker enforces the same split (perm_check) - this is only the visible half.
@@ -1703,13 +1704,13 @@ function navKey() {
   const v = S.view;
   if (v === 'item' && S.ret) return ({ manage: 'sched', attn: 'attn', cal: 'cal', pubs: 'pubs' })[S.ret] || '';
   if (v === 'item' && S.cur) { const b = bucketOf(S.cur); return ({ wait: 'wait', fix: 'fix', arch: 'arch', attn: 'attn', sched: 'sched', inway: 'sched' })[b] || 'arch'; }
-  return ({ chat: 'chat', brief: 'brief', srcs: 'srcs', cmts: 'cmts', list: S.ktab, manage: 'sched', cal: 'cal', timeline: 'cal', attn: 'attn', pubs: 'pubs', finance: 'fin', users: 'users', dash: 'dash' })[v] || '';
+  return ({ reqs: 'reqs', chat: 'chat', brief: 'brief', srcs: 'srcs', cmts: 'cmts', list: S.ktab, manage: 'sched', cal: 'cal', timeline: 'cal', attn: 'attn', pubs: 'pubs', finance: 'fin', users: 'users', dash: 'dash' })[v] || '';
 }
 async function go(k) {
   clearTimeout(saveT); clearInterval(pollT); if (S.view === 'item') await saveDraft();
   S.msg = S.err = null; S.link = null; S.ret = null;
-  if (['wait', 'fix', 'arch'].includes(k)) { S.view = 'list'; S.ktab = k; } else S.view = ({ chat: 'chat', brief: 'brief', srcs: 'srcs', cmts: 'cmts', sched: 'manage', cal: 'cal', attn: 'attn', pubs: 'pubs', fin: 'finance', users: 'users', dash: 'dash' })[k] || 'list';
-  if (['list', 'manage', 'cal', 'attn', 'pubs', 'brief', 'srcs', 'cmts', 'chat'].includes(S.view)) await loadAll();
+  if (['wait', 'fix', 'arch'].includes(k)) { S.view = 'list'; S.ktab = k; } else S.view = ({ reqs: 'reqs', chat: 'chat', brief: 'brief', srcs: 'srcs', cmts: 'cmts', sched: 'manage', cal: 'cal', attn: 'attn', pubs: 'pubs', fin: 'finance', users: 'users', dash: 'dash' })[k] || 'list';
+  if (['list', 'manage', 'cal', 'attn', 'pubs', 'brief', 'srcs', 'cmts', 'chat', 'reqs'].includes(S.view)) await loadAll();
   render(); window.scrollTo(0, 0);
 }
 function setKf(k) {
@@ -1749,11 +1750,11 @@ function shell() {
         h('button', { class: 'hbtn quiet', title: 'יציאה', onclick: async () => { await sb.auth.signOut(); location.reload(); } }, ic('logout', 18), h('span', { class: 'tx' }, 'יציאה')))),
     h('nav', { class: 'menu' }, ['kh', 'gali'].map(o => h('div', { class: 'mg mg-' + o }, h('div', { class: 'mgl' }, h('i'), grpLb[o]), h('div', { class: 'mgi' }, grp(o).map(m => h('button', { class: 'mi mi-' + m.k + (cur === m.k ? ' on' : ''), style: `--mc:${m.c}`, onclick: () => go(m.k) }, h('span', { class: 'mt' }, ic(m.ic, 20), cnt[m.k] > 0 ? h('i', { class: 'bdg' }, cnt[m.k]) : null), h('span', { class: 'ml' }, m.lb))))))),
     h('div', { class: 'mgh' }, grpHint),
-    ['pubs', 'brief', 'srcs', 'cmts', 'dash', 'chat'].includes(S.view) ? null : chipBar(), ['pubs', 'brief', 'srcs', 'cmts', 'dash', 'chat'].includes(S.view) || !S.kf ? null : h('div', { class: 'kfnote' }, `מוצג רק: ${kindOf(S.kf).lb}. המספרים בתפריט הם של הסוג הזה בלבד. `, h('button', { class: 'lnk', onclick: () => setKf('') }, 'הצג את הכול'))));
+    ['pubs', 'brief', 'srcs', 'cmts', 'dash', 'chat', 'reqs'].includes(S.view) ? null : chipBar(), ['pubs', 'brief', 'srcs', 'cmts', 'dash', 'chat', 'reqs'].includes(S.view) || !S.kf ? null : h('div', { class: 'kfnote' }, `מוצג רק: ${kindOf(S.kf).lb}. המספרים בתפריט הם של הסוג הזה בלבד. `, h('button', { class: 'lnk', onclick: () => setKf('') }, 'הצג את הכול'))));
 }
 const pageTitle = (nk, sub) => { const m = MKEY[nk], mine = (m.own === 'gali') === isAdmView();
   return h('div', { class: 'ptw' }, h('div', { class: 'pt', style: `--mc:${m.c}` }, h('span', { class: 'ptic' }, ic(m.ic, 26)), h('div', { class: 'ptt' }, h('h2', {}, m.lb), sub ? h('div', { class: 'meta' }, sub) : null), h('span', { class: 'own ' + m.own }, h('i'), OWN[m.own])),
-    !mine && nk !== 'brief' && nk !== 'srcs' && nk !== 'cmts' && nk !== 'chat' && h('div', { class: 'robn' }, ic('lock', 16), h('span', {}, 'תצוגה בלבד. ' + (RO_TXT[nk] || '')))); };      // 09.12: briefing/sources screens are fully usable in both views
+    !mine && nk !== 'brief' && nk !== 'srcs' && nk !== 'cmts' && nk !== 'chat' && nk !== 'reqs' && h('div', { class: 'robn' }, ic('lock', 16), h('span', {}, 'תצוגה בלבד. ' + (RO_TXT[nk] || '')))); };      // 09.12: briefing/sources screens are fully usable in both views
 const emptyState = (nk, big, small) => h('div', { class: 'empty', style: `--mc:${MKEY[nk]?.c || '#b4a97f'}` }, ic(MKEY[nk]?.ic || 'check', 34), h('b', {}, big), small || '');
 
 // ---------- item rows ----------
@@ -2208,6 +2209,7 @@ function render() {
     else if (v === 'pubs') scr = isAdmView() ? pubsScreen() : khListScreen();
     else if (v === 'dash') scr = isAdmView() && window.KH?.dashScreen ? window.KH.dashScreen() : khListScreen();
     else if (v === 'brief') scr = window.KH?.briefScreen ? window.KH.briefScreen() : khListScreen();
+    else if (v === 'reqs') scr = window.KH?.reqsScreen ? window.KH.reqsScreen() : khListScreen();
     else if (v === 'cmts') scr = window.KH?.cmtsScreen ? window.KH.cmtsScreen() : khListScreen();
     else if (v === 'chat') scr = window.KH?.chatScreen ? window.KH.chatScreen() : khListScreen();
     else if (v === 'srcs') scr = window.KH?.srcsScreen ? window.KH.srcsScreen() : khListScreen();
@@ -2235,10 +2237,11 @@ setInterval(async () => { if (S.me && ['list', 'cal', 'attn'].includes(S.view) &
 if (/error(_code|_description)?=/.test(H0)) { S.err = /signup|not.allowed|access_denied|user.not.found/i.test(decodeURIComponent(H0)) ? 'החשבון הזה לא מורשה לאתר. נכנסים רק עם חשבון Google שהוגדר מראש.' : /state/i.test(decodeURIComponent(H0)) ? 'עבר יותר מדי זמן מאז שנפתח דף הכניסה. לחצו שוב על כניסה עם Google.' : 'הכניסה נכשלה. נסו שוב, ואם זה חוזר פנו לגלי.'; history.replaceState(null, '', location.pathname); }
 try { matchMedia('(max-width:700px)').addEventListener('change', () => { if (S.me) render(); }); } catch (e) { }
 window.KH = { S, h, ic, sb, sendAction, pageTitle, loadAll, render, canEdit, isAdmView };   // KH_BRIEF_PATCH
-if (/^#\/chat/.test(location.hash)) S.view = 'chat'; else if (/^#\/brief/.test(location.hash)) S.view = 'brief'; else if (/^#\/sources/.test(location.hash)) S.view = 'srcs'; else if (/^#\/comments/.test(location.hash)) S.view = 'cmts'; else if (/^#\/dashboard/.test(location.hash)) S.view = 'dash';
+if (/^#\/requests/.test(location.hash)) S.view = 'reqs'; else if (/^#\/chat/.test(location.hash)) S.view = 'chat'; else if (/^#\/brief/.test(location.hash)) S.view = 'brief'; else if (/^#\/sources/.test(location.hash)) S.view = 'srcs'; else if (/^#\/comments/.test(location.hash)) S.view = 'cmts'; else if (/^#\/dashboard/.test(location.hash)) S.view = 'dash';
 import('./brief.js?v=4').then(m => m.init(window.KH)).catch(e => console.error('brief.js', e));
 import('./syschat.js?v=1').then(m => m.init(window.KH)).catch(e => console.error('syschat.js', e));
 import('./dash.js?v=2').then(m => m.init(window.KH)).catch(e => console.error('dash.js', e));
+import('./requests.js?v=1').then(m => m.init(window.KH)).catch(e => console.error('requests.js', e));
 import('./comments.js?v=1').then(m => m.init(window.KH)).catch(e => console.error('comments.js', e));
 boot();
 </script>
